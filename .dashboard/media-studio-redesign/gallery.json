@@ -1,0 +1,4886 @@
+{
+  "title": "Media studio redesign",
+  "lead": "Ten screens in one shared studio system. Each has its distinctive idea, references, every state at 1440 and 375 in light and dark, a link to the live mockup, and its motion spec. Mockups load tokens from the running dev server.",
+  "assumptions": [
+    "Existing-screen refs come from the user’s screenshots, which are dark mode only. The running dev app renders blank because packages/shared/dist is stale (isTypingContext export missing), and the designer may not rebuild it.",
+    "Mockups link the dev server’s compiled token stylesheet (https://visual-ai.localhost/src/style.scss?direct), because the source is SCSS and does not load as a relative file under file://.",
+    "Gold has no CSS variable, so it is derived from --tw-accent with relative colour syntax. Proposed tokens for builders: --tw-gold, an ease-out-expo easing token, --player-h (76px) and --composer-w (520px).",
+    "Procedural cover hues are offsets from the copper accent (CSS relative colour), with no new colour tokens. Covers are CSS gradients keyed by a hash of the title.",
+    "Images have no title field, so image cards show the prompt and offer no rename (R46). Library sample counts (412 / 164 / 28 / 96 / 74 / 50) are illustrative.",
+    "Video watermark: the tool fixes the mark’s position, so the mockup shows the placement as locked and offers only text and size.",
+    "Autocaption: the tool exposes no caption style options, so none are offered. The transcript lines are the result surface."
+  ],
+  "links": [
+    {
+      "href": "../../agent_docs/media-studio-redesign/design/REFS.md",
+      "label": "REFS.md"
+    }
+  ],
+  "screens": [
+    {
+      "id": "studio-frame",
+      "mockup": "../../agent_docs/media-studio-redesign/design/studio-frame.html",
+      "idea": "One composer that starts as a centred instrument in an empty room and docks to the left the moment the first take starts, so the right side becomes a record shelf that fills as you make things.",
+      "refs": [
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/studio-frame/00-existing-music.png",
+          "title": "Current app",
+          "tag": "replace",
+          "note": "What this screen looks like today."
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/studio-frame/01-suno-split.png",
+          "title": "Suno (user-supplied)",
+          "tag": "layout",
+          "note": "Create on the left and your generations on the right, both visible at once.",
+          "url": "https://suno.com"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/studio-frame/02-artlist-hero.png",
+          "title": "Artlist (user-supplied)",
+          "tag": "layout",
+          "note": "A centred hero composer for the first visit, with its pill controls in one row under the prompt.",
+          "url": "https://artlist.io"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/studio-frame/03-dribbble-prompt-input.png",
+          "title": "Dribbble",
+          "tag": "control style",
+          "note": "A prompt box whose settings live inside its own footer, not in a separate form.",
+          "url": "https://dribbble.com/shots/27140962"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/studio-frame/04-dribbble-video-dashboard.png",
+          "title": "Dribbble",
+          "tag": "motion",
+          "note": "Calm progress inside the result list, so a pending job reads as a row that is filling in.",
+          "url": "https://dribbble.com/shots/27874437"
+        }
+      ],
+      "states": [
+        {
+          "name": "default",
+          "href": "../../agent_docs/media-studio-redesign/design/studio-frame.html#default",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--default--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--default--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--default--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--default--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "empty",
+          "href": "../../agent_docs/media-studio-redesign/design/studio-frame.html#empty",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--empty--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--empty--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--empty--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--empty--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "loading",
+          "href": "../../agent_docs/media-studio-redesign/design/studio-frame.html#loading",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--loading--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--loading--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--loading--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--loading--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "error",
+          "href": "../../agent_docs/media-studio-redesign/design/studio-frame.html#error",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--error--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--error--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--error--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--error--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "success",
+          "href": "../../agent_docs/media-studio-redesign/design/studio-frame.html#success",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--success--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--success--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--success--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--success--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "settling",
+          "href": "../../agent_docs/media-studio-redesign/design/studio-frame.html#settling",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--settling--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--settling--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--settling--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--settling--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "generating",
+          "href": "../../agent_docs/media-studio-redesign/design/studio-frame.html#generating",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--generating--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--generating--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--generating--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--generating--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "popover",
+          "href": "../../agent_docs/media-studio-redesign/design/studio-frame.html#popover",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--popover--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--popover--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--popover--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--popover--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "model-picker",
+          "href": "../../agent_docs/media-studio-redesign/design/studio-frame.html#model-picker",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--model-picker--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--model-picker--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--model-picker--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--model-picker--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "controls",
+          "href": "../../agent_docs/media-studio-redesign/design/studio-frame.html#controls",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--controls--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--controls--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--controls--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/studio-frame--controls--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        }
+      ],
+      "motion": {
+        "columns": [
+          "ID",
+          "Element",
+          "Trigger",
+          "Property",
+          "Duration",
+          "Easing",
+          "Reduced-motion fallback"
+        ],
+        "rows": [
+          [
+            "M1",
+            "Settings pill",
+            "hover / press",
+            "opacity (wash), transform scale .97",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M2",
+            "Pill popover (desktop) / bottom sheet (375)",
+            "pill open / close",
+            "opacity, transform translateY(-4px) scale(.98) to none",
+            "260ms (close 200ms)",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M3",
+            "Pill chevron",
+            "popover open / close",
+            "transform rotate(180deg)",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M4",
+            "Generate button",
+            "hover / press",
+            "transform translateY(-1px) / scale(.97), opacity (wash)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M5",
+            "Track row",
+            "hover",
+            "opacity (wash)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M6",
+            "Row play button over cover",
+            "row hover / focus",
+            "opacity, transform scale(.85) to 1",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M7",
+            "Favorite heart",
+            "toggle on",
+            "transform scale .7 to 1.12 to 1",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M8",
+            "Player play/pause",
+            "hover / press",
+            "transform scale(1.05) / scale(.93)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M9",
+            "Pending job row",
+            "job starts",
+            "opacity, transform translateY(8px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M10",
+            "Job progress bar",
+            "stage / progress update",
+            "transform scaleX",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M11",
+            "Result arrival: cover",
+            "job completes (once per new asset)",
+            "opacity, transform scale(.9) to 1",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M12",
+            "Result arrival: title + waveform",
+            "job completes, +60ms",
+            "opacity, transform translateY(8px) to none",
+            "320ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M13",
+            "Result arrival: duration, favorite, overflow",
+            "job completes, +120ms",
+            "opacity, transform translateY(8px) to none",
+            "280ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M14",
+            "Error card",
+            "job fails",
+            "opacity, transform translateY(8px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M15",
+            "Toast",
+            "save / action result",
+            "opacity, transform translateY(10px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M16",
+            "Model picker sheet + scrim",
+            "open",
+            "opacity, transform translateY(14px) scale(.985) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M17",
+            "Model row",
+            "press / select",
+            "transform scale(.985), opacity (selected wash)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M18",
+            "Hero composer to left column (dock)",
+            "first job starts",
+            "transform translate + scale(1.06) to none, opacity .6 to 1",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "cross-fade, opacity only, 150ms"
+          ],
+          [
+            "M19",
+            "Results pane",
+            "first job starts, +40ms",
+            "opacity, transform translateX(24px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M20",
+            "Quiet loading to hero / split",
+            "load completes",
+            "opacity",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M21",
+            "Chip",
+            "select / deselect",
+            "opacity (wash), check mark transform scale(.4) to 1 + opacity",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M22",
+            "Chip",
+            "press",
+            "transform scale(.95)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M23",
+            "Duration slider thumb",
+            "drag / press",
+            "transform scale(1.15); fill transform scaleX",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M24",
+            "Create / Library switch (375)",
+            "tab change",
+            "opacity (pane cross-fade)",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "music-studio",
+      "mockup": "../../agent_docs/media-studio-redesign/design/music-studio.html",
+      "idea": "A sound palette: mood, genre and length are tactile chip rows under the prompt, and every chip you pick tints a live record-sleeve preview, so the track you are about to make already has a face before you press Generate.",
+      "refs": [
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/music-studio/00-existing-music.png",
+          "title": "Current app",
+          "tag": "replace",
+          "note": "What this screen looks like today."
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/music-studio/01-artlist-pills.png",
+          "title": "Artlist (user-supplied)",
+          "tag": "control style",
+          "note": "Compact pills with an \"Auto\" value (Auto duration, Auto genre) instead of dropdowns.",
+          "url": "https://artlist.io"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/music-studio/02-artlist-duration-popover.png",
+          "title": "Artlist (user-supplied)",
+          "tag": "control style",
+          "note": "A small glass popover anchored to its pill, used for one setting at a time.",
+          "url": "https://artlist.io"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/music-studio/03-artlist-model-sheet.png",
+          "title": "Artlist (user-supplied)",
+          "tag": "layout",
+          "note": "A model sheet with a list on the left and details plus \"Use model\" on the right.",
+          "url": "https://artlist.io"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/music-studio/04-dribbble-music-generator.png",
+          "title": "Dribbble",
+          "tag": "control style",
+          "note": "Mood and genre as tappable chips, each with a small colour swatch.",
+          "url": "https://dribbble.com/shots/27663006"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/music-studio/05-dribbble-orbit.png",
+          "title": "Dribbble",
+          "tag": "motion",
+          "note": "Cover art that settles in on arrival, so a finished track feels like it landed.",
+          "url": "https://dribbble.com/shots/27811306"
+        }
+      ],
+      "states": [
+        {
+          "name": "default",
+          "href": "../../agent_docs/media-studio-redesign/design/music-studio.html#default",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--default--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--default--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--default--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--default--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "empty",
+          "href": "../../agent_docs/media-studio-redesign/design/music-studio.html#empty",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--empty--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--empty--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--empty--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--empty--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "loading",
+          "href": "../../agent_docs/media-studio-redesign/design/music-studio.html#loading",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--loading--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--loading--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--loading--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--loading--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "error",
+          "href": "../../agent_docs/media-studio-redesign/design/music-studio.html#error",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--error--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--error--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--error--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--error--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "success",
+          "href": "../../agent_docs/media-studio-redesign/design/music-studio.html#success",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--success--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--success--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--success--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--success--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "generating",
+          "href": "../../agent_docs/media-studio-redesign/design/music-studio.html#generating",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--generating--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--generating--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--generating--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--generating--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "genre-popover",
+          "href": "../../agent_docs/media-studio-redesign/design/music-studio.html#genre-popover",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--genre-popover--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--genre-popover--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--genre-popover--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--genre-popover--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "track-detail",
+          "href": "../../agent_docs/media-studio-redesign/design/music-studio.html#track-detail",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--track-detail--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--track-detail--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--track-detail--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--track-detail--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "editor",
+          "href": "../../agent_docs/media-studio-redesign/design/music-studio.html#editor",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--editor--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--editor--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--editor--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--editor--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "controls",
+          "href": "../../agent_docs/media-studio-redesign/design/music-studio.html#controls",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--controls--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--controls--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--controls--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/music-studio--controls--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        }
+      ],
+      "motion": {
+        "columns": [
+          "ID",
+          "Element",
+          "Trigger",
+          "Property",
+          "Duration",
+          "Easing",
+          "Reduced-motion fallback"
+        ],
+        "rows": [
+          [
+            "M1",
+            "Settings pill",
+            "hover / press",
+            "opacity (wash), transform scale .97",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M2",
+            "Pill popover (desktop) / bottom sheet (375)",
+            "pill open / close",
+            "opacity, transform translateY(-4px) scale(.98) to none",
+            "260ms (close 200ms)",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M3",
+            "Pill chevron",
+            "popover open / close",
+            "transform rotate(180deg)",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M4",
+            "Generate button",
+            "hover / press",
+            "transform translateY(-1px) / scale(.97), opacity (wash)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M5",
+            "Track row",
+            "hover",
+            "opacity (wash)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M6",
+            "Row play button over cover",
+            "row hover / focus",
+            "opacity, transform scale(.85) to 1",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M7",
+            "Favorite heart",
+            "toggle on",
+            "transform scale .7 to 1.12 to 1",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M8",
+            "Player play/pause",
+            "hover / press",
+            "transform scale(1.05) / scale(.93)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M9",
+            "Pending job row",
+            "job starts",
+            "opacity, transform translateY(8px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M10",
+            "Job progress bar",
+            "stage / progress update",
+            "transform scaleX",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M11",
+            "Result arrival: cover",
+            "job completes (once per new asset)",
+            "opacity, transform scale(.9) to 1",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M12",
+            "Result arrival: title + waveform",
+            "job completes, +60ms",
+            "opacity, transform translateY(8px) to none",
+            "320ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M13",
+            "Result arrival: duration, favorite, overflow",
+            "job completes, +120ms",
+            "opacity, transform translateY(8px) to none",
+            "280ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M14",
+            "Error card",
+            "job fails",
+            "opacity, transform translateY(8px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M15",
+            "Toast",
+            "save / action result",
+            "opacity, transform translateY(10px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M16",
+            "Model picker sheet + scrim",
+            "open",
+            "opacity, transform translateY(14px) scale(.985) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M17",
+            "Model row",
+            "press / select",
+            "transform scale(.985), opacity (selected wash)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M18",
+            "Mood / genre / length chip",
+            "select / deselect",
+            "opacity (wash), check transform scale(.4) to 1 + opacity",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M19",
+            "Mood / genre / length chip",
+            "press",
+            "transform scale(.95)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M20",
+            "Sleeve preview cover",
+            "any chip change",
+            "opacity cross-fade old to new cover",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M21",
+            "Genre popover",
+            "open",
+            "opacity, transform translateY(-4px) scale(.98) to none",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M22",
+            "Track detail panel",
+            "row title activated",
+            "opacity, transform translateY(-6px) scaleY(.96) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M23",
+            "Waveform editor sheet",
+            "Trim and fade opened",
+            "opacity, transform translateY(14px) scale(.985) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M24",
+            "Trim handle",
+            "press / drag",
+            "transform scaleX(1.25)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "song-studio",
+      "mockup": "../../agent_docs/media-studio-redesign/design/song-studio.html",
+      "idea": "A songwriter’s lyric sheet: each section is a labelled block with a copper margin rule, and a structure strip above maps the whole song (Intro, Verse, Chorus, Bridge) so you can see its shape, jump to a part and reorder it.",
+      "refs": [
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/song-studio/00-existing-song.png",
+          "title": "Current app",
+          "tag": "replace",
+          "note": "What this screen looks like today."
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/song-studio/01-suno-lyrics.png",
+          "title": "Suno (user-supplied)",
+          "tag": "layout",
+          "note": "Lyrics first, with section tags like [Verse] and [Chorus] that you write inline.",
+          "url": "https://suno.com"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/song-studio/02-suno-crop-menu.png",
+          "title": "Suno (user-supplied)",
+          "tag": "control style",
+          "note": "A grouped action menu where each item has a one-line description.",
+          "url": "https://suno.com"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/song-studio/03-dribbble-rhyme.png",
+          "title": "Dribbble",
+          "tag": "layout",
+          "note": "A writing surface that feels like a page rather than a textarea.",
+          "url": "https://dribbble.com/shots/14550491"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/song-studio/04-dribbble-music-app.png",
+          "title": "Dribbble",
+          "tag": "control style",
+          "note": "Track rows with square cover art, the title and a waveform scrubber on one line.",
+          "url": "https://dribbble.com/shots/27624264"
+        }
+      ],
+      "states": [
+        {
+          "name": "default",
+          "href": "../../agent_docs/media-studio-redesign/design/song-studio.html#default",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--default--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--default--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--default--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--default--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "empty",
+          "href": "../../agent_docs/media-studio-redesign/design/song-studio.html#empty",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--empty--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--empty--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--empty--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--empty--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "loading",
+          "href": "../../agent_docs/media-studio-redesign/design/song-studio.html#loading",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--loading--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--loading--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--loading--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--loading--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "error",
+          "href": "../../agent_docs/media-studio-redesign/design/song-studio.html#error",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--error--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--error--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--error--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--error--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "success",
+          "href": "../../agent_docs/media-studio-redesign/design/song-studio.html#success",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--success--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--success--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--success--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--success--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "generating",
+          "href": "../../agent_docs/media-studio-redesign/design/song-studio.html#generating",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--generating--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--generating--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--generating--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--generating--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "lyrics-mode",
+          "href": "../../agent_docs/media-studio-redesign/design/song-studio.html#lyrics-mode",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--lyrics-mode--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--lyrics-mode--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--lyrics-mode--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--lyrics-mode--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "lyrics-expanded",
+          "href": "../../agent_docs/media-studio-redesign/design/song-studio.html#lyrics-expanded",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--lyrics-expanded--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--lyrics-expanded--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--lyrics-expanded--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--lyrics-expanded--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "track-detail",
+          "href": "../../agent_docs/media-studio-redesign/design/song-studio.html#track-detail",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--track-detail--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--track-detail--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--track-detail--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--track-detail--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "controls",
+          "href": "../../agent_docs/media-studio-redesign/design/song-studio.html#controls",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--controls--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--controls--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--controls--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/song-studio--controls--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        }
+      ],
+      "motion": {
+        "columns": [
+          "ID",
+          "Element",
+          "Trigger",
+          "Property",
+          "Duration",
+          "Easing",
+          "Reduced-motion fallback"
+        ],
+        "rows": [
+          [
+            "M1",
+            "Settings pill",
+            "hover / press",
+            "opacity (wash), transform scale .97",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M2",
+            "Pill popover (desktop) / bottom sheet (375)",
+            "pill open / close",
+            "opacity, transform translateY(-4px) scale(.98) to none",
+            "260ms (close 200ms)",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M3",
+            "Pill chevron",
+            "popover open / close",
+            "transform rotate(180deg)",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M4",
+            "Generate button",
+            "hover / press",
+            "transform translateY(-1px) / scale(.97), opacity (wash)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M5",
+            "Track row",
+            "hover",
+            "opacity (wash)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M6",
+            "Row play button over cover",
+            "row hover / focus",
+            "opacity, transform scale(.85) to 1",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M7",
+            "Favorite heart",
+            "toggle on",
+            "transform scale .7 to 1.12 to 1",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M8",
+            "Player play/pause",
+            "hover / press",
+            "transform scale(1.05) / scale(.93)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M9",
+            "Pending job row",
+            "job starts",
+            "opacity, transform translateY(8px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M10",
+            "Job progress bar",
+            "stage / progress update",
+            "transform scaleX",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M11",
+            "Result arrival: cover",
+            "job completes (once per new asset)",
+            "opacity, transform scale(.9) to 1",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M12",
+            "Result arrival: title + waveform",
+            "job completes, +60ms",
+            "opacity, transform translateY(8px) to none",
+            "320ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M13",
+            "Result arrival: duration, favorite, overflow",
+            "job completes, +120ms",
+            "opacity, transform translateY(8px) to none",
+            "280ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M14",
+            "Error card",
+            "job fails",
+            "opacity, transform translateY(8px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M15",
+            "Toast",
+            "save / action result",
+            "opacity, transform translateY(10px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M16",
+            "Model picker sheet + scrim",
+            "open",
+            "opacity, transform translateY(14px) scale(.985) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M17",
+            "Model row",
+            "press / select",
+            "transform scale(.985), opacity (selected wash)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M18",
+            "Structure strip tag",
+            "press / jump to section",
+            "transform scale(.95); active tag opacity swap",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M19",
+            "Lyric block grip + delete",
+            "block hover / focus-within",
+            "opacity 0 to 1",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M20",
+            "Lyric block",
+            "reorder drop",
+            "transform translateY to new slot",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M21",
+            "New lyric block",
+            "section added",
+            "opacity, transform translateY(8px) to none",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M22",
+            "Styles panel chevron",
+            "collapse / expand",
+            "transform rotate(180deg)",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M23",
+            "Lyrics mode popover",
+            "open",
+            "opacity, transform translateY(-4px) scale(.98) to none",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M24",
+            "Expanded lyric sheet",
+            "expand pressed",
+            "opacity, transform translateY(14px) scale(.985) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M25",
+            "Song detail panel",
+            "row title activated",
+            "opacity, transform translateY(8px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "speech-studio",
+      "mockup": "../../agent_docs/media-studio-redesign/design/speech-studio.html",
+      "idea": "A casting call: the script is a manuscript page with delivery cues set inline like stage directions, and you cast it from a row of voice cards you can audition before you commit.",
+      "refs": [
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/speech-studio/00-existing-speech.png",
+          "title": "Current app",
+          "tag": "replace",
+          "note": "What this screen looks like today."
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/speech-studio/01-dribbble-voicee.png",
+          "title": "Dribbble",
+          "tag": "control style",
+          "note": "Voice cards with a play button for auditioning before you choose.",
+          "url": "https://dribbble.com/shots/26959289"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/speech-studio/02-dribbble-hearify.png",
+          "title": "Dribbble",
+          "tag": "layout",
+          "note": "A script panel with a toolbar of delivery cues above the text.",
+          "url": "https://dribbble.com/shots/26469931"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/speech-studio/03-dribbble-tts-app.png",
+          "title": "Dribbble",
+          "tag": "control style",
+          "note": "Voice traits shown as short descriptors (\"warm\", \"calm\") under each name.",
+          "url": "https://dribbble.com/shots/26029688"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/speech-studio/04-dribbble-audio-chat.png",
+          "title": "Dribbble",
+          "tag": "motion",
+          "note": "Small equaliser bars that show which voice is playing right now.",
+          "url": "https://dribbble.com/shots/27335156"
+        }
+      ],
+      "states": [
+        {
+          "name": "default",
+          "href": "../../agent_docs/media-studio-redesign/design/speech-studio.html#default",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--default--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--default--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--default--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--default--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "empty",
+          "href": "../../agent_docs/media-studio-redesign/design/speech-studio.html#empty",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--empty--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--empty--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--empty--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--empty--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "loading",
+          "href": "../../agent_docs/media-studio-redesign/design/speech-studio.html#loading",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--loading--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--loading--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--loading--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--loading--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "error",
+          "href": "../../agent_docs/media-studio-redesign/design/speech-studio.html#error",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--error--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--error--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--error--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--error--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "success",
+          "href": "../../agent_docs/media-studio-redesign/design/speech-studio.html#success",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--success--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--success--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--success--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--success--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "generating",
+          "href": "../../agent_docs/media-studio-redesign/design/speech-studio.html#generating",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--generating--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--generating--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--generating--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--generating--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "audition",
+          "href": "../../agent_docs/media-studio-redesign/design/speech-studio.html#audition",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--audition--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--audition--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--audition--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--audition--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "cue-menu",
+          "href": "../../agent_docs/media-studio-redesign/design/speech-studio.html#cue-menu",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--cue-menu--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--cue-menu--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--cue-menu--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--cue-menu--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "model-picker",
+          "href": "../../agent_docs/media-studio-redesign/design/speech-studio.html#model-picker",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--model-picker--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--model-picker--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--model-picker--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--model-picker--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "controls",
+          "href": "../../agent_docs/media-studio-redesign/design/speech-studio.html#controls",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--controls--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--controls--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--controls--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/speech-studio--controls--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        }
+      ],
+      "motion": {
+        "columns": [
+          "ID",
+          "Element",
+          "Trigger",
+          "Property",
+          "Duration",
+          "Easing",
+          "Reduced-motion fallback"
+        ],
+        "rows": [
+          [
+            "M1",
+            "Settings pill",
+            "hover / press",
+            "opacity (wash), transform scale .97",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M2",
+            "Pill popover (desktop) / bottom sheet (375)",
+            "pill open / close",
+            "opacity, transform translateY(-4px) scale(.98) to none",
+            "260ms (close 200ms)",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M3",
+            "Pill chevron",
+            "popover open / close",
+            "transform rotate(180deg)",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M4",
+            "Generate button",
+            "hover / press",
+            "transform translateY(-1px) / scale(.97), opacity (wash)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M5",
+            "Track row",
+            "hover",
+            "opacity (wash)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M6",
+            "Row play button over cover",
+            "row hover / focus",
+            "opacity, transform scale(.85) to 1",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M7",
+            "Favorite heart",
+            "toggle on",
+            "transform scale .7 to 1.12 to 1",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M8",
+            "Player play/pause",
+            "hover / press",
+            "transform scale(1.05) / scale(.93)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M9",
+            "Pending job row",
+            "job starts",
+            "opacity, transform translateY(8px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M10",
+            "Job progress bar",
+            "stage / progress update",
+            "transform scaleX",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M11",
+            "Result arrival: cover",
+            "job completes (once per new asset)",
+            "opacity, transform scale(.9) to 1",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M12",
+            "Result arrival: title + waveform",
+            "job completes, +60ms",
+            "opacity, transform translateY(8px) to none",
+            "320ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M13",
+            "Result arrival: duration, favorite, overflow",
+            "job completes, +120ms",
+            "opacity, transform translateY(8px) to none",
+            "280ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M14",
+            "Error card",
+            "job fails",
+            "opacity, transform translateY(8px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M15",
+            "Toast",
+            "save / action result",
+            "opacity, transform translateY(10px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M16",
+            "Model picker sheet + scrim",
+            "open",
+            "opacity, transform translateY(14px) scale(.985) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M17",
+            "Model row",
+            "press / select",
+            "transform scale(.985), opacity (selected wash)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M18",
+            "Voice card",
+            "hover / press",
+            "opacity (wash), transform scale(.97)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M19",
+            "Voice card",
+            "cast (select)",
+            "opacity (selected wash + Cast label)",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M20",
+            "Audition button",
+            "hover / press",
+            "transform scale(1.06) / scale(.92)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M21",
+            "Audition equaliser bars",
+            "preview playing (follows audio level, not looped)",
+            "transform scaleY",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, static bars"
+          ],
+          [
+            "M22",
+            "Cue button",
+            "press",
+            "transform scale(.95)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M23",
+            "Inserted cue chip",
+            "cue inserted in script",
+            "opacity, transform translateY(8px) to none",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M24",
+            "Slash cue menu",
+            "type /",
+            "opacity, transform translateY(-4px) scale(.98) to none",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "video-studio",
+      "mockup": "../../agent_docs/media-studio-redesign/design/video-studio.html",
+      "idea": "A screening room: the newest take owns a big cinema stage with your reel of takes beneath it, and the composer reads like a director’s slate, so you judge motion at size, not in a thumbnail.",
+      "refs": [
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/video-studio/00-existing-video.png",
+          "title": "Current app",
+          "tag": "replace",
+          "note": "What this screen looks like today."
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/video-studio/01-dribbble-video-dashboard.png",
+          "title": "Dribbble",
+          "tag": "layout",
+          "note": "One large preview stage, with the takes as a strip of thumbnails underneath.",
+          "url": "https://dribbble.com/shots/27874437"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/video-studio/02-dribbble-shot-plan.png",
+          "title": "Dribbble",
+          "tag": "control style",
+          "note": "Shot settings (duration, aspect, quality) as compact chips beside the prompt.",
+          "url": "https://dribbble.com/shots/26882414"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/video-studio/03-dribbble-video-mobile.png",
+          "title": "Dribbble",
+          "tag": "layout",
+          "note": "On mobile the stage stays on top and the controls stack below it.",
+          "url": "https://dribbble.com/shots/26836280"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/video-studio/04-dribbble-video-website.png",
+          "title": "Dribbble",
+          "tag": "motion",
+          "note": "The poster cross-fades into the playing video instead of jumping.",
+          "url": "https://dribbble.com/shots/26467849"
+        }
+      ],
+      "states": [
+        {
+          "name": "default",
+          "href": "../../agent_docs/media-studio-redesign/design/video-studio.html#default",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--default--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--default--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--default--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--default--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "empty",
+          "href": "../../agent_docs/media-studio-redesign/design/video-studio.html#empty",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--empty--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--empty--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--empty--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--empty--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "loading",
+          "href": "../../agent_docs/media-studio-redesign/design/video-studio.html#loading",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--loading--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--loading--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--loading--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--loading--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "error",
+          "href": "../../agent_docs/media-studio-redesign/design/video-studio.html#error",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--error--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--error--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--error--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--error--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "success",
+          "href": "../../agent_docs/media-studio-redesign/design/video-studio.html#success",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--success--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--success--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--success--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--success--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "generating",
+          "href": "../../agent_docs/media-studio-redesign/design/video-studio.html#generating",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--generating--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--generating--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--generating--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--generating--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "image-input",
+          "href": "../../agent_docs/media-studio-redesign/design/video-studio.html#image-input",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--image-input--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--image-input--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--image-input--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--image-input--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "settings-popover",
+          "href": "../../agent_docs/media-studio-redesign/design/video-studio.html#settings-popover",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--settings-popover--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--settings-popover--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--settings-popover--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--settings-popover--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "model-picker",
+          "href": "../../agent_docs/media-studio-redesign/design/video-studio.html#model-picker",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--model-picker--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--model-picker--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--model-picker--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--model-picker--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "controls",
+          "href": "../../agent_docs/media-studio-redesign/design/video-studio.html#controls",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--controls--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--controls--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--controls--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/video-studio--controls--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        }
+      ],
+      "motion": {
+        "columns": [
+          "ID",
+          "Element",
+          "Trigger",
+          "Property",
+          "Duration",
+          "Easing",
+          "Reduced-motion fallback"
+        ],
+        "rows": [
+          [
+            "M1",
+            "Settings pill",
+            "hover / press",
+            "opacity (wash), transform scale .97",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M2",
+            "Pill popover (desktop) / bottom sheet (375)",
+            "pill open / close",
+            "opacity, transform translateY(-4px) scale(.98) to none",
+            "260ms (close 200ms)",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M3",
+            "Pill chevron",
+            "popover open / close",
+            "transform rotate(180deg)",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M4",
+            "Generate button",
+            "hover / press",
+            "transform translateY(-1px) / scale(.97), opacity (wash)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M5",
+            "Pending job row",
+            "job starts",
+            "opacity, transform translateY(8px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M6",
+            "Job progress bar",
+            "stage / progress update",
+            "transform scaleX",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M7",
+            "Result arrival: cover",
+            "job completes (once per new asset)",
+            "opacity, transform scale(.9) to 1",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M8",
+            "Error card",
+            "job fails",
+            "opacity, transform translateY(8px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M9",
+            "Toast",
+            "save / action result",
+            "opacity, transform translateY(10px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M10",
+            "Model picker sheet + scrim",
+            "open",
+            "opacity, transform translateY(14px) scale(.985) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M11",
+            "Model row",
+            "press / select",
+            "transform scale(.985), opacity (selected wash)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M12",
+            "Input tab (Text / Image / Audio)",
+            "select",
+            "opacity (selected surface), transform scale(.96) on press",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M13",
+            "Draft switch thumb",
+            "toggle",
+            "transform translateX(16px)",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M14",
+            "Draft switch",
+            "press",
+            "transform scale(.94)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M15",
+            "Stage poster",
+            "generating",
+            "opacity 1 to .22 (dim under job card)",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M16",
+            "Stage result",
+            "job completes (cross-fade from job card)",
+            "opacity, transform scale(.9) to 1",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M17",
+            "Stage title + actions",
+            "job completes, +60ms",
+            "opacity, transform translateY(8px) to none",
+            "320ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M18",
+            "Reel card",
+            "hover",
+            "transform scale(1.04) on thumbnail, opacity (wash)",
+            "380ms (wash 160ms)",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M19",
+            "Reel card",
+            "press / put on stage",
+            "transform scale(.98); stage cross-fades to the card",
+            "160ms (stage 380ms)",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M20",
+            "New reel card",
+            "job completes",
+            "opacity, transform scale(.9) to 1",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "tool-image-watermark",
+      "mockup": "../../agent_docs/media-studio-redesign/design/tool-image-watermark.html",
+      "idea": "The photo is the control surface: you drag the watermark straight onto the image and a nine-point anchor grid ghosts in to snap it, so what you see is exactly where the mark lands.",
+      "refs": [
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/tool-image-watermark/00-existing-image-watermark.png",
+          "title": "Current app",
+          "tag": "replace",
+          "note": "What this screen looks like today."
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/tool-image-watermark/01-dribbble-watermark-app.png",
+          "title": "Dribbble",
+          "tag": "layout",
+          "note": "The photo is the main surface and the controls are a thin strip under it.",
+          "url": "https://dribbble.com/shots/26490911"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/tool-image-watermark/02-dribbble-watermark-pro.png",
+          "title": "Dribbble",
+          "tag": "control style",
+          "note": "A nine-point position grid as a tiny visual picker.",
+          "url": "https://dribbble.com/shots/27808895"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/tool-image-watermark/03-dribbble-photo-editor.png",
+          "title": "Dribbble",
+          "tag": "control style",
+          "note": "Slim sliders with a value readout for size and opacity.",
+          "url": "https://dribbble.com/shots/27510921"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/tool-image-watermark/04-dribbble-canvas-drag.png",
+          "title": "Dribbble",
+          "tag": "motion",
+          "note": "Dragging an object on the canvas with snap guides that fade in while you drag.",
+          "url": "https://dribbble.com/shots/6686901"
+        }
+      ],
+      "states": [
+        {
+          "name": "default",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-image-watermark.html#default",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--default--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--default--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--default--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--default--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "empty",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-image-watermark.html#empty",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--empty--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--empty--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--empty--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--empty--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "loading",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-image-watermark.html#loading",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--loading--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--loading--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--loading--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--loading--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "error",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-image-watermark.html#error",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--error--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--error--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--error--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--error--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "success",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-image-watermark.html#success",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--success--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--success--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--success--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--success--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "dragging",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-image-watermark.html#dragging",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--dragging--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--dragging--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--dragging--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--dragging--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "generating",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-image-watermark.html#generating",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--generating--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--generating--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--generating--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--generating--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "controls",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-image-watermark.html#controls",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--controls--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--controls--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--controls--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-image-watermark--controls--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        }
+      ],
+      "motion": {
+        "columns": [
+          "ID",
+          "Element",
+          "Trigger",
+          "Property",
+          "Duration",
+          "Easing",
+          "Reduced-motion fallback"
+        ],
+        "rows": [
+          [
+            "M1",
+            "Drop zone",
+            "file dragged over",
+            "opacity (wash), transform scale(.99)",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M2",
+            "Stage content",
+            "idle / uploading / generating / result change",
+            "opacity cross-fade",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M3",
+            "Upload progress bar",
+            "upload progress",
+            "transform scaleX",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M4",
+            "Slider thumb",
+            "hover / drag",
+            "transform scale(1.12) / scale(1.22)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M5",
+            "Generate button",
+            "hover / press",
+            "transform translateY(-1px) / scale(.97), opacity (wash)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M6",
+            "Pending job card on stage",
+            "job starts",
+            "opacity, transform translateY(8px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M7",
+            "Job progress bar",
+            "stage / progress update",
+            "transform scaleX",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M8",
+            "Result in stage",
+            "job completes",
+            "opacity, transform scale(.9) to 1",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M9",
+            "New output card (right pane)",
+            "job completes, +60ms",
+            "opacity, transform scale(.9) to 1",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M10",
+            "Output card",
+            "hover / press",
+            "transform scale(1.04) on image / scale(.98) on card",
+            "160ms (image 380ms)",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M11",
+            "Error card",
+            "job or validation fails",
+            "opacity, transform translateY(8px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M12",
+            "Toast",
+            "result saved",
+            "opacity, transform translateY(10px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M13",
+            "Watermark on stage",
+            "drag start / drop",
+            "transform scale(1.04) while held, translate follows pointer",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M14",
+            "Anchor grid overlay",
+            "drag start / end",
+            "opacity 0 to 1",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M15",
+            "Snapped anchor dot",
+            "pointer nears an anchor",
+            "transform scale(1.5), opacity (fill)",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M16",
+            "Watermark",
+            "drop onto anchor",
+            "transform translate to anchor",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M17",
+            "Position grid button",
+            "select",
+            "transform scale(1.4) on dot; scale(.9) on press",
+            "260ms (press 160ms)",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M18",
+            "Before / after divider knob",
+            "hover / press",
+            "transform scale(1.08) / scale(.94)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M19",
+            "After layer",
+            "result arrives",
+            "opacity 0 to 1",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "tool-video-watermark",
+      "mockup": "../../agent_docs/media-studio-redesign/design/tool-video-watermark.html",
+      "idea": "An honest proof: the frame plays your video while a proof strip shows your mark at true relative size on a locked placement, so you only adjust what the tool really controls, the text and its size.",
+      "refs": [
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/tool-video-watermark/00-existing-video-watermark.png",
+          "title": "Current app",
+          "tag": "replace",
+          "note": "What this screen looks like today."
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/tool-video-watermark/01-dribbble-photo-editor.png",
+          "title": "Dribbble",
+          "tag": "layout",
+          "note": "The media takes the stage and the settings sit in an inspector bar under it.",
+          "url": "https://dribbble.com/shots/27510921"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/tool-video-watermark/02-dribbble-watermark-pro.png",
+          "title": "Dribbble",
+          "tag": "control style",
+          "note": "A live sample of the mark at its real size, beside the size control.",
+          "url": "https://dribbble.com/shots/27808895"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/tool-video-watermark/03-dribbble-shot-plan.png",
+          "title": "Dribbble",
+          "tag": "control style",
+          "note": "A compact stepper for a numeric value instead of a bare number input.",
+          "url": "https://dribbble.com/shots/26882414"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/tool-video-watermark/04-dribbble-video-dashboard.png",
+          "title": "Dribbble",
+          "tag": "motion",
+          "note": "Progress on the stage itself, with named steps, while the video is processed.",
+          "url": "https://dribbble.com/shots/27874437"
+        }
+      ],
+      "states": [
+        {
+          "name": "default",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-video-watermark.html#default",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--default--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--default--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--default--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--default--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "empty",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-video-watermark.html#empty",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--empty--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--empty--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--empty--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--empty--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "loading",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-video-watermark.html#loading",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--loading--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--loading--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--loading--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--loading--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "error",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-video-watermark.html#error",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--error--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--error--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--error--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--error--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "success",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-video-watermark.html#success",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--success--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--success--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--success--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--success--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "generating",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-video-watermark.html#generating",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--generating--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--generating--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--generating--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--generating--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "controls",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-video-watermark.html#controls",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--controls--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--controls--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--controls--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-video-watermark--controls--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        }
+      ],
+      "motion": {
+        "columns": [
+          "ID",
+          "Element",
+          "Trigger",
+          "Property",
+          "Duration",
+          "Easing",
+          "Reduced-motion fallback"
+        ],
+        "rows": [
+          [
+            "M1",
+            "Drop zone",
+            "file dragged over",
+            "opacity (wash), transform scale(.99)",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M2",
+            "Stage content",
+            "idle / uploading / generating / result change",
+            "opacity cross-fade",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M3",
+            "Upload progress bar",
+            "upload progress",
+            "transform scaleX",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M4",
+            "Slider thumb",
+            "hover / drag",
+            "transform scale(1.12) / scale(1.22)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M5",
+            "Generate button",
+            "hover / press",
+            "transform translateY(-1px) / scale(.97), opacity (wash)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M6",
+            "Pending job card on stage",
+            "job starts",
+            "opacity, transform translateY(8px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M7",
+            "Job progress bar",
+            "stage / progress update",
+            "transform scaleX",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M8",
+            "Result in stage",
+            "job completes",
+            "opacity, transform scale(.9) to 1",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M9",
+            "New output card (right pane)",
+            "job completes, +60ms",
+            "opacity, transform scale(.9) to 1",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M10",
+            "Output card",
+            "hover / press",
+            "transform scale(1.04) on image / scale(.98) on card",
+            "160ms (image 380ms)",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M11",
+            "Error card",
+            "job or validation fails",
+            "opacity, transform translateY(8px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M12",
+            "Toast",
+            "result saved",
+            "opacity, transform translateY(10px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M13",
+            "Proof strip sample text",
+            "size change",
+            "transform scale to new size (text re-set at rest)",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M14",
+            "Size stepper button",
+            "press",
+            "transform scale(.9)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M15",
+            "Stage play button",
+            "hover / press",
+            "transform scale(1.05) / scale(.93)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "tool-autocaption",
+      "mockup": "../../agent_docs/media-studio-redesign/design/tool-autocaption.html",
+      "idea": "Subtitles as a script: the stage plays your video with captions burned in, and the transcript runs beside it as timestamped lines that light up as they are spoken.",
+      "refs": [
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/tool-autocaption/00-existing-autocaption.png",
+          "title": "Current app",
+          "tag": "replace",
+          "note": "What this screen looks like today."
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/tool-autocaption/01-dribbble-animated-subtitles.png",
+          "title": "Dribbble",
+          "tag": "control style",
+          "note": "Captions shown burned into the frame, with the spoken word highlighted.",
+          "url": "https://dribbble.com/shots/27205781"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/tool-autocaption/02-dribbble-subbxi.png",
+          "title": "Dribbble",
+          "tag": "layout",
+          "note": "A timestamped transcript beside the video, where each line is a seek target.",
+          "url": "https://dribbble.com/shots/16310548"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/tool-autocaption/03-dribbble-type-studio.png",
+          "title": "Dribbble",
+          "tag": "motion",
+          "note": "The current transcript line lights up as playback reaches it.",
+          "url": "https://dribbble.com/shots/15869602"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/tool-autocaption/04-dribbble-video-website.png",
+          "title": "Dribbble",
+          "tag": "layout",
+          "note": "A large rounded video stage with a minimal control bar laid over it.",
+          "url": "https://dribbble.com/shots/26467849"
+        }
+      ],
+      "states": [
+        {
+          "name": "default",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-autocaption.html#default",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--default--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--default--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--default--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--default--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "empty",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-autocaption.html#empty",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--empty--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--empty--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--empty--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--empty--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "loading",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-autocaption.html#loading",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--loading--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--loading--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--loading--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--loading--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "error",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-autocaption.html#error",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--error--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--error--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--error--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--error--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "success",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-autocaption.html#success",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--success--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--success--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--success--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--success--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "generating",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-autocaption.html#generating",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--generating--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--generating--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--generating--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--generating--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "controls",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-autocaption.html#controls",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--controls--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--controls--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--controls--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-autocaption--controls--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        }
+      ],
+      "motion": {
+        "columns": [
+          "ID",
+          "Element",
+          "Trigger",
+          "Property",
+          "Duration",
+          "Easing",
+          "Reduced-motion fallback"
+        ],
+        "rows": [
+          [
+            "M1",
+            "Drop zone",
+            "file dragged over",
+            "opacity (wash), transform scale(.99)",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M2",
+            "Stage content",
+            "idle / uploading / generating / result change",
+            "opacity cross-fade",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M3",
+            "Upload progress bar",
+            "upload progress",
+            "transform scaleX",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M4",
+            "Slider thumb",
+            "hover / drag",
+            "transform scale(1.12) / scale(1.22)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M5",
+            "Generate button",
+            "hover / press",
+            "transform translateY(-1px) / scale(.97), opacity (wash)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M6",
+            "Pending job card on stage",
+            "job starts",
+            "opacity, transform translateY(8px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M7",
+            "Job progress bar",
+            "stage / progress update",
+            "transform scaleX",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M8",
+            "Result in stage",
+            "job completes",
+            "opacity, transform scale(.9) to 1",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M9",
+            "New output card (right pane)",
+            "job completes, +60ms",
+            "opacity, transform scale(.9) to 1",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M10",
+            "Output card",
+            "hover / press",
+            "transform scale(1.04) on image / scale(.98) on card",
+            "160ms (image 380ms)",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M11",
+            "Error card",
+            "job or validation fails",
+            "opacity, transform translateY(8px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M12",
+            "Toast",
+            "result saved",
+            "opacity, transform translateY(10px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M13",
+            "Caption overlay",
+            "line changes during playback",
+            "opacity cross-fade",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M14",
+            "Transcript lines",
+            "result arrives (stagger 40ms)",
+            "opacity, transform translateY(8px) to none",
+            "320ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M15",
+            "Current transcript line",
+            "playback reaches line",
+            "opacity (wash)",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M16",
+            "Transcript line",
+            "hover / press (seek)",
+            "opacity (wash)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "tool-sketch",
+      "mockup": "../../agent_docs/media-studio-redesign/design/tool-sketch.html",
+      "idea": "A drafting table: draw or drop a rough sketch, and the finished image slides in over it under a draggable divider, so you always judge the result against the lines you gave it.",
+      "refs": [
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/tool-sketch/00-existing-sketch.png",
+          "title": "Current app",
+          "tag": "replace",
+          "note": "What this screen looks like today."
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/tool-sketch/01-dribbble-painting-app.png",
+          "title": "Dribbble",
+          "tag": "control style",
+          "note": "A floating vertical tool rail with brush, eraser and dot-sized brush widths.",
+          "url": "https://dribbble.com/shots/5333094"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/tool-sketch/02-dribbble-one-eye.png",
+          "title": "Dribbble",
+          "tag": "layout",
+          "note": "A dotted paper canvas that reads as a drawing surface, not a file input.",
+          "url": "https://dribbble.com/shots/23022086"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/tool-sketch/03-dribbble-canvas-drag.png",
+          "title": "Dribbble",
+          "tag": "motion",
+          "note": "A draggable before/after divider that responds physically to the pointer.",
+          "url": "https://dribbble.com/shots/6686901"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/tool-sketch/04-dribbble-prompt-states.png",
+          "title": "Dribbble",
+          "tag": "control style",
+          "note": "A one-line pill prompt bar with the style choice and the action inside it.",
+          "url": "https://dribbble.com/shots/27188344"
+        }
+      ],
+      "states": [
+        {
+          "name": "default",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-sketch.html#default",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--default--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--default--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--default--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--default--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "empty",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-sketch.html#empty",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--empty--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--empty--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--empty--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--empty--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "loading",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-sketch.html#loading",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--loading--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--loading--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--loading--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--loading--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "error",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-sketch.html#error",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--error--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--error--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--error--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--error--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "success",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-sketch.html#success",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--success--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--success--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--success--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--success--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "upload",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-sketch.html#upload",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--upload--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--upload--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--upload--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--upload--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "generating",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-sketch.html#generating",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--generating--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--generating--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--generating--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--generating--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "controls",
+          "href": "../../agent_docs/media-studio-redesign/design/tool-sketch.html#controls",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--controls--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--controls--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--controls--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/tool-sketch--controls--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        }
+      ],
+      "motion": {
+        "columns": [
+          "ID",
+          "Element",
+          "Trigger",
+          "Property",
+          "Duration",
+          "Easing",
+          "Reduced-motion fallback"
+        ],
+        "rows": [
+          [
+            "M1",
+            "Drop zone",
+            "file dragged over",
+            "opacity (wash), transform scale(.99)",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M2",
+            "Stage content",
+            "idle / uploading / generating / result change",
+            "opacity cross-fade",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M3",
+            "Upload progress bar",
+            "upload progress",
+            "transform scaleX",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M4",
+            "Slider thumb",
+            "hover / drag",
+            "transform scale(1.12) / scale(1.22)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M5",
+            "Generate button",
+            "hover / press",
+            "transform translateY(-1px) / scale(.97), opacity (wash)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M6",
+            "Pending job card on stage",
+            "job starts",
+            "opacity, transform translateY(8px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M7",
+            "Job progress bar",
+            "stage / progress update",
+            "transform scaleX",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M8",
+            "Result in stage",
+            "job completes",
+            "opacity, transform scale(.9) to 1",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M9",
+            "New output card (right pane)",
+            "job completes, +60ms",
+            "opacity, transform scale(.9) to 1",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M10",
+            "Output card",
+            "hover / press",
+            "transform scale(1.04) on image / scale(.98) on card",
+            "160ms (image 380ms)",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M11",
+            "Error card",
+            "job or validation fails",
+            "opacity, transform translateY(8px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M12",
+            "Toast",
+            "result saved",
+            "opacity, transform translateY(10px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M13",
+            "Draw / Upload segment",
+            "switch mode (stage content cross-fades)",
+            "opacity (selected surface, stage content)",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M14",
+            "Tool button (brush, eraser)",
+            "select / press",
+            "opacity (selected wash), transform scale(.92) on press",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M15",
+            "Brush size dot",
+            "select",
+            "transform scale(.9) on press, opacity (fill)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M16",
+            "Result layer over sketch",
+            "result arrives",
+            "opacity 0 to 1 behind the divider",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M17",
+            "Before / after divider knob",
+            "hover / press",
+            "transform scale(1.08) / scale(.94)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M18",
+            "Divider handle (the reveal tracks input directly, never tweened)",
+            "drag / arrow keys",
+            "transform translateX",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M19",
+            "File chip",
+            "file added / removed",
+            "opacity, transform translateY(8px) to none",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "library",
+      "mockup": "../../agent_docs/media-studio-redesign/design/library.html",
+      "idea": "A record collection, not a file list: every track sits in its own procedural sleeve with a real waveform, visuals hang as a wall of prints, and select mode turns each one into a checkable sleeve with an action bar that rises to meet you.",
+      "refs": [
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/library/01-dribbble-lumen-library.png",
+          "title": "Dribbble",
+          "tag": "layout",
+          "note": "Type tabs with counts above one scrolling collection.",
+          "url": "https://dribbble.com/shots/27919925"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/library/02-dribbble-media-library.png",
+          "title": "Dribbble",
+          "tag": "layout",
+          "note": "Mixed media grouped by date, with visuals and audio in their own forms.",
+          "url": "https://dribbble.com/shots/26809044"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/library/03-dribbble-tide-light.png",
+          "title": "Dribbble",
+          "tag": "control style",
+          "note": "Audio rows with cover, title, waveform and duration, quiet until hovered.",
+          "url": "https://dribbble.com/shots/14125304"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/library/04-dribbble-tide-dark.png",
+          "title": "Dribbble",
+          "tag": "control style",
+          "note": "The same rows in dark mode, where the now-playing row is tinted rather than outlined.",
+          "url": "https://dribbble.com/shots/14150963"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/library/05-suno-my-songs.png",
+          "title": "Suno (user-supplied)",
+          "tag": "layout",
+          "note": "A \"My Songs\" list that reads like a collection, with a sleeve per track.",
+          "url": "https://suno.com"
+        },
+        {
+          "img": "../../agent_docs/media-studio-redesign/design/refs/library/06-suno-action-menu.png",
+          "title": "Suno (user-supplied)",
+          "tag": "control style",
+          "note": "A grouped overflow menu with a description under each action.",
+          "url": "https://suno.com"
+        }
+      ],
+      "states": [
+        {
+          "name": "default",
+          "href": "../../agent_docs/media-studio-redesign/design/library.html#default",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--default--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--default--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--default--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--default--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "empty",
+          "href": "../../agent_docs/media-studio-redesign/design/library.html#empty",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--empty--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--empty--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--empty--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--empty--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "loading",
+          "href": "../../agent_docs/media-studio-redesign/design/library.html#loading",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--loading--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--loading--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--loading--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--loading--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "error",
+          "href": "../../agent_docs/media-studio-redesign/design/library.html#error",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--error--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--error--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--error--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--error--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "success",
+          "href": "../../agent_docs/media-studio-redesign/design/library.html#success",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--success--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--success--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--success--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--success--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "songs",
+          "href": "../../agent_docs/media-studio-redesign/design/library.html#songs",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--songs--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--songs--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--songs--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--songs--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "images",
+          "href": "../../agent_docs/media-studio-redesign/design/library.html#images",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--images--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--images--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--images--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--images--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "no-results",
+          "href": "../../agent_docs/media-studio-redesign/design/library.html#no-results",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--no-results--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--no-results--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--no-results--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--no-results--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "select",
+          "href": "../../agent_docs/media-studio-redesign/design/library.html#select",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--select--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--select--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--select--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--select--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "confirm",
+          "href": "../../agent_docs/media-studio-redesign/design/library.html#confirm",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--confirm--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--confirm--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--confirm--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--confirm--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "rename",
+          "href": "../../agent_docs/media-studio-redesign/design/library.html#rename",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--rename--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--rename--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--rename--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--rename--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "menu",
+          "href": "../../agent_docs/media-studio-redesign/design/library.html#menu",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--menu--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--menu--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--menu--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--menu--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        },
+        {
+          "name": "controls",
+          "href": "../../agent_docs/media-studio-redesign/design/library.html#controls",
+          "shots": [
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--controls--1440--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "1440",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--controls--1440--dark.png",
+              "theme": "dark"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--controls--375--light.png",
+              "theme": "light"
+            },
+            {
+              "w": "375",
+              "src": "../../agent_docs/media-studio-redesign/design/shots/library--controls--375--dark.png",
+              "theme": "dark"
+            }
+          ]
+        }
+      ],
+      "motion": {
+        "columns": [
+          "ID",
+          "Element",
+          "Trigger",
+          "Property",
+          "Duration",
+          "Easing",
+          "Reduced-motion fallback"
+        ],
+        "rows": [
+          [
+            "M1",
+            "Type tab underline",
+            "tab change",
+            "transform scaleX(0) to 1 (old one 1 to 0)",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M2",
+            "Tab panel content",
+            "tab change / sort / search results",
+            "opacity cross-fade",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M3",
+            "Type tab",
+            "hover / press",
+            "opacity (wash), transform scale(.97)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M4",
+            "Record row",
+            "hover",
+            "opacity (wash)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M5",
+            "Record sleeve",
+            "row hover",
+            "transform rotate(-3deg) scale(1.04)",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M6",
+            "Row play button",
+            "press",
+            "transform scale(.9)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M7",
+            "Now-playing equaliser bars",
+            "track playing (follows audio level, not looped)",
+            "transform scaleY",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, static bars"
+          ],
+          [
+            "M8",
+            "Print card image",
+            "hover / press",
+            "transform scale(1.04) / card scale(.985)",
+            "380ms (press 160ms)",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M9",
+            "Print card overlay",
+            "hover / focus-within",
+            "opacity 0 to 1",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M10",
+            "Favorite heart",
+            "toggle on",
+            "transform scale .7 to 1.12 to 1",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M11",
+            "Favorites filter chip",
+            "toggle",
+            "opacity (wash), transform scale(.95) on press, check scale(.4) to 1",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M12",
+            "Select check",
+            "select / deselect",
+            "transform scale(.4) to 1 and opacity on the tick",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M13",
+            "Selected print / sleeve",
+            "select",
+            "transform scale(.94) image / scale(.9) sleeve",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M14",
+            "Action bar",
+            "first item selected / select mode ends",
+            "opacity, transform translateY(16px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M15",
+            "Overflow menu / bottom sheet (375)",
+            "open",
+            "opacity, transform translateY(8px) to none",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M16",
+            "Confirm dialog + scrim",
+            "open",
+            "opacity, transform translateY(14px) scale(.985) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M17",
+            "Deleted items",
+            "bulk delete confirmed",
+            "opacity 1 to 0, transform scale(.96)",
+            "260ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M18",
+            "Inline rename field",
+            "enter rename",
+            "opacity (raised surface) 0 to 1",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M19",
+            "Rename error line",
+            "empty title rejected",
+            "opacity, transform translateY(-4px) to none",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M20",
+            "New item in list",
+            "item arrives from a studio",
+            "opacity, transform scale(.9) to 1",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ],
+          [
+            "M21",
+            "Toast",
+            "bulk action / rename result",
+            "opacity, transform translateY(10px) to none",
+            "380ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "opacity only, 150ms"
+          ],
+          [
+            "M22",
+            "Player play/pause",
+            "hover / press",
+            "transform scale(1.05) / scale(.93)",
+            "160ms",
+            "cubic-bezier(0.16,1,0.3,1)",
+            "none, instant"
+          ]
+        ]
+      }
+    }
+  ]
+}
