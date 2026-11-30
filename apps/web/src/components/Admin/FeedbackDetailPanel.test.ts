@@ -25,24 +25,49 @@ const mountPanel = (props: Record<string, unknown> = {}) =>
   });
 
 describe('FeedbackDetailPanel', () => {
-  it('disables the status select while any save is in flight', () => {
-    expect(mountPanel({ saving: 'note' }).get('select').attributes('disabled')).toBeDefined();
-    expect(mountPanel().get('select').attributes('disabled')).toBeUndefined();
+  const STATUS = '[data-testid="feedback-status"]';
+  const radio = (wrapper: ReturnType<typeof mountPanel>, label: string) =>
+    wrapper.findAll(`${STATUS} [role="radio"]`).find((button) => button.text() === label)!;
+  const checkedLabel = (wrapper: ReturnType<typeof mountPanel>) =>
+    wrapper.get(`${STATUS} [aria-checked="true"]`).text();
+
+  it('disables the status picker while any save is in flight', () => {
+    const busy = mountPanel({ saving: 'note' }).findAll(`${STATUS} [role="radio"]`);
+    expect(busy.every((button) => button.attributes('disabled') !== undefined)).toBe(true);
+    const idle = mountPanel().findAll(`${STATUS} [role="radio"]`);
+    expect(idle.some((button) => button.attributes('disabled') !== undefined)).toBe(false);
   });
 
-  it('puts the status select back to the stored value after a failed save', async () => {
+  it('puts the status picker back to the stored value after a failed save', async () => {
     const wrapper = mountPanel();
-    const select = wrapper.get('select');
-    await select.setValue('done');
+    expect(checkedLabel(wrapper)).toBe('New');
+    await radio(wrapper, 'Done').trigger('click');
     expect(wrapper.emitted('update-status')?.[0]).toEqual(['done']);
-    expect((select.element as HTMLSelectElement).value).toBe('done');
+    expect(checkedLabel(wrapper)).toBe('Done');
     await wrapper.setProps({ failedSaves: 1 });
-    expect((select.element as HTMLSelectElement).value).toBe('new');
+    expect(checkedLabel(wrapper)).toBe('New');
+  });
+
+  it('follows the stored status when a save lands', async () => {
+    const wrapper = mountPanel();
+    await wrapper.setProps({ item: { ...item, status: 'planned' } });
+    expect(checkedLabel(wrapper)).toBe('Planned');
+  });
+
+  it('links the email as mailto', () => {
+    expect(mountPanel().get('a[href^="mailto:"]').attributes('href')).toBe(
+      'mailto:sam@example.com',
+    );
+  });
+
+  it('says so when the feedback has no written message', () => {
+    const wrapper = mountPanel({ item: { ...item, message: '', testimonialConsent: false } });
+    expect(wrapper.text()).toContain('Rating only, no written message.');
   });
 
   it('shows the rating scale from the shared maximum and a Saved confirmation', async () => {
     const wrapper = mountPanel({ saved: 'note' });
-    expect(wrapper.text()).toContain('Rated 5 of 5');
+    expect(wrapper.text()).toMatch(/Rated\s*5\s*of\s*5/);
     expect(wrapper.text()).toContain('Saved');
   });
 

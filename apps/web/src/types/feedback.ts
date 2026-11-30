@@ -23,9 +23,15 @@ export interface AdminFeedbackItem {
   updatedAt: string;
 }
 
+/** Covers all feedback, not the active filters, so the overview stays stable while filtering. */
 export interface AdminFeedbackSummary {
   avgRating: number | null;
+  /** Rated items behind `avgRating`. */
+  ratingCount: number;
+  /** Keyed by rating value as a string ("1"–"5"). */
+  countByRating: Record<string, number>;
   countByType: Record<FeedbackType, number>;
+  countByStatus: Record<FeedbackStatus, number>;
   open: number;
 }
 

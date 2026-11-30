@@ -94,9 +94,25 @@ const DATE_FORMAT = new Intl.DateTimeFormat('en', {
   minute: '2-digit',
 });
 
-export function formatFeedbackDate(iso: string): string {
+const DAY_FORMAT = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' });
+
+function formatWith(format: Intl.DateTimeFormat, iso: string): string {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? '' : DATE_FORMAT.format(date);
+  return Number.isNaN(date.getTime()) ? '' : format.format(date);
+}
+
+export function formatFeedbackDate(iso: string): string {
+  return formatWith(DATE_FORMAT, iso);
+}
+
+/** Day only ("Nov 28"), for dense list rows; the reading pane shows the full time. */
+export function formatFeedbackDay(iso: string): string {
+  return formatWith(DAY_FORMAT, iso);
+}
+
+/** Ratings at or below this read as a problem; the list flags them with text, not colour alone. */
+export function isLowRating(rating: number | undefined): boolean {
+  return typeof rating === 'number' && rating <= FEEDBACK_LOW_RATING_MAX;
 }
 
 export const STATUS_TONES: Record<FeedbackStatus, string> = {

@@ -1,8 +1,9 @@
-import type { Page, Route } from '@playwright/test';
+import type { Locator, Page, Route } from '@playwright/test';
 
 import { expect, test } from './fixtures/generation';
 import { E2E_WEB_ORIGIN } from './support/env';
 import { gotoStudio } from './support/studio';
+import { markIntroSeen } from './support/subscriptionState';
 
 import type { IImageObject } from '@visual-ai/shared';
 import { CURRENT_INTRO_VERSION, FeatureType } from '@visual-ai/shared';
@@ -90,6 +91,10 @@ async function openFeedbackDialog(page: Page) {
 }
 
 test.describe('feedback system', () => {
+  test.beforeAll(async () => {
+    await markIntroSeen(E2E_USER_ID);
+  });
+
   test(
     'Popup appears after a completed image generation when the server says eligible',
     { tag: '@critical' },
@@ -306,14 +311,16 @@ test.describe('feedback system', () => {
       await page.goto('/admin/feedback');
       await expect(page.getByRole('heading', { name: 'Feedback', level: 1 })).toBeVisible();
       await page
-        .getByRole('form', { name: 'Filter feedback' })
-        .getByLabel('Type')
-        .selectOption('idea');
+        .getByRole('group', { name: 'Filter by type' })
+        .getByRole('button', { name: /Idea/ })
+        .click();
       const row = page.getByTestId(/^feedback-row-/).filter({ hasText: message });
       await expect(row).toHaveCount(1);
       await row.click();
       return row;
     };
+
+    const statusPicker = (scope: Locator) => scope.getByRole('radiogroup', { name: 'Status' });
 
     const row = await openItem();
     const detail = page.getByTestId('feedback-detail');
@@ -322,7 +329,7 @@ test.describe('feedback system', () => {
     const statusSaved = page.waitForResponse(
       (res) => /\/feedback\/admin\/[^/]+$/.test(res.url()) && res.request().method() === 'PATCH',
     );
-    await detail.getByLabel('Status').selectOption('triaged');
+    await statusPicker(detail).getByRole('radio', { name: 'Triaged' }).click();
     expect((await statusSaved).status()).toBe(200);
 
     const noteSaved = page.waitForResponse(
@@ -336,7 +343,9 @@ test.describe('feedback system', () => {
     await page.reload();
     const reloadedRow = await openItem();
     await expect(reloadedRow).toContainText('Triaged');
-    await expect(page.getByTestId('feedback-detail').getByLabel('Status')).toHaveValue('triaged');
+    await expect(
+      statusPicker(page.getByTestId('feedback-detail')).getByRole('radio', { name: 'Triaged' }),
+    ).toBeChecked();
     await expect(page.getByTestId('feedback-detail').getByLabel('Admin note')).toHaveValue(note);
   });
 

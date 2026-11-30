@@ -3,7 +3,7 @@ import type { AdminFeedbackItem } from '@/types/feedback';
 
 import { FEEDBACK_RATING_MAX } from '@visual-ai/shared';
 
-import { STATUS_LABELS, STATUS_TONES, TYPE_LABELS, formatFeedbackDate } from '@/utils/feedbackUi';
+import { STATUS_LABELS, TYPE_LABELS, formatFeedbackDay, isLowRating } from '@/utils/feedbackUi';
 
 defineProps<{
   items: AdminFeedbackItem[];
@@ -14,42 +14,88 @@ const emit = defineEmits<{ select: [id: string] }>();
 </script>
 
 <template>
-  <ul class="tw-m-0 tw-flex tw-list-none tw-flex-col tw-gap-2 tw-p-0" aria-label="Feedback">
-    <li v-for="item in items" :key="item.id">
+  <ul class="tw-m-0 tw-flex tw-list-none tw-flex-col tw-p-0" aria-label="Feedback">
+    <li
+      v-for="item in items"
+      :key="item.id"
+      class="tw-border-b tw-border-border last:tw-border-b-0"
+    >
       <button
         type="button"
         :aria-current="selectedId === item.id ? 'true' : undefined"
         :data-testid="`feedback-row-${item.id}`"
-        class="tw-flex tw-w-full tw-flex-col tw-gap-1.5 tw-rounded-card tw-border tw-bg-surface-1 tw-p-3.5 tw-text-left tw-transition-colors tw-duration-fast hover:tw-bg-surface-2 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent motion-reduce:tw-transition-none"
-        :class="selectedId === item.id ? 'tw-border-accent/70' : 'tw-border-border'"
+        class="feedback-row"
+        :class="{ 'is-selected': selectedId === item.id }"
         @click="emit('select', item.id)"
       >
-        <span class="tw-flex tw-items-center tw-gap-2 tw-text-xs">
+        <span
+          class="tw-mt-1.5 tw-h-2 tw-w-2 tw-shrink-0 tw-rounded-full"
+          :class="item.status === 'new' ? 'tw-bg-accent' : 'tw-bg-transparent'"
+          aria-hidden="true"
+        />
+        <span class="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col tw-gap-1">
+          <span class="tw-flex tw-items-baseline tw-gap-2 tw-text-xs tw-text-ink-muted">
+            <span class="tw-font-semibold tw-uppercase tw-tracking-wide">
+              {{ TYPE_LABELS[item.type] }}
+            </span>
+            <span
+              v-if="item.rating"
+              class="tw-tabular-nums"
+              :class="isLowRating(item.rating) ? 'tw-font-semibold tw-text-ink-primary' : ''"
+            >
+              <span class="tw-sr-only">Rated {{ item.rating }} of {{ FEEDBACK_RATING_MAX }}</span>
+              <span aria-hidden="true">★ {{ item.rating }}</span>
+              <template v-if="isLowRating(item.rating)"> · Low</template>
+            </span>
+            <span v-if="item.testimonialConsent" class="tw-text-gold">Quotable</span>
+            <span class="tw-ml-auto tw-shrink-0 tw-tabular-nums">
+              <span v-if="item.status === 'new'" class="tw-sr-only">New, </span>
+              <template v-else>{{ STATUS_LABELS[item.status] }} · </template>
+              {{ formatFeedbackDay(item.createdAt) }}
+            </span>
+          </span>
           <span
-            v-if="item.rating"
-            class="tw-inline-flex tw-h-6 tw-min-w-[1.5rem] tw-items-center tw-justify-center tw-rounded-full tw-bg-surface-3 tw-px-1.5 tw-font-semibold tw-tabular-nums tw-text-ink-primary"
-            :aria-label="`Rated ${item.rating} out of ${FEEDBACK_RATING_MAX}`"
+            v-if="item.message"
+            class="tw-line-clamp-2 tw-text-sm tw-leading-snug tw-text-ink-primary"
+            :class="{ 'tw-font-semibold': item.status === 'new' }"
           >
-            {{ item.rating }}
+            {{ item.message }}
           </span>
-          <span class="tw-font-semibold tw-uppercase tw-tracking-wide tw-text-ink-muted">
-            {{ TYPE_LABELS[item.type] }}
-          </span>
-          <span
-            class="tw-rounded-full tw-px-2 tw-py-0.5 tw-font-medium"
-            :class="STATUS_TONES[item.status]"
-          >
-            {{ STATUS_LABELS[item.status] }}
-          </span>
-          <span class="tw-ml-auto tw-shrink-0 tw-text-ink-muted">
-            {{ formatFeedbackDate(item.createdAt) }}
-          </span>
+          <span v-else class="tw-text-sm tw-italic tw-text-ink-faint">Rating only, no message</span>
         </span>
-        <span class="tw-line-clamp-2 tw-text-sm tw-text-ink-primary">
-          {{ item.message || 'No written message' }}
-        </span>
-        <span class="tw-truncate tw-text-xs tw-text-ink-muted">{{ item.email }}</span>
       </button>
     </li>
   </ul>
 </template>
+
+<style scoped lang="scss">
+.feedback-row {
+  display: flex;
+  gap: 0.625rem;
+  width: 100%;
+  padding: 0.75rem 0.75rem 0.75rem 0.625rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  &:hover {
+    background: rgb(var(--tw-surface-2) / 0.6);
+  }
+
+  &.is-selected {
+    background: rgb(var(--tw-surface-2));
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--tw-accent));
+    outline-offset: -2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+</style>

@@ -4,6 +4,9 @@ import {
     FEEDBACK_HIGH_RATING_MIN,
     FEEDBACK_LOW_RATING_MAX,
     FEEDBACK_OPEN_STATUSES,
+    FEEDBACK_RATING_MAX,
+    FEEDBACK_RATING_MIN,
+    FEEDBACK_STATUSES,
     FEEDBACK_TYPES,
     type AdminFeedbackQuery,
     type CreateFeedbackRequest,
@@ -171,8 +174,44 @@ export async function submitFeedback(userId: string, body: CreateFeedbackRequest
 
 export interface FeedbackSummary {
     avgRating: number | null
+    /** How many feedback items carry a rating, so the average is read with its sample size. */
+    ratingCount: number
+    /** Keyed by rating value (1–5); zero-filled. */
+    countByRating: Record<string, number>
     countByType: Record<string, number>
+    countByStatus: Record<string, number>
     open: number
+}
+
+type CountRow = { _id: string | number; count: number }
+
+function groupCount(field: string, match: FilterQuery<IFeedback> = {}) {
+    return FeedbackModel.aggregate<CountRow>([
+        { $match: match },
+        { $group: { _id: `$${field}`, count: { $sum: 1 } } },
+    ])
+}
+
+/** Zero-filled so every known key is present even when no feedback has it yet. */
+function toCounts(keys: readonly (string | number)[], rows: CountRow[]): Record<string, number> {
+    const counts = Object.fromEntries(keys.map((key) => [String(key), 0]))
+    for (const row of rows) if (String(row._id) in counts) counts[String(row._id)] = row.count
+    return counts
+}
+
+const RATING_KEYS = Array.from(
+    { length: FEEDBACK_RATING_MAX - FEEDBACK_RATING_MIN + 1 },
+    (_, index) => FEEDBACK_RATING_MIN + index,
+)
+
+function averageOf(countByRating: Record<string, number>): { avg: number | null; n: number } {
+    let n = 0
+    let sum = 0
+    for (const [rating, count] of Object.entries(countByRating)) {
+        n += count
+        sum += Number(rating) * count
+    }
+    return { avg: n ? sum / n : null, n }
 }
 
 function buildAdminFilter(query: AdminFeedbackQuery): FilterQuery<IFeedback> {
@@ -192,20 +231,23 @@ function buildAdminFilter(query: AdminFeedbackQuery): FilterQuery<IFeedback> {
 
 /** Summary covers all feedback, not the active filters, so the strip stays a stable overview. */
 export async function getFeedbackSummary(): Promise<FeedbackSummary> {
-    const [ratingAgg, typeAgg, open] = await Promise.all([
-        FeedbackModel.aggregate<{ avg: number }>([
-            { $match: { rating: { $exists: true, $ne: null } } },
-            { $group: { _id: null, avg: { $avg: "$rating" } } },
-        ]),
-        FeedbackModel.aggregate<{ _id: string; count: number }>([
-            { $group: { _id: "$type", count: { $sum: 1 } } },
-        ]),
-        FeedbackModel.countDocuments({ status: { $in: [...FEEDBACK_OPEN_STATUSES] } }),
+    const [ratingRows, typeRows, statusRows] = await Promise.all([
+        groupCount("rating", { rating: { $exists: true, $ne: null } }),
+        groupCount("type"),
+        groupCount("status"),
     ])
 
-    const countByType = Object.fromEntries(FEEDBACK_TYPES.map((type) => [type, 0]))
-    for (const row of typeAgg) countByType[row._id] = row.count
-    return { avgRating: ratingAgg[0]?.avg ?? null, countByType, open }
+    const countByRating = toCounts(RATING_KEYS, ratingRows)
+    const countByStatus = toCounts(FEEDBACK_STATUSES, statusRows)
+    const { avg, n } = averageOf(countByRating)
+    return {
+        avgRating: avg,
+        ratingCount: n,
+        countByRating,
+        countByType: toCounts(FEEDBACK_TYPES, typeRows),
+        countByStatus,
+        open: FEEDBACK_OPEN_STATUSES.reduce((sum, status) => sum + (countByStatus[status] ?? 0), 0),
+    }
 }
 
 export async function listFeedback(query: AdminFeedbackQuery) {

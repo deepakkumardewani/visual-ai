@@ -86,6 +86,15 @@ beforeEach(() => {
     vi.clearAllMocks()
 })
 
+const SUMMARY = {
+    avgRating: 4,
+    ratingCount: 1,
+    countByRating: { "1": 0, "2": 0, "3": 0, "4": 1, "5": 0 },
+    countByType: { rating: 1, bug: 0, idea: 0, other: 0 },
+    countByStatus: { new: 1, triaged: 0, planned: 0, done: 0, wont_fix: 0 },
+    open: 1,
+}
+
 describe("POST /feedback/eligibility", () => {
     it("returns the claim result for a valid trigger", async () => {
         mocks.claimFeedbackPrompt.mockResolvedValue(true)
@@ -185,7 +194,7 @@ describe("admin routes", () => {
             total: 1,
             page: 1,
             limit: 25,
-            summary: { avgRating: 4, countByType: { rating: 1 }, open: 1 },
+            summary: SUMMARY,
         })
         const res = mockRes()
         await dispatch(
@@ -201,7 +210,7 @@ describe("admin routes", () => {
         const body = res.body as { items: Array<Record<string, unknown>>; summary: unknown }
         expect(body.items[0]).toMatchObject({ id: VALID_ID, createdAt: "2026-06-01T00:00:00.000Z" })
         expect(body.items[0]).not.toHaveProperty("_id")
-        expect(body.summary).toEqual({ avgRating: 4, countByType: { rating: 1 }, open: 1 })
+        expect(body.summary).toEqual(SUMMARY)
     })
 
     it("rejects an invalid list query with 400", async () => {

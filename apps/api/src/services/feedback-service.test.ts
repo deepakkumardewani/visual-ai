@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => {
         userUpdateOne: vi.fn(),
         userFindOneAndUpdate: vi.fn(),
         feedbackCreate: vi.fn(),
+        feedbackAggregate: vi.fn(),
         deliver: vi.fn(),
         renderAlert: vi.fn(),
         logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
@@ -38,7 +39,7 @@ vi.mock("../models/user.js", () => ({
     },
 }))
 vi.mock("../models/feedback.js", () => ({
-    FeedbackModel: { create: mocks.feedbackCreate },
+    FeedbackModel: { create: mocks.feedbackCreate, aggregate: mocks.feedbackAggregate },
 }))
 
 const service = await import("./feedback-service.js")
@@ -261,5 +262,61 @@ describe("submitFeedback", () => {
 describe("feedbackAdminUrl", () => {
     it("joins the public url without a double slash", () => {
         expect(service.feedbackAdminUrl()).toBe("https://app.test/admin/feedback")
+    })
+})
+
+describe("getFeedbackSummary", () => {
+    type Rows = Array<{ _id: string | number | null; count: number }>
+    type Pipeline = Array<{ $match?: unknown; $group?: { _id: string } }>
+    const groupedField = (pipeline: Pipeline) => pipeline.find((stage) => stage.$group)?.$group?._id
+
+    function aggregateBy(rowsByField: Record<string, Rows>) {
+        mocks.feedbackAggregate.mockImplementation(
+            async (pipeline: Pipeline) => rowsByField[groupedField(pipeline) ?? ""] ?? [],
+        )
+    }
+
+    it("zero-fills every bucket and averages the rating counts", async () => {
+        aggregateBy({
+            $rating: [
+                { _id: 5, count: 3 },
+                { _id: 2, count: 1 },
+            ],
+            $type: [{ _id: "bug", count: 2 }],
+            $status: [
+                { _id: "new", count: 2 },
+                { _id: "triaged", count: 1 },
+                { _id: "done", count: 4 },
+            ],
+        })
+        expect(await service.getFeedbackSummary()).toEqual({
+            avgRating: 17 / 4,
+            ratingCount: 4,
+            countByRating: { "1": 0, "2": 1, "3": 0, "4": 0, "5": 3 },
+            countByType: { rating: 0, bug: 2, idea: 0, other: 0 },
+            countByStatus: { new: 2, triaged: 1, planned: 0, done: 4, wont_fix: 0 },
+            open: 3,
+        })
+    })
+
+    it("only rated feedback feeds the rating buckets", async () => {
+        aggregateBy({})
+        await service.getFeedbackSummary()
+        const pipelines = mocks.feedbackAggregate.mock.calls.map(
+            ([pipeline]) => pipeline as Pipeline,
+        )
+        const ratingPipeline = pipelines.find((pipeline) => groupedField(pipeline) === "$rating")
+        expect(ratingPipeline?.[0]).toEqual({ $match: { rating: { $exists: true, $ne: null } } })
+    })
+
+    it("has no average with no ratings and ignores unknown keys", async () => {
+        aggregateBy({
+            $type: [{ _id: "legacy", count: 9 }],
+            $status: [{ _id: null, count: 2 }],
+        })
+        const summary = await service.getFeedbackSummary()
+        expect(summary).toMatchObject({ avgRating: null, ratingCount: 0, open: 0 })
+        expect(summary.countByType).toEqual({ rating: 0, bug: 0, idea: 0, other: 0 })
+        expect(Object.values(summary.countByStatus).every((count) => count === 0)).toBe(true)
     })
 })
