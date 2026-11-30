@@ -5,6 +5,7 @@ import { expect, test } from './fixtures/base';
 import type { CollectionListItem, IImage, IImageObject } from '@visual-ai/shared';
 import { CURRENT_INTRO_VERSION, FeatureType } from '@visual-ai/shared';
 
+import { stubEmptyMediaAssets } from './support/emptyMediaAssets';
 import { E2E_WEB_ORIGIN } from './support/env';
 
 const USER_PROFILE_URL = /\/users\/user_/;
@@ -78,6 +79,7 @@ type AssetsMockOptions = {
 async function stubAssetsApi(page: Page, options: AssetsMockOptions = {}) {
   let history = [...(options.history ?? [])];
   let collections = [...(options.collections ?? [])];
+  await stubEmptyMediaAssets(page);
 
   const userPayload = () => ({
     userId: E2E_USER_ID,

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 
+import { getCreditCost } from '@visual-ai/shared';
 import { clerk } from '@clerk/testing/playwright';
 import { mergeTests, type Locator, type Page } from '@playwright/test';
 
@@ -28,12 +29,13 @@ const IMAGE_TYPE_COPY = 'Choose a JPG, PNG or WEBP image.';
 const SKETCH_GUIDANCE = 'Use the reference sketch as composition guide.';
 const STUB_ASSET_TITLE = 'E2E stub asset';
 const FIXTURE_ORIGIN_PATH = `${E2E_WEB_ORIGIN}/e2e-media`;
-// Independent of the app's cost function: max(1, ceil(usd x 200 credits per USD)).
+// Media tool costs are independent of the app's cost function: max(1, ceil(usd x 200 credits per USD)).
 const IMAGE_WATERMARK_COST = 1; // 0.00019 USD
 const VIDEO_WATERMARK_COST = 1; // 0.00045 USD
 const AUTOCAPTION_BLOCK_COST = 11; // 0.055 USD per 30 s block
-const NANO_BANANA_2_COST = 1; // image models use the fixed per-image tiers, not the media formula
-const FLUX_KONTEXT_MAX_COST = 5; // premium tier
+const NANO_BANANA_2_COST = getCreditCost('NANO_BANANA_2');
+// Image models are priced from the shared registry, the same source the app reads.
+const FLUX_KONTEXT_MAX_COST = getCreditCost('FLUX_KONTEXT_MAX');
 const ASSET_DIR = path.join(__dirname, '..', 'fixtures', 'assets');
 const SAMPLE_WEBP = path.join(ASSET_DIR, 'placeholder.webp');
 const SAMPLE_MP4 = path.join(ASSET_DIR, 'placeholder.mp4');

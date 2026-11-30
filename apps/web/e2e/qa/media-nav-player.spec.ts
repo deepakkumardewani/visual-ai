@@ -5,6 +5,7 @@ import { mergeTests, type Page, type Route } from '@playwright/test';
 import { test as mediaTest } from '../fixtures/media';
 import { expect, test as qaTest } from '../fixtures/qa';
 import { E2E_WEB_ORIGIN } from '../support/env';
+import { stubFlags } from '../support/flagsMock';
 import { gotoStudio } from '../support/studio';
 
 const test = mergeTests(qaTest, mediaTest);
@@ -208,6 +209,9 @@ test.describe('header menus and studio routes', () => {
       'Signed-out visit to /audio/song redirects to sign-in',
       { tag: ['@critical'] },
       async ({ page }) => {
+        // Anonymous visitors get the real flag defaults (off); the flag guard runs before the auth
+        // redirect, so the surface must be launched for the sign-in redirect to be reachable.
+        await stubFlags(page, { song: true });
         await page.goto('/audio/song');
 
         await expect(page).toHaveURL(/\/signin/);

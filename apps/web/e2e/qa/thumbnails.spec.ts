@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures/qa';
+import { stubEmptyMediaAssets } from '../support/emptyMediaAssets';
 import { requireEnv } from '../support/env';
 
 const USER_PROFILE_URL = /\/users\/user_/;
@@ -50,6 +51,7 @@ function toHistoryEntry(item: SeededItem) {
 
 /** Replaces the profile history (and optionally the collections list) with deterministic seed data. */
 async function seedHistory(page: Page, items: SeededItem[], collectionName?: string) {
+  await stubEmptyMediaAssets(page);
   await page.route(`**/users/${requireEnv('E2E_CLERK_USER_ID')}**`, async (route) => {
     if (route.request().method() !== 'GET') return route.continue();
     const response = await route.fetch();

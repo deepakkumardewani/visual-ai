@@ -12,6 +12,7 @@ import pricingFAQ from '../../src/utils/pricingFAQ.json';
 import { expect, test } from '../fixtures/qa';
 import { API_URL, E2E_WEB_ORIGIN, requireEnv } from '../support/env';
 import { gotoStudio } from '../support/studio';
+import { allFlags, stubFlags } from '../support/flagsMock';
 import { resetToFree } from '../support/subscriptionState';
 
 const E2E_USER_ID = requireEnv('E2E_CLERK_USER_ID');
@@ -45,6 +46,8 @@ const pricingDialog = (page: Page) => page.getByRole('dialog', { name: /Unlock t
 
 test.beforeEach(async ({ page }) => {
   await resetToFree(E2E_USER_ID);
+  // The speech flag appends the media FAQs; pin it off so the FAQ list is exactly pricingFAQ.json.
+  await stubFlags(page, allFlags(false));
   // Prices are mocked so the suite never depends on Dodo or FX data.
   await page.route(PRICES_URL, (route) =>
     route.fulfill({
