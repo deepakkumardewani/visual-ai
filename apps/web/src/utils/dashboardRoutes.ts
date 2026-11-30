@@ -1,3 +1,4 @@
+import type { FeatureFlagKey } from '@visual-ai/shared';
 import type { LocationQuery, RouteLocationNormalizedLoaded } from 'vue-router';
 
 import { FeatureType } from '@/types';
@@ -20,6 +21,18 @@ export const APP_SURFACE = {
 } as const;
 
 export type AppSurfaceName = (typeof APP_SURFACE)[keyof typeof APP_SURFACE];
+
+/** Surfaces behind a feature flag; every other surface is always on. */
+export const SURFACE_FLAG: Partial<Record<AppSurfaceName, FeatureFlagKey>> = {
+  [APP_SURFACE.VIDEO]: 'video',
+  [APP_SURFACE.AUDIO_SONG]: 'song',
+  [APP_SURFACE.AUDIO_MUSIC]: 'music',
+  [APP_SURFACE.AUDIO_SPEECH]: 'speech',
+  [APP_SURFACE.TOOLS_IMAGE_WATERMARK]: 'image-watermark',
+  [APP_SURFACE.TOOLS_VIDEO_WATERMARK]: 'video-watermark',
+  [APP_SURFACE.TOOLS_AUTOCAPTION]: 'autocaption',
+  [APP_SURFACE.TOOLS_SKETCH]: 'sketch',
+};
 
 /** Pinia `appStore.tab` values historically used by the dashboard. */
 export const APP_SURFACE_TAB = {
@@ -107,6 +120,23 @@ export const NAV_MENU_GROUPS: readonly NavMenuGroupDef[] = [
   { id: 'audio', label: 'Audio', tab: APP_SURFACE_TAB.audio, items: AUDIO_MENU_ITEMS },
   { id: 'tools', label: 'Tools', tab: APP_SURFACE_TAB.tools, items: TOOLS_MENU_ITEMS },
 ];
+
+/** True when the surface has no flag or its flag is on. */
+export function isSurfaceEnabled(
+  routeName: AppSurfaceName,
+  isEnabled: (key: FeatureFlagKey) => boolean,
+): boolean {
+  const flag = SURFACE_FLAG[routeName];
+  return flag === undefined || isEnabled(flag);
+}
+
+/** Nav groups with disabled items removed; a group whose items are all off disappears. */
+export function visibleNavGroups(isEnabled: (key: FeatureFlagKey) => boolean): NavMenuGroupDef[] {
+  return NAV_MENU_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => isSurfaceEnabled(item.routeName, isEnabled)),
+  })).filter((group) => group.items.length > 0);
+}
 
 const APP_SURFACE_NAMES: ReadonlySet<unknown> = new Set(Object.values(APP_SURFACE));
 

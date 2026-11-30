@@ -5,6 +5,10 @@ import { apiLogger, redactHeaders } from '@/utils/logger';
 
 export const CANCELLED_REQUEST = 20;
 
+// Lets the API refuse automated browsers (Playwright, agent-browser) on a non-e2e account.
+const AUTOMATION_HEADERS: Record<string, string> =
+  typeof navigator !== 'undefined' && navigator.webdriver ? { 'X-Automated-Browser': '1' } : {};
+
 const REQUEST_START = Symbol('requestStart');
 
 export const useFetch = createFetch({
@@ -17,6 +21,7 @@ export const useFetch = createFetch({
       options.headers = {
         Accept: 'application/json',
         Authorization: `Bearer ${token}`,
+        ...AUTOMATION_HEADERS,
         ...(options.headers as Record<string, string>),
       };
       (options as Record<symbol, unknown>)[REQUEST_START] = Date.now();

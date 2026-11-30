@@ -4,15 +4,17 @@ import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import { useAppStore } from '@/stores/app';
+import { useFlagsStore } from '@/stores/flags';
 
 import NavMenuGroup from '@/components/Header/NavMenuGroup.vue';
 
 import {
   APP_SURFACE,
   APP_SURFACE_TAB,
-  NAV_MENU_GROUPS,
   createFeatureLocation,
+  isSurfaceEnabled,
   tabFromRouteName,
+  visibleNavGroups,
   type NavMenuGroupDef,
 } from '@/utils/dashboardRoutes';
 import { FeatureType } from '@/types';
@@ -41,6 +43,7 @@ type NavEntry = LinkEntry | MenuEntry;
 const route = useRoute();
 const router = useRouter();
 const appStore = useAppStore();
+const flagsStore = useFlagsStore();
 const { feature } = storeToRefs(appStore);
 
 const IMAGE_TAB: LinkEntry = {
@@ -72,12 +75,17 @@ const ASSETS_TAB: LinkEntry = {
   routeName: APP_SURFACE.ASSETS,
 };
 
-const MENU_ENTRIES: MenuEntry[] = NAV_MENU_GROUPS.map((group) => ({
-  kind: 'menu',
-  id: group.tab,
-  testId: `nav-menu-${group.id}`,
-  group,
-}));
+const menuEntries = computed<MenuEntry[]>(() =>
+  visibleNavGroups(flagsStore.isEnabled).map((group) => ({
+    kind: 'menu',
+    id: group.tab,
+    testId: `nav-menu-${group.id}`,
+    group,
+  })),
+);
+const videoTabs = computed(() =>
+  isSurfaceEnabled(APP_SURFACE.VIDEO, flagsStore.isEnabled) ? [VIDEO_TAB] : [],
+);
 
 /** Track padding (p-1 = 0.25rem per side) the slider must not overlap. */
 const TRACK_INSET_REM = 0.5;
@@ -87,8 +95,8 @@ const isSegmented = computed(() => props.variant === 'segmented');
 /** On mobile the Audio and Tools groups live in the accordion, so the segmented row only has links. */
 const entries = computed<NavEntry[]>(() =>
   isSegmented.value
-    ? [IMAGE_TAB, VIDEO_TAB, EXPLORE_TAB, ASSETS_TAB]
-    : [IMAGE_TAB, VIDEO_TAB, ...MENU_ENTRIES, EXPLORE_TAB, ASSETS_TAB],
+    ? [IMAGE_TAB, ...videoTabs.value, EXPLORE_TAB, ASSETS_TAB]
+    : [IMAGE_TAB, ...videoTabs.value, ...menuEntries.value, EXPLORE_TAB, ASSETS_TAB],
 );
 
 const navEl = ref<HTMLElement | null>(null);

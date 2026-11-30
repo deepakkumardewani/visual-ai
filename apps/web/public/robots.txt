@@ -3,7 +3,7 @@ Allow: /
 Disallow: /profile
 Disallow: /signin
 Disallow: /signup
-Disallow: /admin/
+Disallow: /admin
 Disallow: /api/
 
 User-agent: GPTBot

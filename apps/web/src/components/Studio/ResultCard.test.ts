@@ -7,6 +7,8 @@ import type { MediaAssetDto } from '@visual-ai/shared';
 import ResultCard from '@/components/Studio/ResultCard.vue';
 import { useAppStore } from '@/stores/app';
 
+vi.mock('@/stores/flags', async () => (await import('@/test/flagsMock')).flagsModule);
+
 const AUDIO_ASSET: MediaAssetDto = {
   id: 'a1',
   type: 'audio',

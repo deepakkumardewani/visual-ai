@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import Pricing from '@/pages/Pricing.vue';
 
+vi.mock('@/stores/flags', async () => (await import('@/test/flagsMock')).flagsModule);
 vi.mock('@/composables/usePageSeo', () => ({
   usePageSeo: () => undefined,
 }));

@@ -1,5 +1,6 @@
 import {
   FeatureType,
+  type FeatureFlagKey,
   getHistoryFullLevel,
   HISTORY_CAP,
   type HistoryFullLevel,
@@ -34,6 +35,27 @@ export const HISTORY_CHIPS: ReadonlyArray<{ id: HistoryChip; label: string }> = 
   { id: 'video', label: 'Video' },
   { id: 'tools', label: 'Tools' },
 ];
+
+/** Flags that gate each media chip; a chip shows while any of its surfaces is on. */
+const CHIP_FLAGS: Record<Exclude<HistoryChip, 'all' | 'images'>, readonly FeatureFlagKey[]> = {
+  song: ['song'],
+  music: ['music'],
+  speech: ['speech'],
+  video: ['video'],
+  tools: ['image-watermark', 'video-watermark', 'autocaption'],
+};
+
+/** Chips whose surfaces are on; 'all' and 'images' always stay. */
+export function visibleHistoryChips(
+  isEnabled: (key: FeatureFlagKey) => boolean,
+): ReadonlyArray<{ id: HistoryChip; label: string }> {
+  return HISTORY_CHIPS.filter(
+    (chip) =>
+      chip.id === 'all' ||
+      chip.id === 'images' ||
+      CHIP_FLAGS[chip.id].some((flag) => isEnabled(flag)),
+  );
+}
 
 /** Media features each chip shows; sketch results are normal images and sit under Images (G11). */
 const CHIP_MEDIA_FEATURES: Record<Exclude<HistoryChip, 'all' | 'images'>, readonly string[]> = {

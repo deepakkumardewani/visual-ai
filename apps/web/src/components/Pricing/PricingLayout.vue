@@ -9,12 +9,14 @@ import PricingModelCosts from '@/components/Pricing/PricingModelCosts.vue';
 import PricingPacks from '@/components/Pricing/PricingPacks.vue';
 import PricingProCard from '@/components/Pricing/PricingProCard.vue';
 import { usePricingCatalog } from '@/composables/usePricingCatalog';
-import { PRICING_FAQS } from '@/utils/constants';
+import { useFlagsStore } from '@/stores/flags';
+import { getPricingFaqs } from '@/utils/constants';
 
 const { pricingBoard, creditPacks } = usePricingCatalog();
+const flagsStore = useFlagsStore();
 
 const pricingFaqs = computed(() =>
-  PRICING_FAQS.map((faq) => ({
+  getPricingFaqs(flagsStore.isEnabled('speech')).map((faq) => ({
     question: faq.question,
     answer: faq.answer.replace(/<br\s*\/?>/gi, '\n\n'),
   })),

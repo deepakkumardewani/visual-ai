@@ -4,13 +4,16 @@ import { useRoute, useRouter } from 'vue-router';
 
 import ChevronCaret from '@/components/primitives/ChevronCaret.vue';
 
+import { useFlagsStore } from '@/stores/flags';
+
 import {
-  NAV_MENU_GROUPS,
   tabFromRouteName,
+  visibleNavGroups,
   type NavMenuGroupDef,
   type NavMenuItem,
 } from '@/utils/dashboardRoutes';
 
+const flagsStore = useFlagsStore();
 const route = useRoute();
 const router = useRouter();
 
@@ -18,7 +21,8 @@ const router = useRouter();
 const openGroupId = ref<NavMenuGroupDef['id'] | null>(null);
 
 const activeTab = computed(() => tabFromRouteName(route.name));
-const openGroup = computed(() => NAV_MENU_GROUPS.find((group) => group.id === openGroupId.value));
+const navGroups = computed(() => visibleNavGroups(flagsStore.isEnabled));
+const openGroup = computed(() => navGroups.value.find((group) => group.id === openGroupId.value));
 
 const panelId = (group: NavMenuGroupDef) => `nav-accordion-panel-${group.id}`;
 
@@ -33,10 +37,10 @@ function navigate(item: NavMenuItem) {
 </script>
 
 <template>
-  <div data-testid="nav-mobile-accordion" class="tw-mt-2">
+  <div v-if="navGroups.length > 0" data-testid="nav-mobile-accordion" class="tw-mt-2">
     <div class="tw-flex tw-gap-2">
       <button
-        v-for="group in NAV_MENU_GROUPS"
+        v-for="group in navGroups"
         :id="`nav-accordion-trigger-${group.id}`"
         :key="group.id"
         type="button"

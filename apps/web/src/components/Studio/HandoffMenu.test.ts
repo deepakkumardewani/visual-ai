@@ -7,6 +7,7 @@ import HandoffMenu from '@/components/Studio/HandoffMenu.vue';
 
 const mocks = vi.hoisted(() => ({ push: vi.fn() }));
 
+vi.mock('@/stores/flags', async () => (await import('@/test/flagsMock')).flagsModule);
 vi.mock('vue-router', () => ({
   useRoute: () => ({ query: {} }),
   useRouter: () => ({ push: mocks.push, replace: vi.fn() }),

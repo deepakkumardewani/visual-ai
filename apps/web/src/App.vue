@@ -17,7 +17,7 @@ import FeedbackPopup from '@/components/Feedback/FeedbackPopup.vue';
 import AppHeader from '@/components/Header/AppHeader.vue';
 import Toast from '@/components/primitives/Toast.vue';
 
-import { ADMIN_FEEDBACK_ROUTE } from '@/router/adminGuard';
+import { ADMIN_FEEDBACK_ROUTE, ADMIN_FLAGS_ROUTE } from '@/router/adminGuard';
 import { APP_SURFACE, isAppShellRoute } from '@/utils/dashboardRoutes';
 
 /** Signed-out visitors on these routes are sent to signin once Clerk has loaded. */
@@ -25,6 +25,7 @@ const PROTECTED_ROUTE_NAMES: ReadonlySet<string> = new Set([
   'profile',
   'explore-image',
   ADMIN_FEEDBACK_ROUTE,
+  ADMIN_FLAGS_ROUTE,
 ]);
 
 const appStore = useAppStore();

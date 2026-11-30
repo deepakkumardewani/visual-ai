@@ -71,6 +71,8 @@ declare module 'vue' {
     FeedbackTextField: typeof import('./components/Feedback/FeedbackTextField.vue')['default']
     Filter: typeof import('./components/History/Filter.vue')['default']
     FinalCtaScene: typeof import('./components/Home/FinalCtaScene.vue')['default']
+    FlagRow: typeof import('./components/Admin/FlagRow.vue')['default']
+    FlagSwitch: typeof import('./components/Admin/FlagSwitch.vue')['default']
     GenerateCTA: typeof import('./components/Dashboard/Composer/GenerateCTA.vue')['default']
     GenerationErrorBanner: typeof import('./components/Dashboard/Canvas/GenerationErrorBanner.vue')['default']
     GlHeroWall: typeof import('./components/Home/GlHeroWall.vue')['default']

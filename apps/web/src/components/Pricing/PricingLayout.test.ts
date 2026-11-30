@@ -1,12 +1,13 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
-import { PRICING_FAQS } from '@/utils/constants';
+import { getPricingFaqs } from '@/utils/constants';
 import PricingLayout from '@/components/Pricing/PricingLayout.vue';
 
 const board = [{ id: 'board' }];
 const packs = [{ id: 'pack' }];
 
+vi.mock('@/stores/flags', async () => (await import('@/test/flagsMock')).flagsModule);
 vi.mock('@/composables/usePricingCatalog', () => ({
   usePricingCatalog: () => ({ pricingBoard: board, creditPacks: packs }),
 }));
@@ -45,9 +46,9 @@ describe('PricingLayout', () => {
     const faq = mountLayout().findComponent(stubs.FaqSection);
     const served = faq.props('faqs') as { question: string; answer: string }[];
     expect(faq.props('heading')).toBe('Before you buy.');
-    expect(served.map((f) => f.question)).toEqual(PRICING_FAQS.map((f) => f.question));
+    expect(served.map((f) => f.question)).toEqual(getPricingFaqs(true).map((f) => f.question));
     expect(served.some((f) => /<br/i.test(f.answer))).toBe(false);
-    const withBreak = PRICING_FAQS.findIndex((f) => /<br/i.test(f.answer));
+    const withBreak = getPricingFaqs(true).findIndex((f) => /<br/i.test(f.answer));
     expect(withBreak).toBeGreaterThanOrEqual(0);
     expect(served[withBreak].answer).toContain('\n\n');
   });

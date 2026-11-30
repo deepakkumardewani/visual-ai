@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import Filter from '@/components/History/Filter.vue';
 import { useHistoryStore } from '@/stores/history';
 
+vi.mock('@/stores/flags', async () => (await import('@/test/flagsMock')).flagsModule);
+
 const popoverStub = {
   template: '<div class="popover-stub"><slot name="trigger" /><slot /></div>',
 };

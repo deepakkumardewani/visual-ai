@@ -154,6 +154,14 @@ describe('useGenerateStore', () => {
       outputQuality: 80,
       numOfOutputs: 2,
     });
+    expect(body).not.toHaveProperty('source');
+  });
+
+  it('generateImage forwards a flagged surface source so the API can gate it', async () => {
+    const store = useGenerateStore();
+    await store.generateImage({ ...imageBody, source: 'sketch' });
+    const body = JSON.parse(vi.mocked(useFetch).mock.calls[0][1]!.body as string);
+    expect(body.source).toBe('sketch');
   });
 
   it('generateImage uses registry defaults when payload fields are omitted', async () => {

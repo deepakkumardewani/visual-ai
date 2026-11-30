@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import PricingModelCosts from '@/components/Pricing/PricingModelCosts.vue';
 import type { PricingBoardColumn } from '@/composables/usePricingCatalog';
 
+vi.mock('@/stores/flags', async () => (await import('@/test/flagsMock')).flagsModule);
+
 const board: PricingBoardColumn[] = [
   {
     category: 'Image Generation',

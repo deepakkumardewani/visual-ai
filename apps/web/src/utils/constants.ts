@@ -84,9 +84,14 @@ export const MEDIA_FAQS = [
 ];
 
 // Pricing FAQs
-export const PRICING_FAQS = [...pricingFAQ, ...MEDIA_FAQS];
+/** MEDIA_FAQS are all about the speech studio, so they ride on its flag. */
+export function getPricingFaqs(showSpeechFaqs: boolean) {
+  return showSpeechFaqs ? [...pricingFAQ, ...MEDIA_FAQS] : [...pricingFAQ];
+}
 
-export const GENERAL_FAQS = [...generalFAQ, ...pricingFAQ, ...MEDIA_FAQS];
+export function getGeneralFaqs(showSpeechFaqs: boolean) {
+  return [...generalFAQ, ...getPricingFaqs(showSpeechFaqs)];
+}
 
 // Image Formats
 export const IMAGE_FORMATS = [

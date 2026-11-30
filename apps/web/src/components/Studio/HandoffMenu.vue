@@ -4,6 +4,8 @@ import { computed, nextTick, ref } from 'vue';
 
 import type { MediaAssetDto } from '@visual-ai/shared';
 
+import { useFlagsStore } from '@/stores/flags';
+
 import {
   type HandoffTarget,
   handoffTargetsFor,
@@ -13,8 +15,9 @@ import {
 const props = defineProps<{ asset: MediaAssetDto }>();
 
 const { open: openTarget } = useStudioHandoff();
+const flagsStore = useFlagsStore();
 
-const targets = computed(() => handoffTargetsFor(props.asset));
+const targets = computed(() => handoffTargetsFor(props.asset, flagsStore.isEnabled));
 const menuId = `handoff-menu-${props.asset.id}`;
 const isOpen = ref(false);
 const root = ref<HTMLElement | null>(null);

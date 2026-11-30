@@ -4,6 +4,7 @@ import { createMemoryHistory } from 'vue-router';
 
 const isSignedIn = ref<boolean | undefined>(false);
 
+vi.mock('@/stores/flags', async () => (await import('@/test/flagsMock')).flagsModule);
 vi.mock('vue-clerk', () => ({
   useUser: () => ({ isSignedIn }),
 }));
@@ -18,6 +19,58 @@ vi.mock('vue-router', async (importOriginal) => {
 });
 
 const { default: router } = await import('@/router');
+
+import { setFlags } from '@/test/flagsMock';
+
+const FLAGGED_PATHS: Array<[string, string]> = [
+  ['/video', 'video'],
+  ['/audio/song', 'song'],
+  ['/audio/music', 'music'],
+  ['/audio/speech', 'speech'],
+  ['/tools/image-watermark', 'image-watermark'],
+  ['/tools/video-watermark', 'video-watermark'],
+  ['/tools/autocaption', 'autocaption'],
+  ['/tools/sketch', 'sketch'],
+];
+
+describe('router feature flags', () => {
+  beforeEach(async () => {
+    isSignedIn.value = true;
+    setFlags('none');
+    await router.push('/pricing');
+  });
+
+  it.each(FLAGGED_PATHS)('tags %s with the %s flag', (path, flag) => {
+    expect(router.resolve(path).meta.flag).toBe(flag);
+  });
+
+  it.each(FLAGGED_PATHS)('redirects %s to /create when its flag is off', async (path) => {
+    await router.push(path);
+    expect(router.currentRoute.value.path).toBe('/create');
+  });
+
+  it('redirects signed-out visitors to /create, not signin, when the flag is off', async () => {
+    isSignedIn.value = false;
+    await router.push('/video');
+    expect(router.currentRoute.value.path).toBe('/create');
+  });
+
+  it.each(FLAGGED_PATHS)('opens %s when only its flag is on', async (path, flag) => {
+    setFlags([flag as never]);
+    await router.push(path);
+    expect(router.currentRoute.value.path).toBe(path);
+  });
+
+  it('keeps unflagged routes reachable with every flag off', async () => {
+    await router.push('/explore');
+    expect(router.currentRoute.value.path).toBe('/explore');
+  });
+
+  it('registers the guarded admin flags page', () => {
+    const route = router.getRoutes().find((r) => r.path === '/admin/flags');
+    expect(route?.beforeEnter).toBeDefined();
+  });
+});
 
 describe('router', () => {
   beforeEach(async () => {

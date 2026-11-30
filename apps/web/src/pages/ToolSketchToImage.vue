@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MODEL_REGISTRY } from '@visual-ai/shared';
+import { GENERATION_SOURCE, MODEL_REGISTRY } from '@visual-ai/shared';
 import { storeToRefs } from 'pinia';
 import { computed, ref } from 'vue';
 import { v4 as uuidv4 } from 'uuid';
@@ -84,6 +84,8 @@ async function generate() {
       noOfOutputs: 1,
       aspectRatio: SKETCH_ASPECT.title,
       outputFormat: SKETCH_OUTPUT_FORMAT,
+      // Lets the API 404 sketch generations while the sketch flag is OFF.
+      source: GENERATION_SOURCE.SKETCH,
     },
     [file],
   );

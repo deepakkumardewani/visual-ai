@@ -5,13 +5,25 @@ import {
   MODEL_REGISTRY,
   TTS_BILLING_UNIT_CHARS,
 } from '@visual-ai/shared';
-import type { MediaCostInput, MediaModelKey, MediaPricing, ModelKind } from '@visual-ai/shared';
+import type {
+  FeatureFlagKey,
+  MediaCostInput,
+  MediaModelKey,
+  MediaPricing,
+  ModelKind,
+} from '@visual-ai/shared';
+
+import { useFlagsStore } from '@/stores/flags';
+
+import { isToolModelEnabled } from '@/utils/featureFlags';
 
 import type { PricingBand, PricingBoardColumn } from '@/composables/usePricingCatalog';
 
 defineProps<{
   board: PricingBoardColumn[];
 }>();
+
+const flagsStore = useFlagsStore();
 
 type MediaCostVariant = { label: string; cost: number };
 type MediaCostRow = {
@@ -22,11 +34,12 @@ type MediaCostRow = {
 };
 type MediaCostGroup = { kind: ModelKind; title: string; rows: MediaCostRow[] };
 
-const MEDIA_GROUPS: Array<{ kind: ModelKind; title: string }> = [
-  { kind: 'song', title: 'Song' },
-  { kind: 'music', title: 'Music' },
-  { kind: 'tts', title: 'Speech' },
-  { kind: 'video', title: 'Video' },
+/** `flag` gates the whole group; the Tools group is filtered per model instead. */
+const MEDIA_GROUPS: Array<{ kind: ModelKind; title: string; flag?: FeatureFlagKey }> = [
+  { kind: 'song', title: 'Song', flag: 'song' },
+  { kind: 'music', title: 'Music', flag: 'music' },
+  { kind: 'tts', title: 'Speech', flag: 'speech' },
+  { kind: 'video', title: 'Video', flag: 'video' },
   { kind: 'tool', title: 'Tools' },
 ];
 
@@ -76,11 +89,12 @@ function costVariants(key: MediaModelKey, pricing: MediaPricing): MediaCostVaria
   ];
 }
 
-function buildMediaGroups(): MediaCostGroup[] {
+function buildMediaGroups(isEnabled: (key: FeatureFlagKey) => boolean): MediaCostGroup[] {
   const rowsByKind = new Map<ModelKind, MediaCostRow[]>();
   for (const [key, model] of Object.entries(MODEL_REGISTRY)) {
     const pricing = model?.media?.pricing;
     if (!model || !pricing || UNLISTED_MEDIA_KEYS.has(key)) continue;
+    if (!isToolModelEnabled(key as MediaModelKey, isEnabled)) continue;
     const kind = getModelKind(model);
     const row: MediaCostRow = {
       key: key as MediaModelKey,
@@ -90,13 +104,14 @@ function buildMediaGroups(): MediaCostGroup[] {
     };
     rowsByKind.set(kind, [...(rowsByKind.get(kind) ?? []), row]);
   }
-  return MEDIA_GROUPS.flatMap(({ kind, title }) => {
+  return MEDIA_GROUPS.flatMap(({ kind, title, flag }) => {
     const rows = rowsByKind.get(kind);
+    if (flag && !isEnabled(flag)) return [];
     return rows ? [{ kind, title, rows }] : [];
   });
 }
 
-const mediaGroups = buildMediaGroups();
+const mediaGroups = computed(() => buildMediaGroups(flagsStore.isEnabled));
 
 function uniqueCosts(band: PricingBand) {
   return [...new Set(band.rows.map((row) => row.cost))];
@@ -157,7 +172,7 @@ function rateAriaLabel(band: PricingBand) {
       </article>
     </div>
 
-    <div class="media" data-testid="media-costs">
+    <div v-if="mediaGroups.length > 0" class="media" data-testid="media-costs">
       <div class="media__intro">
         <h3 class="media__title">Audio, video and tools</h3>
         <p class="media__lede">

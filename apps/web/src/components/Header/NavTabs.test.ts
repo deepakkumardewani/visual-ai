@@ -6,6 +6,7 @@ import { ref } from 'vue';
 const routeName = ref('create');
 const push = vi.fn();
 
+vi.mock('@/stores/flags', async () => (await import('@/test/flagsMock')).flagsModule);
 vi.mock('vue-router', () => ({
   useRoute: () => ({ name: routeName.value, query: {}, params: {} }),
   useRouter: () => ({ push }),
@@ -17,12 +18,14 @@ vi.mock('vue-clerk', () => ({
 
 import NavTabs from '@/components/Header/NavTabs.vue';
 import { APP_SURFACE } from '@/utils/dashboardRoutes';
+import { setFlags } from '@/test/flagsMock';
 
 describe('NavTabs', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     routeName.value = 'create';
     push.mockReset();
+    setFlags('all');
   });
 
   const mountNavTabs = () => {
@@ -40,6 +43,35 @@ describe('NavTabs', () => {
     expect(wrapper.get('[data-testid="nav-menu-tools"]').text()).toContain('Tools');
     expect(wrapper.get('[data-testid="nav-tab-explore"]').text()).toBe('Explore');
     expect(wrapper.get('[data-testid="nav-tab-assets"]').text()).toBe('Assets');
+  });
+
+  it('hides Video, Audio and Tools when every flag is off', () => {
+    setFlags('none');
+    const wrapper = mountNavTabs();
+
+    expect(wrapper.find('[data-testid="nav-tab-video"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="nav-menu-audio"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="nav-menu-tools"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="nav-tab-create"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="nav-tab-assets"]').exists()).toBe(true);
+  });
+
+  it('keeps a group while at least one child is on and hides the other', () => {
+    setFlags(['sketch']);
+    const wrapper = mountNavTabs();
+
+    expect(wrapper.find('[data-testid="nav-menu-tools"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="nav-menu-audio"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="nav-tab-video"]').exists()).toBe(false);
+  });
+
+  it('hides the Video tab in the segmented variant when off', () => {
+    setFlags('none');
+    const wrapper = mount(NavTabs, {
+      props: { variant: 'segmented' },
+      global: { plugins: [createPinia()] },
+    });
+    expect(wrapper.find('[data-testid="nav-tab-video"]').exists()).toBe(false);
   });
 
   it('navigates via router on click', async () => {

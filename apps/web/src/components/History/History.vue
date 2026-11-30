@@ -5,8 +5,10 @@ import { storeToRefs } from 'pinia';
 import type { IImage, IImageObject, MediaAssetDto } from '@visual-ai/shared';
 
 import { useAppStore } from '@/stores/app';
+import { useAuthStore } from '@/stores/auth';
 import { useCollectionsStore } from '@/stores/collections';
 import { useDialogStore } from '@/stores/dialog';
+import { useFlagsStore } from '@/stores/flags';
 import {
   getHistoryItemFeature,
   getHistoryItemId,
@@ -32,6 +34,7 @@ import HandoffMenu from '@/components/Studio/HandoffMenu.vue';
 import AppModal from '@/components/AppModal.vue';
 
 import { thumbUrl } from '@/utils/cloudinaryUrl';
+import { isFeatureEnabled } from '@/utils/featureFlags';
 import { SIZE_CLASSES } from '@/utils/constants';
 
 const props = withDefaults(defineProps<{ isFavorites?: boolean; embedded?: boolean }>(), {
@@ -39,10 +42,12 @@ const props = withDefaults(defineProps<{ isFavorites?: boolean; embedded?: boole
   embedded: false,
 });
 const userStore = useUserStore();
+const authStore = useAuthStore();
 const dialogStore = useDialogStore();
 const collectionsStore = useCollectionsStore();
 const appStore = useAppStore();
 const historyStore = useHistoryStore();
+const flagsStore = useFlagsStore();
 
 const {
   isBulkDeleting,
@@ -174,9 +179,17 @@ const isEntryVisible = (entry: HistoryItem, searchTerm: string, featureTypes: st
     : isMediaVisible(entry.item, searchTerm);
 };
 
+/** Items from a switched-off surface (media assets, sketch images) are hidden like the surface. */
+const flaggedEntries = computed(() =>
+  mergeHistoryItems(history.value, mediaAssets.value).filter((entry) =>
+    isFeatureEnabled(getHistoryItemFeature(entry), flagsStore.isEnabled),
+  ),
+);
+const totalCount = computed(() => flaggedEntries.value.length);
+
 watch(
   [
-    history,
+    flaggedEntries,
     mediaAssets,
     selectedFeatureTypes,
     searchQuery,
@@ -186,7 +199,7 @@ watch(
   ],
   () => {
     const searchTerm = searchQuery.value.toLowerCase().trim();
-    const visible = mergeHistoryItems(history.value, mediaAssets.value).filter((entry) =>
+    const visible = flaggedEntries.value.filter((entry) =>
       isEntryVisible(entry, searchTerm, selectedFeatureTypes.value),
     );
     groupedHistory.value = groupHistoryItems(visible);
@@ -194,9 +207,14 @@ watch(
   { immediate: true, deep: true },
 );
 
-onMounted(() => {
-  void historyStore.loadMedia();
-});
+// Signed-out visitors also render this panel; the assets endpoint would answer them with a 401.
+watch(
+  () => authStore.isSignedIn,
+  (isSignedIn) => {
+    if (isSignedIn) void historyStore.loadMedia();
+  },
+  { immediate: true },
+);
 
 watch(
   [isBulkDeleting, isBulkFavoriting, isBulkDownloading],
@@ -211,7 +229,7 @@ watch(
 <template>
   <div class="history-container tw-flex tw-flex-col">
     <div
-      v-if="history.length + mediaAssets.length > 0"
+      v-if="totalCount > 0"
       class="history-toolbar tw-relative tw-flex tw-flex-none tw-items-center tw-border-b tw-border-hairline/70 tw-py-4"
     >
       <!-- Default chrome always occupies space so selection mode cannot shift layout -->
@@ -256,7 +274,7 @@ watch(
       <NoResults
         :isFavorites="props.isFavorites"
         :groupedHistory="groupedHistory"
-        :totalCount="history.length + mediaAssets.length"
+        :totalCount="totalCount"
       />
 
       <div

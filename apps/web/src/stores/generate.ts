@@ -299,6 +299,7 @@ export const useGenerateStore = defineStore('generate', () => {
           styleId: styleId.value,
           enhanceMode: enhanceMode.value,
           ...(referenceImageUrls.length ? { referenceImageUrls } : {}),
+          ...(imgData?.source ? { source: imgData.source } : {}),
         }),
       },
       // The error body carries the `code` that tells a premium-gate 403 apart from a real failure.

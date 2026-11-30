@@ -88,23 +88,31 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+const enabled = () => true;
+
 describe('handoffTargetsFor', () => {
+  it('drops targets whose surface flag is off', () => {
+    const only = (key: string) => key === 'autocaption';
+    expect(handoffTargetsFor({ type: 'video' }, only).map((t) => t.label)).toEqual(['Autocaption']);
+    expect(handoffTargetsFor({ type: 'image' }, () => false)).toEqual([]);
+  });
+
   it('offers the video studios for a video', () => {
-    expect(handoffTargetsFor({ type: 'video' }).map((t) => t.label)).toEqual([
+    expect(handoffTargetsFor({ type: 'video' }, enabled).map((t) => t.label)).toEqual([
       'Video watermark',
       'Autocaption',
     ]);
   });
 
   it('offers the image studios for an image', () => {
-    expect(handoffTargetsFor({ type: 'image' }).map((t) => t.label)).toEqual([
+    expect(handoffTargetsFor({ type: 'image' }, enabled).map((t) => t.label)).toEqual([
       'Image watermark',
       'Video image input',
     ]);
   });
 
   it('offers nothing for audio', () => {
-    expect(handoffTargetsFor({ type: 'audio' })).toEqual([]);
+    expect(handoffTargetsFor({ type: 'audio' }, enabled)).toEqual([]);
   });
 });
 

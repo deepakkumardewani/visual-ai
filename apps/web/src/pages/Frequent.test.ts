@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import Frequent from '@/pages/Frequent.vue';
 
+vi.mock('@/stores/flags', async () => (await import('@/test/flagsMock')).flagsModule);
 vi.mock('@/composables/usePageSeo', () => ({
   usePageSeo: () => undefined,
 }));

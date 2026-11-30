@@ -10,7 +10,8 @@ import {
 import { storeToRefs } from 'pinia';
 import { computed, ref } from 'vue';
 
-import { HISTORY_CHIPS, useHistoryStore } from '@/stores/history';
+import { useFlagsStore } from '@/stores/flags';
+import { useHistoryStore, visibleHistoryChips } from '@/stores/history';
 
 import Popover from '@/components/primitives/Popover.vue';
 
@@ -26,6 +27,11 @@ const FEATURE_TYPE_OPTIONS = [
 
 const { selectedSize, selectedFeatureTypes, searchQuery, activeChip } =
   storeToRefs(useHistoryStore());
+
+const flagsStore = useFlagsStore();
+const chips = computed(() => visibleHistoryChips(flagsStore.isEnabled));
+/** With every media surface off only All and Images remain, which is just the unfiltered list. */
+const MIN_CHIPS_TO_SHOW = 3;
 
 const sizeOpen = ref(false);
 
@@ -64,13 +70,14 @@ function toggleFeatureType(id: string) {
 <template>
   <div class="tw-flex tw-w-full tw-flex-wrap tw-items-center tw-gap-2.5 sm:tw-w-auto">
     <div
+      v-if="chips.length >= MIN_CHIPS_TO_SHOW"
       role="group"
       aria-label="Filter by media type"
       class="chip-row no-scrollbar"
       data-testid="history-chips"
     >
       <button
-        v-for="chip in HISTORY_CHIPS"
+        v-for="chip in chips"
         :key="chip.id"
         type="button"
         class="chip"

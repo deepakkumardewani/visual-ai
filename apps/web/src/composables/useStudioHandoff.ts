@@ -1,4 +1,4 @@
-import type { MediaAssetDto, MediaAssetType } from '@visual-ai/shared';
+import type { FeatureFlagKey, MediaAssetDto, MediaAssetType } from '@visual-ai/shared';
 import { onMounted, ref, type Ref } from 'vue';
 import { type LocationQuery, useRoute, useRouter } from 'vue-router';
 
@@ -8,7 +8,7 @@ import {
   type VideoUploadPurpose,
 } from '@/composables/useToolVideoUpload';
 import { useFetch } from '@/composables/useFetch';
-import { APP_SURFACE } from '@/utils/dashboardRoutes';
+import { APP_SURFACE, isSurfaceEnabled, type AppSurfaceName } from '@/utils/dashboardRoutes';
 import { createLogger } from '@/utils/logger';
 
 const log = createLogger('studioHandoff');
@@ -38,8 +38,13 @@ const HANDOFF_TARGETS: Partial<Record<MediaAssetType, readonly HandoffTarget[]>>
 };
 
 /** The studios an asset can be sent to; empty when none apply. */
-export function handoffTargetsFor(asset: Pick<MediaAssetDto, 'type'>): readonly HandoffTarget[] {
-  return HANDOFF_TARGETS[asset.type] ?? [];
+export function handoffTargetsFor(
+  asset: Pick<MediaAssetDto, 'type'>,
+  isEnabled: (key: FeatureFlagKey) => boolean,
+): readonly HandoffTarget[] {
+  return (HANDOFF_TARGETS[asset.type] ?? []).filter((target) =>
+    isSurfaceEnabled(target.routeName as AppSurfaceName, isEnabled),
+  );
 }
 
 /** Opens a target studio with the asset id in the query. */
