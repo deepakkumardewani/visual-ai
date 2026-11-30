@@ -11,3 +11,4 @@ export * from './intro.js';
 export * from './feedback.js';
 export * from './media-shortcuts.js';
 export * from './tts-tags.js';
+export * from './flags.js';

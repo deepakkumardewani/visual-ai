@@ -84,3 +84,5 @@ export type {
   VideoWatermarkRequest,
 } from './media.js';
 
+export { SetFlagRequestSchema } from './flags.js';
+export type { SetFlagRequest } from './flags.js';

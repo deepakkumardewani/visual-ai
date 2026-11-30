@@ -129,8 +129,11 @@ export interface ModelDefinition {
   replicateId: `${string}/${string}` | `${string}/${string}:${string}`;
   label: string;
   tier: Tier;
-  /** Replicate cost (USD) for one typical output; drives the credit cost via getCreditCost. */
-  pricePerImage: number;
+  /**
+   * Replicate cost (USD) for one typical output; drives the credit cost via getCreditCost.
+   * Set on every image model; media models omit it and are priced by `media.pricing`.
+   */
+  pricePerImage?: number;
   /** true if this is a utility model (upscale, colorize, revive, etc.) not a generation model */
   utility?: boolean;
   fields: {
