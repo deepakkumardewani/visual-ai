@@ -11,8 +11,10 @@ vi.mock("../routes/credits.js", () => ({ creditsRoute: "creditsRoute" }))
 vi.mock("../routes/email.js", () => ({ emailRoutes: "emailRoutes" }))
 vi.mock("../routes/explore.js", () => ({ exploreRoutes: "exploreRoutes" }))
 vi.mock("../routes/feedback.js", () => ({ feedbackRoutes: "feedbackRoutes" }))
+vi.mock("../routes/flags.js", () => ({ flagRoutes: "flagRoutes" }))
 vi.mock("../routes/generate.js", () => ({ generateRoute: "generateRoute" }))
 vi.mock("../routes/image.js", () => ({ imageRoutes: "imageRoutes" }))
+vi.mock("../routes/media.js", () => ({ mediaRoutes: "mediaRoutes" }))
 vi.mock("../payments/router.js", () => ({
     paymentsApiRouter: "paymentsApiRouter",
     paymentsPublicRouter: "paymentsPublicRouter",
@@ -43,13 +45,14 @@ describe("api router index", () => {
         vi.resetModules()
     })
 
-    it("mounts public generate, prompt, and saved-prompt routers without clerk", async () => {
+    it("mounts public flag, generate, prompt, and saved-prompt routers without clerk", async () => {
         const { router } = await import("./index.js")
         expect(router).toBeDefined()
-        expect(mounted[0]).toEqual(["generateRoute"])
-        expect(mounted[1]).toEqual(["promptRoutes"])
-        expect(mounted[2]).toEqual(["sttRoute"])
-        expect(mounted[3]).toEqual(["savedPromptsRoutes"])
+        expect(mounted[0]).toEqual(["flagRoutes"])
+        expect(mounted[1]).toEqual(["generateRoute"])
+        expect(mounted[2]).toEqual(["promptRoutes"])
+        expect(mounted[3]).toEqual(["sttRoute"])
+        expect(mounted[4]).toEqual(["savedPromptsRoutes"])
     })
 
     it("mounts authenticated routers with ClerkExpressRequireAuth", async () => {
@@ -69,10 +72,12 @@ describe("api router index", () => {
             args[0] === "clerk-auth" ? args.slice(1) : [args[0]],
         )
         expect(routerNames).toEqual([
+            "flagRoutes",
             "generateRoute",
             "promptRoutes",
             "sttRoute",
             "savedPromptsRoutes",
+            "mediaRoutes",
             "emailRoutes",
             "paymentsPublicRouter",
             "userRoutes",

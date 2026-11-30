@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 
 const connectDB = vi.fn()
+const seedFlags = vi.fn()
 const startPeriodicHealthCheck = vi.fn()
 const cloudinaryConfig = vi.fn()
 const logger = { error: vi.fn(), info: vi.fn() }
@@ -64,6 +65,8 @@ vi.mock("./lib/errors.js", async () => {
 
 vi.mock("./lib/logger.js", () => ({ logger }))
 
+vi.mock("./services/flag-service.js", () => ({ seedFlags }))
+
 vi.mock("./routes/healthcheck.js", () => ({ healthCheckRoute }))
 
 vi.mock("./routes/index.js", () => ({ router }))
@@ -101,6 +104,7 @@ describe("app", () => {
 
     it("connects to Mongo and starts the periodic health check at import", () => {
         expect(connectDB).toHaveBeenCalledTimes(1)
+        expect(seedFlags).toHaveBeenCalledTimes(1)
         expect(startPeriodicHealthCheck).toHaveBeenCalledTimes(1)
     })
 

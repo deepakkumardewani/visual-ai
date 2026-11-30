@@ -48,3 +48,41 @@ export type {
   UpdateFeedbackAdminRequest,
   AdminFeedbackQuery,
 } from './feedback.js';
+
+export {
+  AutocaptionRequestSchema,
+  IMAGE_WATERMARK_OPACITY,
+  IMAGE_WATERMARK_POSITIONS,
+  IMAGE_WATERMARK_SCALE,
+  ImageWatermarkRequestSchema,
+  LyricsRequestSchema,
+  MUSIC_STUDIO_MODEL_KEYS,
+  MusicRequestSchema,
+  SongRequestSchema,
+  SPEECH_MODEL_KEYS,
+  SpeechRequestSchema,
+  VIDEO_STUDIO_MODEL_KEYS,
+  VideoRequestSchema,
+  VideoWatermarkRequestSchema,
+  getVideoBillableSeconds,
+  getVideoModelOptions,
+} from './media.js';
+export type {
+  AutocaptionRequest,
+  ImageWatermarkPosition,
+  ImageWatermarkRequest,
+  LyricsRequest,
+  LyricsResponse,
+  MusicRequest,
+  MusicStudioModelKey,
+  SongRequest,
+  SpeechModelKey,
+  SpeechRequest,
+  VideoModelOptions,
+  VideoRequest,
+  VideoStudioModelKey,
+  VideoWatermarkRequest,
+} from './media.js';
+
+export { SetFlagRequestSchema } from './flags.js';
+export type { SetFlagRequest } from './flags.js';

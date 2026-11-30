@@ -37,6 +37,7 @@ const { mode, noOfOutputs, upscaleModel } = storeToRefs(asideStore);
 
 /** Cost of the run the user just attempted, priced by the model it would use. */
 const creditRequirement = computed(() => {
+  if (dialogStore.lowCreditsShortfall) return dialogStore.lowCreditsShortfall.required;
   switch (feature.value) {
     case FeatureType.UPSCALE:
     case 'image_upscaler':
@@ -53,6 +54,12 @@ const creditRequirement = computed(() => {
       return getGenerationCreditCost(noOfOutputs.value, mode.value.creditCost);
   }
 });
+
+const availableCredits = computed(
+  () =>
+    dialogStore.lowCreditsShortfall?.available ??
+    (userStore.dailyCredits || 0) + (userStore.credits || 0),
+);
 
 const featureText = computed(() => {
   switch (feature.value) {
@@ -105,7 +112,7 @@ const featureText = computed(() => {
 
       <div class="low__chip" :class="{ 'low__chip--critical': isCritical }">
         <font-awesome-icon :icon="faCoins" aria-hidden="true" />
-        {{ (userStore.dailyCredits || 0) + (userStore.credits || 0) }} credits available
+        {{ availableCredits }} credits available
       </div>
     </div>
 

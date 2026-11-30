@@ -160,7 +160,7 @@ Legend: 🔑 = needs credentials only you have · ⚠️ = touches live prod, do
 
 ## F. Prod cutover (Task 12) — ⚠️ maintenance window
 
-- [ ] **F1. Enable maintenance** (Cloudflare rule ON) — verify site shows maintenance page,
+- [x] **F1. Enable maintenance** (Cloudflare rule ON) — verify site shows maintenance page,
       your IP bypasses it.
 - [ ] **F2. Merge** feature branch → `master`, push. Actions deploys prod FE + pushes prod image.
 - [ ] **F3. On droplet — swap backends:**
@@ -209,18 +209,18 @@ Tracked `.env.example` files already list Dodo placeholders. **Untracked** env f
 
 ### H1. Local untracked API env files
 
-- [ ] **`apps/api/.env`:** Remove the legacy `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` lines. Set `PAYMENT_PROVIDER=dodo`, `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_ENVIRONMENT=test_mode`, `DODO_PAYMENTS_WEBHOOK_KEY`, the four `DODO_PRODUCT_ID_PACK_*` ids, and `PAYMENT_RETURN_URL`.
-- [ ] **`apps/api/.env.staging` / `apps/api/.env.production`:** Same legacy `RAZORPAY_*` removal; use staging/production Dodo keys and product ids per environment.
+- [x] **`apps/api/.env`:** Remove the legacy `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` lines. Set `PAYMENT_PROVIDER=dodo`, `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_ENVIRONMENT=test_mode`, `DODO_PAYMENTS_WEBHOOK_KEY`, the four `DODO_PRODUCT_ID_PACK_*` ids, and `PAYMENT_RETURN_URL`.
+- [x] **`apps/api/.env.staging` / `apps/api/.env.production`:** Same legacy `RAZORPAY_*` removal; use staging/production Dodo keys and product ids per environment.
 
 ### H2. Local untracked web env files
 
-- [ ] **`apps/web/.env.local` / `.env.staging` / `.env.production`:** Remove legacy `VITE_RAZORPAY_KEY_ID` and `VITE_RAZORPAY_PLAN_ID`. Set `VITE_DODO_CHECKOUT_MODE=test` (or `live` for production).
+- [x] **`apps/web/.env.local` / `.env.staging` / `.env.production`:** Remove legacy `VITE_RAZORPAY_KEY_ID` and `VITE_RAZORPAY_PLAN_ID`. Set `VITE_DODO_CHECKOUT_MODE=test` (or `live` for production).
 
 ### H3. Droplet / infra untracked env
 
-- [ ] **`infra/.env.staging` / `infra/.env.prod` and `/opt/visual-ai/.env.*` on the droplet:** Remove legacy `RAZORPAY_*` lines; add the Dodo API variables from H1 for each environment.
+- [x] **`infra/.env.staging` / `infra/.env.prod` and `/opt/visual-ai/.env.*` on the droplet:** Remove legacy `RAZORPAY_*` lines; add the Dodo API variables from H1 for each environment.
 
 ### H4. Dodo dashboard (test → live)
 
-- [ ] **Test mode:** Confirm four INR one-time products (200/450/960/2000 credits) and a webhook at `https://<api-host>/webhooks/payments` subscribed to `payment.succeeded` and `payment.failed`.
+- [x] **Test mode:** Confirm four INR one-time products (200/450/960/2000 credits) and a webhook at `https://<api-host>/webhooks/payments` subscribed to `payment.succeeded` and `payment.failed`.
 - [ ] **Live cutover:** Create live-mode products with the same catalog, rotate `DODO_PAYMENTS_API_KEY` and `DODO_PAYMENTS_WEBHOOK_KEY`, set `DODO_PAYMENTS_ENVIRONMENT=live_mode`, update the live webhook URL, and set `VITE_DODO_CHECKOUT_MODE=live` in the production web build env before deploy.

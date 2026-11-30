@@ -7,6 +7,7 @@ import { fetchAdminAccess } from '@/utils/feedbackApi';
 import { ADMIN_GUARD_CLERK_TIMEOUT_MS } from '@/utils/feedbackUi';
 
 export const ADMIN_FEEDBACK_ROUTE = 'admin-feedback';
+export const ADMIN_FLAGS_ROUTE = 'admin-flags';
 
 export interface AdminGuardDeps {
   isLoaded: Ref<boolean | undefined>;

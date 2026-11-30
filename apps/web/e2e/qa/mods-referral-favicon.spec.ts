@@ -89,11 +89,15 @@ test.describe('mods referral favicon', () => {
       expect(mdBody).not.toMatch(STALE_SIGNUP_CREDITS);
 
       await page.goto('/');
+      // Routes render after the flag guard resolves, so wait for the page before reading its text.
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       const landingText = await page.locator('body').innerText();
       expect(landingText).toMatch(new RegExp(`${SIGNUP_CREDITS}.*credit`, 'i'));
       expect(landingText).not.toMatch(STALE_SIGNUP_CREDITS);
 
       await page.goto('/pricing');
+      // Routes render after the flag guard resolves, so wait for the page before reading its text.
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       const pricingText = await page.locator('body').innerText();
       expect(pricingText).toMatch(new RegExp(`${SIGNUP_CREDITS}.*credit`, 'i'));
       expect(pricingText).not.toMatch(STALE_SIGNUP_CREDITS);

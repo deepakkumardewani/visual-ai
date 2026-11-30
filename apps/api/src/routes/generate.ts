@@ -1,6 +1,11 @@
 import { Router } from "express"
 import { NextFunction, Request, Response } from "express"
-import { requiresPro, type ModelKey } from "@visual-ai/shared"
+import {
+    GENERATION_SOURCE_FLAG,
+    isGenerationSource,
+    requiresPro,
+    type ModelKey,
+} from "@visual-ai/shared"
 
 import { asyncHandler } from "../lib/async-handler.js"
 import { BadRequestError, PremiumModelRequiresProError } from "../lib/errors.js"
@@ -8,6 +13,7 @@ import { createLogger } from "../lib/logger.js"
 import { validateReferenceImageUrls } from "../lib/model-input.js"
 import { enqueueGeneration } from "../queue/generation-queue.js"
 import { requireAuth } from "../middlewares/clerk.js"
+import { requireFlag } from "../middlewares/require-flag.js"
 import {
     MAX_REFERENCE_IMAGES_PER_REQUEST,
     referenceImagesUpload,
@@ -36,6 +42,25 @@ function authedUserId(req: Request): string {
 function stampAuthedUserId(req: Request, _res: Response, next: NextFunction) {
     req.body = { ...req.body, userId: authedUserId(req) }
     next()
+}
+
+/**
+ * Flag-gates image generation sent by a flagged surface (the sketch tool marks its requests
+ * with `source`). Requests without a source are ordinary image generation and pass untouched.
+ * The marker is stripped once checked so the job body matches a plain image request.
+ */
+function requireGenerationSourceFlag(req: Request, res: Response, next: NextFunction) {
+    const { source, ...body } = req.body ?? {}
+    if (source === undefined) {
+        next()
+        return
+    }
+    if (!isGenerationSource(source)) {
+        next(new BadRequestError("Unknown generation source"))
+        return
+    }
+    req.body = body
+    return requireFlag(GENERATION_SOURCE_FLAG[source])(req, res, next)
 }
 
 function acceptResponse(res: Response) {
@@ -131,6 +156,7 @@ generateRoute.post(
     "/generate/image",
     // @ts-ignore
     requireAuth,
+    requireGenerationSourceFlag,
     stampAuthedUserId,
     asyncHandler(async (req: Request, res: Response) => {
         const modelKey = (req.body.modelId ?? "FLUX_BASIC") as ModelKey

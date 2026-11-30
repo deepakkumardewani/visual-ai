@@ -1,5 +1,6 @@
 export * from './types.js';
 export * from './image-limits.js';
+export * from './media-limits.js';
 export * from './registry.js';
 export * from './styles.js';
 export * from './credits.js';
@@ -8,3 +9,6 @@ export * from './plans.js';
 export * from './stt.js';
 export * from './intro.js';
 export * from './feedback.js';
+export * from './media-shortcuts.js';
+export * from './tts-tags.js';
+export * from './flags.js';

@@ -8,11 +8,19 @@ vi.mock('@/utils/feedbackApi', () => ({
   updateAdminFeedback: (...args: unknown[]) => updateAdminFeedback(...args),
 }));
 
-import { useAdminFeedback } from '@/composables/useAdminFeedback';
-import type { AdminFeedbackItem } from '@/types/feedback';
+import { moveStatusCount, useAdminFeedback } from '@/composables/useAdminFeedback';
+import type { AdminFeedbackItem, AdminFeedbackSummary } from '@/types/feedback';
 import { FEEDBACK_FILTER_DEBOUNCE_MS, FEEDBACK_SAVED_RESET_MS } from '@/utils/feedbackUi';
 
 const item = { id: 'a', status: 'new', adminNote: '' } as AdminFeedbackItem;
+const summaryFixture = (): AdminFeedbackSummary => ({
+  avgRating: 4,
+  ratingCount: 1,
+  countByRating: { '1': 0, '2': 0, '3': 0, '4': 1, '5': 0 },
+  countByType: { rating: 1, bug: 0, idea: 0, other: 0 },
+  countByStatus: { new: 1, triaged: 0, planned: 0, done: 0, wont_fix: 0 },
+  open: 1,
+});
 const page = (items = [item]) => ({
   ok: true,
   data: {
@@ -20,7 +28,7 @@ const page = (items = [item]) => ({
     total: items.length,
     page: 1,
     limit: 25,
-    summary: { avgRating: 4, countByType: { rating: 1, bug: 0, idea: 0, other: 0 }, open: 1 },
+    summary: summaryFixture(),
   },
 });
 
@@ -124,6 +132,24 @@ describe('useAdminFeedback', () => {
     });
     await admin.setStatus('new');
     expect(admin.summary.value?.open).toBe(1);
+    expect(admin.summary.value?.countByStatus).toEqual(summaryFixture().countByStatus);
+  });
+
+  it('moves the selection by step, clamped to the list, starting at the top', async () => {
+    const rows = ['a', 'b', 'c'].map((id) => ({ ...item, id }));
+    fetchAdminFeedback.mockResolvedValue(page(rows));
+    const admin = useAdminFeedback();
+    admin.selectAdjacent(1);
+    expect(admin.selectedId.value).toBeNull();
+    await admin.load();
+    admin.selectAdjacent(1);
+    expect(admin.selectedId.value).toBe('a');
+    admin.selectAdjacent(-1);
+    expect(admin.selectedId.value).toBe('a');
+    admin.selectAdjacent(1);
+    admin.selectAdjacent(1);
+    admin.selectAdjacent(1);
+    expect(admin.selectedId.value).toBe('c');
   });
 
   it('lands in the error state when the request throws', async () => {
@@ -142,5 +168,27 @@ describe('useAdminFeedback', () => {
     expect(admin.saved.value).toBe('note');
     await vi.advanceTimersByTimeAsync(FEEDBACK_SAVED_RESET_MS);
     expect(admin.saved.value).toBeNull();
+  });
+});
+
+describe('moveStatusCount', () => {
+  it('moves one item between status buckets and adjusts the open total', () => {
+    const next = moveStatusCount(summaryFixture(), 'new', 'done');
+    expect(next.countByStatus).toMatchObject({ new: 0, done: 1 });
+    expect(next.open).toBe(0);
+  });
+
+  it('leaves open unchanged when moving between two open statuses', () => {
+    const next = moveStatusCount(summaryFixture(), 'new', 'triaged');
+    expect(next.countByStatus).toMatchObject({ new: 0, triaged: 1 });
+    expect(next.open).toBe(1);
+  });
+
+  it('never drives a count below zero and does not mutate its input', () => {
+    const summary = { ...summaryFixture(), open: 0 };
+    const next = moveStatusCount(summary, 'done', 'new');
+    expect(next.countByStatus).toMatchObject({ done: 0, new: 2 });
+    expect(next.open).toBe(1);
+    expect(summary.countByStatus.new).toBe(1);
   });
 });

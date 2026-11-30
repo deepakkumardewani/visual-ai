@@ -7,6 +7,11 @@ import { env } from "../config/env.js"
 import { redisClient } from "../config/redis.js"
 
 const STT_LIMIT_MESSAGE = "Too many voice requests. Try again later."
+const UPLOAD_LIMIT_MESSAGE = "Too many uploads. Try again later."
+const LYRICS_LIMIT_MESSAGE = "Daily lyrics limit reached. Try again tomorrow."
+const LYRICS_WINDOW_MS = 24 * 60 * 60 * 1000
+export const LYRICS_DAILY_LIMIT = 30
+const UPLOAD_RATE_LIMIT = { windowMs: 10 * 60 * 1000, max: 30 } as const
 
 export function userOrIpRateLimitKey(req: Request): string {
     const userId = req.auth?.userId
@@ -27,17 +32,51 @@ export function createRateLimitStore(prefixName: string) {
     })
 }
 
-export const sttRateLimiter = rateLimit({
-    windowMs: STT_RATE_LIMIT.windowMs,
-    max: STT_RATE_LIMIT.max,
-    standardHeaders: true,
-    legacyHeaders: false,
+function createUserRateLimiter(options: {
+    name: string
+    windowMs: number
+    max: number
+    message: string
+}) {
+    return rateLimit({
+        windowMs: options.windowMs,
+        max: options.max,
+        standardHeaders: true,
+        legacyHeaders: false,
+        message: options.message,
+        keyGenerator: userOrIpRateLimitKey,
+        store: createRateLimitStore(`${options.name}-rl`),
+        handler: (_req, res, _next, limitOptions) => {
+            const retryAfterSeconds = Math.ceil(limitOptions.windowMs / 1000)
+            res.setHeader("Retry-After", String(retryAfterSeconds))
+            res.status(limitOptions.statusCode).json({ message: options.message })
+        },
+    })
+}
+
+export const sttRateLimiter = createUserRateLimiter({
+    name: "stt",
+    ...STT_RATE_LIMIT,
     message: STT_LIMIT_MESSAGE,
-    keyGenerator: userOrIpRateLimitKey,
-    store: createRateLimitStore("stt-rl"),
-    handler: (req, res, _next, options) => {
-        const retryAfterSeconds = Math.ceil(options.windowMs / 1000)
-        res.setHeader("Retry-After", String(retryAfterSeconds))
-        res.status(options.statusCode).json({ message: STT_LIMIT_MESSAGE })
-    },
+})
+
+export const uploadRateLimiter = createUserRateLimiter({
+    name: "upload",
+    ...UPLOAD_RATE_LIMIT,
+    message: UPLOAD_LIMIT_MESSAGE,
+})
+
+export const lyricsRateLimiter = createUserRateLimiter({
+    name: "lyrics",
+    windowMs: LYRICS_WINDOW_MS,
+    max: LYRICS_DAILY_LIMIT,
+    message: LYRICS_LIMIT_MESSAGE,
+})
+
+/** Admin flag routes sit behind auth, but a leaked or looping client should still be bounded. */
+export const flagsAdminRateLimiter = createUserRateLimiter({
+    name: "flags-admin",
+    windowMs: 60 * 1000,
+    max: 120,
+    message: "Too many admin requests. Try again later.",
 })

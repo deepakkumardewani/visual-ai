@@ -4,16 +4,19 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 
 import Home from '@/pages/Home.vue';
 
-import { ADMIN_FEEDBACK_ROUTE, adminGuardForRoute } from '@/router/adminGuard';
+import { ADMIN_FEEDBACK_ROUTE, ADMIN_FLAGS_ROUTE, adminGuardForRoute } from '@/router/adminGuard';
+import { flagGuardForRoute } from '@/router/flagGuard';
 
 import {
   APP_SURFACE,
+  SURFACE_FLAG,
   dashboardRedirectLocation,
   isValidFeatureParam,
 } from '@/utils/dashboardRoutes';
 import { toSafeInternalPath } from '@/utils/safeRedirect';
 
 const AdminFeedback = () => import('@/pages/AdminFeedback.vue');
+const AdminFlags = () => import('@/pages/AdminFlags.vue');
 const Compare = () => import('@/pages/Compare.vue');
 const Contact = () => import('@/pages/Contact.vue');
 const Dashboard = () => import('@/pages/Dashboard.vue');
@@ -30,6 +33,14 @@ const Refund = () => import('@/pages/RefundPolicy.vue');
 const Signin = () => import('@/pages/Signin.vue');
 const Signup = () => import('@/pages/Signup.vue');
 const Terms = () => import('@/pages/Terms.vue');
+const SongStudio = () => import('@/pages/SongStudio.vue');
+const Music = () => import('@/pages/Music.vue');
+const Video = () => import('@/pages/Video.vue');
+const Speech = () => import('@/pages/Speech.vue');
+const ToolImageWatermark = () => import('@/pages/ToolImageWatermark.vue');
+const ToolVideoWatermark = () => import('@/pages/ToolVideoWatermark.vue');
+const ToolAutocaption = () => import('@/pages/ToolAutocaption.vue');
+const ToolSketchToImage = () => import('@/pages/ToolSketchToImage.vue');
 
 const routes: RouteRecordRaw[] = [
   {
@@ -84,6 +95,54 @@ const routes: RouteRecordRaw[] = [
     component: Dashboard,
   },
   {
+    path: '/video',
+    name: APP_SURFACE.VIDEO,
+    component: Video,
+    meta: { requiresAuth: true, flag: SURFACE_FLAG[APP_SURFACE.VIDEO] },
+  },
+  {
+    path: '/audio/song',
+    name: APP_SURFACE.AUDIO_SONG,
+    component: SongStudio,
+    meta: { requiresAuth: true, flag: SURFACE_FLAG[APP_SURFACE.AUDIO_SONG] },
+  },
+  {
+    path: '/audio/music',
+    name: APP_SURFACE.AUDIO_MUSIC,
+    component: Music,
+    meta: { requiresAuth: true, flag: SURFACE_FLAG[APP_SURFACE.AUDIO_MUSIC] },
+  },
+  {
+    path: '/audio/speech',
+    name: APP_SURFACE.AUDIO_SPEECH,
+    component: Speech,
+    meta: { requiresAuth: true, flag: SURFACE_FLAG[APP_SURFACE.AUDIO_SPEECH] },
+  },
+  {
+    path: '/tools/image-watermark',
+    name: APP_SURFACE.TOOLS_IMAGE_WATERMARK,
+    component: ToolImageWatermark,
+    meta: { requiresAuth: true, flag: SURFACE_FLAG[APP_SURFACE.TOOLS_IMAGE_WATERMARK] },
+  },
+  {
+    path: '/tools/video-watermark',
+    name: APP_SURFACE.TOOLS_VIDEO_WATERMARK,
+    component: ToolVideoWatermark,
+    meta: { requiresAuth: true, flag: SURFACE_FLAG[APP_SURFACE.TOOLS_VIDEO_WATERMARK] },
+  },
+  {
+    path: '/tools/autocaption',
+    name: APP_SURFACE.TOOLS_AUTOCAPTION,
+    component: ToolAutocaption,
+    meta: { requiresAuth: true, flag: SURFACE_FLAG[APP_SURFACE.TOOLS_AUTOCAPTION] },
+  },
+  {
+    path: '/tools/sketch',
+    name: APP_SURFACE.TOOLS_SKETCH,
+    component: ToolSketchToImage,
+    meta: { requiresAuth: true, flag: SURFACE_FLAG[APP_SURFACE.TOOLS_SKETCH] },
+  },
+  {
     path: '/dashboard',
     name: 'dashboard',
     redirect: (to) => dashboardRedirectLocation(to),
@@ -99,9 +158,19 @@ const routes: RouteRecordRaw[] = [
     component: Profile,
   },
   {
+    path: '/admin',
+    redirect: { name: ADMIN_FLAGS_ROUTE },
+  },
+  {
     path: '/admin/feedback',
     name: ADMIN_FEEDBACK_ROUTE,
     component: AdminFeedback,
+    beforeEnter: adminGuardForRoute,
+  },
+  {
+    path: '/admin/flags',
+    name: ADMIN_FLAGS_ROUTE,
+    component: AdminFlags,
     beforeEnter: adminGuardForRoute,
   },
   {
@@ -189,6 +258,12 @@ const router = createRouter({
   },
 });
 
+// Flags load first so a disabled surface redirects before any auth redirect or page code runs.
+router.beforeEach(async (to) => {
+  const outcome = await flagGuardForRoute(to);
+  if (outcome !== true) return outcome;
+});
+
 router.beforeEach((to) => {
   const { isSignedIn } = useUser();
 
@@ -196,7 +271,9 @@ router.beforeEach((to) => {
   const authRequiredRoutes = ['profile', 'explore-image'];
 
   // undefined means Clerk has not loaded yet. Redirecting then bounces a signed-in session through /signin.
-  if (authRequiredRoutes.includes(to.name as string) && isSignedIn.value === false) {
+  const requiresAuth =
+    authRequiredRoutes.includes(to.name as string) || Boolean(to.meta.requiresAuth);
+  if (requiresAuth && isSignedIn.value === false) {
     // Redirect to signin page if trying to access protected route while not authenticated
     return { name: 'signin', query: { redirect: to.fullPath } };
   }

@@ -2,15 +2,18 @@
 import LandingFooter from '@/components/Landing/LandingFooter.vue';
 import PricingLayout from '@/components/Pricing/PricingLayout.vue';
 import { usePageSeo } from '@/composables/usePageSeo';
-import { PRICING_FAQS } from '@/utils/constants';
+import { useFlagsStore } from '@/stores/flags';
+import { getPricingFaqs } from '@/utils/constants';
 import { faqPageJsonLd } from '@/utils/seo';
+
+const flagsStore = useFlagsStore();
 
 usePageSeo({
   title: 'Buy credits – Visual AI image tools',
   description:
     'Buy Visual AI credits for text-to-image, upscale, colorize, and photo restore. Start with free daily credits, then pay only for what you generate.',
   path: '/pricing',
-  jsonLd: faqPageJsonLd(PRICING_FAQS),
+  jsonLd: faqPageJsonLd(getPricingFaqs(flagsStore.isEnabled('speech'))),
 });
 </script>
 

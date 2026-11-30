@@ -9,7 +9,10 @@ const redis = vi.hoisted(() => ({
 const enqueueGeneration = vi.hoisted(() => vi.fn())
 const resolveUserIsPro = vi.hoisted(() => vi.fn())
 
+const resolveFlagsForUser = vi.hoisted(() => vi.fn())
+
 vi.mock("../services/generation-service.js", () => ({ resolveUserIsPro }))
+vi.mock("../services/flag-service.js", () => ({ resolveFlagsForUser }))
 
 vi.mock("../lib/logger.js", () => ({
     createLogger: () => ({ debug: vi.fn(), error: vi.fn(), info: vi.fn() }),
@@ -240,6 +243,63 @@ describe("generateRoute", () => {
                 message: "Processing started",
                 status: "processing",
             })
+        })
+
+        it("never consults flags for a request without a source", async () => {
+            const res = mockRes()
+            const body = { prompt: "a red fox", modelId: "FLUX_BASIC" }
+            await dispatch("post", "/generate/image", { body, auth: { userId: "user_1" } }, res)
+
+            expect(resolveFlagsForUser).not.toHaveBeenCalled()
+            expect(res.statusCode).toBe(202)
+        })
+
+        describe("sketch source (sketch flag)", () => {
+            const sketchBody = { prompt: "a cat", modelId: "FLUX_BASIC", source: "sketch" }
+
+            it("404s with no enqueue while the sketch flag is OFF", async () => {
+                resolveFlagsForUser.mockResolvedValue({ sketch: false })
+                const res = mockRes()
+                await dispatch(
+                    "post",
+                    "/generate/image",
+                    { body: sketchBody, auth: { userId: "user_1" } },
+                    res,
+                )
+
+                expect(resolveFlagsForUser).toHaveBeenCalledWith("user_1")
+                expect(res.statusCode).toBe(404)
+                expect(enqueueGeneration).not.toHaveBeenCalled()
+            })
+
+            it("enqueues a plain image job without the marker while the flag is ON", async () => {
+                resolveFlagsForUser.mockResolvedValue({ sketch: true })
+                const res = mockRes()
+                await dispatch(
+                    "post",
+                    "/generate/image",
+                    { body: sketchBody, auth: { userId: "user_1" } },
+                    res,
+                )
+
+                expect(enqueueGeneration).toHaveBeenCalledWith({
+                    kind: "image",
+                    body: { prompt: "a cat", modelId: "FLUX_BASIC", userId: "user_1" },
+                    isPro: false,
+                })
+                expect(res.statusCode).toBe(202)
+            })
+
+            it.each(["unknown", "constructor", 1])(
+                "rejects an unknown source %s with 400 and no enqueue",
+                async (source) => {
+                    const req = { body: { prompt: "x", source }, auth: { userId: "user_1" } }
+                    await expect(
+                        dispatch("post", "/generate/image", req, mockRes()),
+                    ).rejects.toMatchObject({ statusCode: 400 })
+                    expect(enqueueGeneration).not.toHaveBeenCalled()
+                },
+            )
         })
 
         it("defaults modelId to FLUX_BASIC when the client omits it", async () => {

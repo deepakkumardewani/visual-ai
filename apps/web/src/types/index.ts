@@ -1,4 +1,4 @@
-import type { IImageObject } from '@visual-ai/shared';
+import type { GenerationSource, IImageObject } from '@visual-ai/shared';
 
 // Re-export shared types
 export { FeatureType } from '@visual-ai/shared';
@@ -41,6 +41,8 @@ export type ImageBody = {
   aspectRatio: string;
   outputFormat: string;
   imageType: string;
+  /** Set only by flagged surfaces that reuse image generation, so the API can gate them. */
+  source?: GenerationSource;
 };
 
 // export interface VideoFeature {

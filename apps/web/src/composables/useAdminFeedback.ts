@@ -1,3 +1,4 @@
+import { FEEDBACK_OPEN_STATUSES } from '@visual-ai/shared';
 import type { FeedbackStatus } from '@visual-ai/shared';
 import { computed, ref, watch } from 'vue';
 
@@ -28,7 +29,22 @@ const EMPTY_FILTERS: AdminFeedbackFilters = {
 };
 
 /** Statuses that count towards the summary's "open" total (spec decision 8). */
-const OPEN_STATUSES: readonly FeedbackStatus[] = ['new', 'triaged'];
+const OPEN_STATUSES: readonly FeedbackStatus[] = FEEDBACK_OPEN_STATUSES;
+
+/** Keeps the overview's counts true after a status save, without refetching the page. */
+export function moveStatusCount(
+  summary: AdminFeedbackSummary,
+  from: FeedbackStatus,
+  to: FeedbackStatus,
+): AdminFeedbackSummary {
+  const countByStatus = {
+    ...summary.countByStatus,
+    [from]: Math.max(0, summary.countByStatus[from] - 1),
+    [to]: summary.countByStatus[to] + 1,
+  };
+  const delta = Number(OPEN_STATUSES.includes(to)) - Number(OPEN_STATUSES.includes(from));
+  return { ...summary, countByStatus, open: Math.max(0, summary.open + delta) };
+}
 
 /**
  * Edits patch the list from the PATCH response rather than refetching; admin routes have their own
@@ -90,11 +106,8 @@ export function useAdminFeedback() {
   function applySaved(id: string, updated: AdminFeedbackItem) {
     const previous = items.value.find((item) => item.id === id);
     items.value = items.value.map((item) => (item.id === id ? updated : item));
-    if (!previous || !summary.value) return;
-    const delta =
-      Number(OPEN_STATUSES.includes(updated.status)) -
-      Number(OPEN_STATUSES.includes(previous.status));
-    if (delta) summary.value = { ...summary.value, open: Math.max(0, summary.value.open + delta) };
+    if (!previous || !summary.value || previous.status === updated.status) return;
+    summary.value = moveStatusCount(summary.value, previous.status, updated.status);
   }
 
   function flashSaved(kind: 'status' | 'note') {
@@ -147,6 +160,15 @@ export function useAdminFeedback() {
     saveError.value = '';
   }
 
+  /** Moves the selection by `step` rows (j/k); with nothing selected it starts at the top. */
+  function selectAdjacent(step: number) {
+    if (!items.value.length) return;
+    const current = items.value.findIndex((item) => item.id === selectedId.value);
+    const next = current === -1 ? 0 : current + step;
+    const clamped = Math.min(Math.max(0, next), items.value.length - 1);
+    select(items.value[clamped].id);
+  }
+
   function resetFilters() {
     filters.value = { ...EMPTY_FILTERS };
   }
@@ -171,6 +193,7 @@ export function useAdminFeedback() {
     pageCount,
     load,
     select,
+    selectAdjacent,
     resetFilters,
     goToPage,
     setStatus: (status: FeedbackStatus) => patch('status', { status }),

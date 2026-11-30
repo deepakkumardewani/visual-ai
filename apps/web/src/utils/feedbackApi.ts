@@ -13,30 +13,13 @@ import type {
 } from '@/types/feedback';
 
 import { useFetch } from '@/composables/useFetch';
+import { toResult } from '@/utils/apiResult';
 import { createLogger } from '@/utils/logger';
 
 const log = createLogger('feedback');
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 const END_OF_DAY = 'T23:59:59.999';
-
-/** `useFetch` never throws: errors land in refs, so every call funnels through this. */
-async function toResult<T>(
-  request: PromiseLike<{
-    data: { value: T | null };
-    error: { value: unknown };
-    statusCode: { value: number | null };
-  }>,
-  label: string,
-): Promise<ApiResult<T>> {
-  const { data, error, statusCode } = await request;
-  if (error.value || data.value === null) {
-    const status = statusCode.value ?? 0;
-    log.warn(`${label} failed`, { status });
-    return { ok: false, status };
-  }
-  return { ok: true, data: data.value };
-}
 
 export async function requestEligibility(trigger: FeedbackTrigger): Promise<boolean> {
   const result = await toResult(
@@ -45,7 +28,7 @@ export async function requestEligibility(trigger: FeedbackTrigger): Promise<bool
       headers: JSON_HEADERS,
       body: JSON.stringify({ trigger }),
     }).json<{ eligible: boolean }>(),
-    'eligibility',
+    { label: 'eligibility', log },
   );
   return result.ok && result.data.eligible === true;
 }
@@ -57,15 +40,15 @@ export function submitFeedback(body: CreateFeedbackRequest): Promise<ApiResult<{
       headers: JSON_HEADERS,
       body: JSON.stringify(body),
     }).json<{ id: string }>(),
-    'submit',
+    { label: 'submit', log },
   );
 }
 
 export async function fetchAdminAccess(): Promise<boolean> {
-  const result = await toResult(
-    useFetch('/feedback/admin/access').json<{ isAdmin: boolean }>(),
-    'admin access',
-  );
+  const result = await toResult(useFetch('/feedback/admin/access').json<{ isAdmin: boolean }>(), {
+    label: 'admin access',
+    log,
+  });
   return result.ok && result.data.isAdmin === true;
 }
 
@@ -101,7 +84,7 @@ export async function fetchAdminFeedback(
   try {
     return await toResult(
       useFetch(`/feedback/admin?${buildAdminQuery(filters)}`).json<AdminFeedbackPage>(),
-      'admin list',
+      { label: 'admin list', log },
     );
   } catch (error) {
     log.warn('admin list threw', { error });
@@ -119,6 +102,6 @@ export function updateAdminFeedback(
       headers: JSON_HEADERS,
       body: JSON.stringify(patch),
     }).json<{ item: AdminFeedbackItem }>(),
-    'admin update',
+    { label: 'admin update', log },
   );
 }

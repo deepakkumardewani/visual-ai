@@ -6,6 +6,7 @@ import { ref } from 'vue';
 const routeName = ref('create');
 const push = vi.fn();
 
+vi.mock('@/stores/flags', async () => (await import('@/test/flagsMock')).flagsModule);
 vi.mock('vue-router', () => ({
   useRoute: () => ({ name: routeName.value, query: {}, params: {} }),
   useRouter: () => ({ push }),
@@ -17,12 +18,14 @@ vi.mock('vue-clerk', () => ({
 
 import NavTabs from '@/components/Header/NavTabs.vue';
 import { APP_SURFACE } from '@/utils/dashboardRoutes';
+import { setFlags } from '@/test/flagsMock';
 
 describe('NavTabs', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     routeName.value = 'create';
     push.mockReset();
+    setFlags('all');
   });
 
   const mountNavTabs = () => {
@@ -31,12 +34,44 @@ describe('NavTabs', () => {
     return mount(NavTabs, { global: { plugins: [pinia] } });
   };
 
-  it('renders Create, Explore, and Assets tabs', () => {
+  it('renders Image, Video, Audio, Tools, Explore, and Assets entries', () => {
     const wrapper = mountNavTabs();
 
-    expect(wrapper.get('[data-testid="nav-tab-create"]').text()).toBe('Create');
+    expect(wrapper.get('[data-testid="nav-tab-create"]').text()).toBe('Image');
+    expect(wrapper.get('[data-testid="nav-tab-video"]').text()).toBe('Video');
+    expect(wrapper.get('[data-testid="nav-menu-audio"]').text()).toContain('Audio');
+    expect(wrapper.get('[data-testid="nav-menu-tools"]').text()).toContain('Tools');
     expect(wrapper.get('[data-testid="nav-tab-explore"]').text()).toBe('Explore');
     expect(wrapper.get('[data-testid="nav-tab-assets"]').text()).toBe('Assets');
+  });
+
+  it('hides Video, Audio and Tools when every flag is off', () => {
+    setFlags('none');
+    const wrapper = mountNavTabs();
+
+    expect(wrapper.find('[data-testid="nav-tab-video"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="nav-menu-audio"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="nav-menu-tools"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="nav-tab-create"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="nav-tab-assets"]').exists()).toBe(true);
+  });
+
+  it('keeps a group while at least one child is on and hides the other', () => {
+    setFlags(['sketch']);
+    const wrapper = mountNavTabs();
+
+    expect(wrapper.find('[data-testid="nav-menu-tools"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="nav-menu-audio"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="nav-tab-video"]').exists()).toBe(false);
+  });
+
+  it('hides the Video tab in the segmented variant when off', () => {
+    setFlags('none');
+    const wrapper = mount(NavTabs, {
+      props: { variant: 'segmented' },
+      global: { plugins: [createPinia()] },
+    });
+    expect(wrapper.find('[data-testid="nav-tab-video"]').exists()).toBe(false);
   });
 
   it('navigates via router on click', async () => {
@@ -75,7 +110,7 @@ describe('NavTabs', () => {
     const createTab = wrapper.get('[data-testid="nav-tab-create"]');
     await createTab.trigger('keydown', { key: 'ArrowRight' });
 
-    expect(push).toHaveBeenCalledWith({ name: APP_SURFACE.EXPLORE });
+    expect(push).toHaveBeenCalledWith({ name: APP_SURFACE.VIDEO });
   });
 
   it('wraps left from Create to Assets and jumps with Home and End', async () => {
@@ -112,9 +147,9 @@ describe('NavTabs', () => {
     const pill = mountNavTabs();
 
     expect(segmented.get('[data-testid="nav-tabs"]').classes()).toContain('nav-tabs--segmented');
-    expect(segmented.get('[data-testid="nav-tabs"]').classes()).not.toContain('tw-max-w-md');
+    expect(segmented.get('[data-testid="nav-tabs"]').classes()).not.toContain('tw-max-w-xl');
     expect(pill.get('[data-testid="nav-tabs"]').classes()).not.toContain('nav-tabs--segmented');
-    expect(pill.get('[data-testid="nav-tabs"]').classes()).toContain('tw-max-w-md');
+    expect(pill.get('[data-testid="nav-tabs"]').classes()).toContain('tw-max-w-xl');
     for (const tab of segmented.findAll('[role="tab"]')) {
       expect(tab.classes()).toContain('tw-flex-1');
       expect(tab.classes()).toContain('tw-basis-0');
@@ -126,7 +161,7 @@ describe('NavTabs', () => {
     const wrapper = mountNavTabs();
     const style = wrapper.get('.nav-tabs__slider').attributes('style') ?? '';
 
-    expect(style).toContain('translateX(200%)');
+    expect(style).toContain('translateX(500%)');
   });
 
   it('exposes only the active tab in the tab order', () => {

@@ -9,6 +9,7 @@ import {
   formatCreditRange,
   formatPrice,
   getCreditCost,
+  getModelKind,
   isPackCurrency,
   isSupportedCurrency,
   maxPackSavingsPercent,
@@ -224,7 +225,8 @@ export function usePricingCatalog() {
     for (const key in MODEL_REGISTRY) {
       const modelKey = key as ModelKey;
       const model = MODEL_REGISTRY[modelKey];
-      if (!model) continue;
+      // Media models are priced per job input, not by this flat table.
+      if (!model || getModelKind(model) !== 'image') continue;
 
       try {
         const row: PricingModelRow = {

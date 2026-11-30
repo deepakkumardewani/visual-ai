@@ -43,7 +43,7 @@
 **Adds:** Adds the shared plumbing every audio, video and tool surface uses: one model registry and credit function, a safe paid-call-free e2e harness, the job pipeline with charge-on-success, uploads and asset storage, the new header menus and routes, a persistent mini-player, media in History, and shortcuts. Users see the new Video, Audio and Tools menus (each opening an honest coming-soon page) and, once a generation exists, media in History with a player that survives navigation.
 **Try in UI:** Open the header and see Image, Video, Audio and Tools ; open Audio with the keyboard and press Escape ; open /audio/song and read the coming-soon page ; open History at 375px width
 
-### ☐ T0.1 Record owner approvals for new collections and libraries
+### ✅ T0.1 Record owner approvals for new collections and libraries
 
 - **Kind:** dod
 - **Files:** `agent_docs/media-studio/APPROVALS.md` (new)
@@ -58,7 +58,7 @@
   - V2: `grep -c -E '^- G(1[0-3]|[1-9]):' agent_docs/media-studio/APPROVALS.md` equals 13 and `grep -c -E 'wavesurfer|lamejs' agent_docs/media-studio/APPROVALS.md` is at least 2
   - V3: `git status --short` lists only agent_docs/media-studio/APPROVALS.md as new from this task
 
-### ☐ T0.2 Shared media limits, job kinds and the single credit function (S0.1a)
+### ✅ T0.2 Shared media limits, job kinds and the single credit function (S0.1a)
 
 - **Kind:** implementation
 - **Files:** `packages/shared/src/models/media-limits.ts` (new), `packages/shared/src/models/credits.ts` (edit), `packages/shared/src/models/types.ts` (edit), `packages/shared/src/types/domain.ts` (edit)
@@ -81,7 +81,7 @@
   - V3: `bunx vp test run packages/shared` (existing shared tests stay green)
   - V4: `cd apps/api && bun run type-check`
 
-### ☐ T0.3 Registry entries for all media models and the web catalog (S0.1b)
+### ✅ T0.3 Registry entries for all media models and the web catalog (S0.1b)
 
 - **Kind:** implementation
 - **Files:** `packages/shared/src/models/registry.ts` (edit), `apps/web/src/utils/models.ts` (edit), `apps/api/src/types/index.ts` (edit), `apps/web/src/types/index.ts` (edit), `apps/web/src/assets/providers/` (edit)
@@ -105,7 +105,7 @@
   - V4: `cd apps/api && bun run test` (existing api tests stay green)
   - V5: `cd apps/web && bun run test` (existing web tests stay green)
 
-### ☐ T0.4 Unit: shared credits, limits and registry
+### ✅ T0.4 Unit: shared credits, limits and registry
 
 - **Kind:** unit
 - **Files:** `packages/shared/src/models/credits.ts` (edit), `packages/shared/src/models/media-limits.ts` (edit), `packages/shared/src/models/registry.ts` (edit), `apps/web/src/utils/models.ts` (edit)
@@ -118,7 +118,7 @@
   - V1: `bunx vp test run packages/shared/src/models/credits.test.ts packages/shared/src/models/registry.test.ts packages/shared/src/models/media-limits.test.ts --coverage --coverage.include=packages/shared/src/models/credits.ts --coverage.include=packages/shared/src/models/media-limits.ts --coverage.include=packages/shared/src/models/registry.ts --coverage.reporter=text`
   - V2: `cd apps/web && npx vitest run src/utils/models.test.ts --coverage --coverage.include=src/utils/models.ts --coverage.reporter=text`
 
-### ☐ T0.5 Extend the paid-call mocking harness: fake outputs and guard (S0.2a)
+### ✅ T0.5 Extend the paid-call mocking harness: fake outputs and guard (S0.2a)
 
 - **Kind:** implementation
 - **Files:** `apps/api/src/lib/replicate.ts` (edit), `apps/api/src/lib/lyrics-generator.ts` (new), `apps/web/e2e/support/paidCallGuard.ts` (edit), `apps/web/e2e/support/cloudinaryMock.ts` (edit)
@@ -142,7 +142,7 @@
   - V4: `cd apps/web && npx vitest run e2e/support/paidCallGuard.test.ts e2e/support/cloudinaryMock.test.ts` (existing harness tests stay green)
   - V5: `bun run check`
 
-### ☐ T0.6 MediaGenerationStub and audio fixtures (S0.2b)
+### ✅ T0.6 MediaGenerationStub and audio fixtures (S0.2b)
 
 - **Kind:** implementation
 - **Files:** `apps/web/e2e/fixtures/media.ts` (new), `apps/web/e2e/fixtures/assets/sample.wav` (new), `apps/web/e2e/fixtures/assets/sample.mp3` (new)
@@ -162,7 +162,7 @@
   - V2: `cd apps/web && npx vitest run e2e/support/paidCallGuard.test.ts e2e/support/cloudinaryMock.test.ts` (existing harness tests stay green)
   - V3: `bun run check`
 
-### ☐ T0.7 Unit: paid-call harness
+### ✅ T0.7 Unit: paid-call harness
 
 - **Kind:** unit
 - **Files:** `apps/api/src/lib/replicate.ts` (edit), `apps/api/src/lib/lyrics-generator.ts` (edit), `apps/web/e2e/support/paidCallGuard.ts` (edit)
@@ -175,7 +175,7 @@
   - V1: `cd apps/api && npx vitest run src/lib/replicate.test.ts src/lib/lyrics-generator.test.ts --coverage --coverage.include=src/lib/replicate.ts --coverage.include=src/lib/lyrics-generator.ts --coverage.reporter=text`
   - V2: `cd apps/web && npx vitest run e2e/support/paidCallGuard.test.ts --coverage --coverage.include=e2e/support/paidCallGuard.ts --coverage.reporter=text`
 
-### ☐ T0.8 Extract the shared credit deduction and generalise job kinds (S0.3a)
+### ✅ T0.8 Extract the shared credit deduction and generalise job kinds (S0.3a)
 
 - **Kind:** implementation
 - **Files:** `apps/api/src/lib/credit-deduction.ts` (new), `apps/api/src/services/generation-service.ts` (edit), `apps/api/src/queue/generation-queue.ts` (edit), `apps/api/src/queue/generation-worker.ts` (edit)
@@ -198,7 +198,7 @@
   - V4: `cd apps/api && bun run test` (existing api tests stay green)
   - V5: `bun run check`
 
-### ☐ T0.9 Media request schemas and payload builder (S0.3b)
+### ✅ T0.9 Media request schemas and payload builder (S0.3b)
 
 - **Kind:** implementation
 - **Files:** `packages/shared/src/schemas/media.ts` (new), `packages/shared/src/schemas/index.ts` (edit), `apps/api/src/lib/media-input.ts` (new)
@@ -221,7 +221,7 @@
   - V4: `cd apps/api && bun run test` (existing api tests stay green)
   - V5: `bun run check`
 
-### ☐ T0.10 Media route and runMediaJob with LYRIA_2 as the reference kind (S0.3c)
+### ✅ T0.10 Media route and runMediaJob with LYRIA_2 as the reference kind (S0.3c)
 
 - **Kind:** implementation
 - **Files:** `apps/api/src/routes/media.ts` (new), `apps/api/src/routes/index.ts` (edit), `apps/api/src/services/media-service.ts` (new)
@@ -244,10 +244,10 @@
   - V2: `cd apps/api && bun run test` (existing api tests stay green)
   - V3: `bun run check`
 
-### ☐ T0.11 Unit: media pipeline
+### ✅ T0.11 Unit: media pipeline
 
 - **Kind:** unit
-- **Files:** `apps/api/src/lib/credit-deduction.ts` (edit), `apps/api/src/lib/media-input.ts` (edit), `apps/api/src/services/media-service.ts` (edit), `apps/api/src/routes/media.ts` (edit), `apps/api/src/queue/generation-queue.ts` (edit)
+- **Files:** `apps/api/src/lib/credit-deduction.ts` (edit), `apps/api/src/lib/media-input.ts` (edit), `apps/api/src/services/media-service.ts` (edit), `apps/api/src/routes/media.ts` (edit), `apps/api/src/queue/generation-queue.ts` (edit), `apps/api/src/queue/job-id.ts` (edit)
 - **Depends on:** T0.10
 - **Acceptance:**
   - AC1: Every file has at least 80% lines, branches, functions and statements coverage (target above 95%) and no it.fails is used.
@@ -257,7 +257,7 @@
   - V1: `cd apps/api && npx vitest run src/lib/credit-deduction.test.ts src/lib/media-input.test.ts src/services/media-service.test.ts src/routes/media.test.ts src/queue/generation-queue.test.ts --coverage --coverage.include=src/lib/credit-deduction.ts --coverage.include=src/lib/media-input.ts --coverage.include=src/services/media-service.ts --coverage.include=src/routes/media.ts --coverage.include=src/queue/generation-queue.ts --coverage.reporter=text`
   - V2: `cd apps/api && npx vitest run src/services/generation-service.test.ts src/queue/generation-worker.test.ts`
 
-### ☐ T0.12 MediaAsset model, service and Cloudinary resource type (S0.4a)
+### ✅ T0.12 MediaAsset model, service and Cloudinary resource type (S0.4a)
 
 - **Kind:** implementation
 - **Files:** `apps/api/src/models/media-asset.ts` (new), `apps/api/src/services/media-asset-service.ts` (new), `apps/api/src/utils/cloudinary.ts` (edit), `apps/api/src/services/cloudinary-service.ts` (edit), `packages/shared/src/types/api.ts` (edit)
@@ -280,7 +280,7 @@
   - V3: `cd apps/api && bun run test` (existing api tests stay green)
   - V4: `bun run check`
 
-### ☐ T0.13 Assets API and persist step in the job worker (S0.4b)
+### ✅ T0.13 Assets API and persist step in the job worker (S0.4b)
 
 - **Kind:** implementation
 - **Files:** `apps/api/src/routes/media.ts` (edit), `apps/api/src/services/media-service.ts` (edit)
@@ -301,7 +301,7 @@
   - V2: `cd apps/api && bun run test` (existing api tests stay green)
   - V3: `bun run check`
 
-### ☐ T0.14 Unit: assets
+### ✅ T0.14 Unit: assets
 
 - **Kind:** unit
 - **Files:** `apps/api/src/services/media-asset-service.ts` (edit), `apps/api/src/services/cloudinary-service.ts` (edit), `apps/api/src/utils/cloudinary.ts` (edit), `apps/api/src/routes/media.ts` (edit)
@@ -312,7 +312,7 @@
 - **Verify:**
   - V1: `cd apps/api && npx vitest run src/services/media-asset-service.test.ts src/services/cloudinary-service.test.ts src/utils/cloudinary.test.ts src/routes/media.test.ts --coverage --coverage.include=src/services/media-asset-service.ts --coverage.include=src/services/cloudinary-service.ts --coverage.include=src/utils/cloudinary.ts --coverage.include=src/routes/media.ts --coverage.reporter=text`
 
-### ☐ T0.15 Upload middlewares, MIME sniffing and MediaUpload model (S0.5a)
+### ✅ T0.15 Upload middlewares, MIME sniffing and MediaUpload model (S0.5a)
 
 - **Kind:** implementation
 - **Files:** `apps/api/src/middlewares/multer.ts` (edit), `apps/api/src/lib/media-upload.ts` (new), `apps/api/src/models/media-upload.ts` (new), `apps/api/src/middlewares/rate-limit.ts` (edit)
@@ -334,7 +334,7 @@
   - V2: `cd apps/api && bun run test` (existing api tests stay green)
   - V3: `bun run check`
 
-### ☐ T0.16 POST /media/uploads and expired-upload sweep (S0.5b)
+### ✅ T0.16 POST /media/uploads and expired-upload sweep (S0.5b)
 
 - **Kind:** implementation
 - **Files:** `apps/api/src/routes/media.ts` (edit), `apps/api/src/utils/cronJobs.ts` (edit)
@@ -354,7 +354,7 @@
   - V2: `cd apps/api && bun run test` (existing api tests stay green)
   - V3: `bun run check`
 
-### ☐ T0.17 Unit: uploads
+### ✅ T0.17 Unit: uploads
 
 - **Kind:** unit
 - **Files:** `apps/api/src/lib/media-upload.ts` (edit), `apps/api/src/middlewares/multer.ts` (edit), `apps/api/src/utils/cronJobs.ts` (edit), `apps/api/src/routes/media.ts` (edit)
@@ -365,7 +365,7 @@
 - **Verify:**
   - V1: `cd apps/api && npx vitest run src/lib/media-upload.test.ts src/middlewares/multer.test.ts src/utils/cronJobs.test.ts src/routes/media.test.ts --coverage --coverage.include=src/lib/media-upload.ts --coverage.include=src/middlewares/multer.ts --coverage.include=src/utils/cronJobs.ts --coverage.include=src/routes/media.ts --coverage.reporter=text`
 
-### ☐ T0.18 Header menus: Video, Audio and Tools dropdowns plus mobile accordion (S0.6a)
+### ✅ T0.18 Header menus: Video, Audio and Tools dropdowns plus mobile accordion (S0.6a)
 
 - **Kind:** implementation
 - **Files:** `apps/web/src/components/Header/NavMenuGroup.vue` (new), `apps/web/src/components/Header/NavMobileAccordion.vue` (new), `apps/web/src/components/Header/NavTabs.vue` (edit), `apps/web/src/components/Header/AppHeader.vue` (edit), `apps/web/src/utils/dashboardRoutes.ts` (edit)
@@ -390,7 +390,7 @@
   - V2: `bun run check`
   - V3: agent-browser visual pass (evidence only, not behaviour): `export AGENT_BROWSER_SESSION=visual-ai`, signed in as the seeded e2e QA user (storage state AUTH_STATE_PATH from e2e/support/env.ts), open WEB_URL plus the /create path on the always-running dev server (never start it), screenshot at 1280px and 375px in light and dark, never press a paid Generate outside a stubbed spec, then `agent-browser close`
 
-### ☐ T0.19 New routes, StudioShell, StudioPlaceholder and studio accent tokens (S0.6b)
+### ✅ T0.19 New routes, StudioShell, StudioPlaceholder and studio accent tokens (S0.6b)
 
 - **Kind:** implementation
 - **Files:** `apps/web/src/router/index.ts` (edit), `apps/web/src/components/Studio/StudioShell.vue` (new), `apps/web/src/components/Studio/StudioPlaceholder.vue` (new), `apps/web/tailwind.semantic-plugin.js` (edit)
@@ -413,7 +413,7 @@
   - V2: `bun run check`
   - V3: agent-browser visual pass (evidence only, not behaviour): `export AGENT_BROWSER_SESSION=visual-ai`, signed in as the seeded e2e QA user (storage state AUTH_STATE_PATH from e2e/support/env.ts), open WEB_URL plus the /audio/song path on the always-running dev server (never start it), screenshot at 1280px and 375px in light and dark, never press a paid Generate outside a stubbed spec, then `agent-browser close`
 
-### ☐ T0.20 Player store with one shared audio element (S0.7a)
+### ✅ T0.20 Player store with one shared audio element (S0.7a)
 
 - **Kind:** implementation
 - **Files:** `apps/web/src/stores/player.ts` (new), `apps/web/src/components/Audio/TimeCode.vue` (new), `apps/web/src/components/Audio/PlayButton.vue` (new)
@@ -436,7 +436,7 @@
   - V2: `bun run check`
   - V3: Visual check: no page mounts this yet; the agent-browser pass happens in T0.21
 
-### ☐ T0.21 MiniPlayer, AudioPlayer and TrackCard mounted in App.vue (S0.7b)
+### ✅ T0.21 MiniPlayer, AudioPlayer and TrackCard mounted in App.vue (S0.7b)
 
 - **Kind:** implementation
 - **Files:** `apps/web/src/components/Audio/MiniPlayer.vue` (new), `apps/web/src/components/Audio/AudioPlayer.vue` (new), `apps/web/src/components/Audio/TrackCard.vue` (new), `apps/web/src/App.vue` (edit)
@@ -460,7 +460,7 @@
   - V2: `bun run check`
   - V3: agent-browser visual pass (evidence only, not behaviour): `export AGENT_BROWSER_SESSION=visual-ai`, signed in as the seeded e2e QA user (storage state AUTH_STATE_PATH from e2e/support/env.ts), open WEB_URL plus the /assets path on the always-running dev server (never start it), screenshot at 1280px and 375px in light and dark, never press a paid Generate outside a stubbed spec, then `agent-browser close`
 
-### ☐ T0.22 History store and UI for media (S0.8a)
+### ✅ T0.22 History store and UI for media (S0.8a)
 
 - **Kind:** implementation
 - **Files:** `apps/web/src/stores/history.ts` (edit), `apps/web/src/components/History/History.vue` (edit), `apps/web/src/components/History/FeatureIcon.vue` (edit), `apps/web/src/components/History/Filter.vue` (edit), `apps/web/src/components/History/ImageActionButtons.vue` (edit)
@@ -485,7 +485,7 @@
   - V3: `bun run check`
   - V4: agent-browser visual pass (evidence only, not behaviour): `export AGENT_BROWSER_SESSION=visual-ai`, signed in as the seeded e2e QA user (storage state AUTH_STATE_PATH from e2e/support/env.ts), open WEB_URL plus the /assets path on the always-running dev server (never start it), screenshot at 1280px and 375px in light and dark, never press a paid Generate outside a stubbed spec, then `agent-browser close`
 
-### ☐ T0.23 useMediaJob and useMediaCost with 402 mapping (S0.8b)
+### ✅ T0.23 useMediaJob and useMediaCost with 402 mapping (S0.8b)
 
 - **Kind:** implementation
 - **Files:** `apps/web/src/composables/useMediaJob.ts` (new), `apps/web/src/composables/useMediaCost.ts` (new), `apps/web/src/utils/generationCredits.ts` (edit)
@@ -508,7 +508,7 @@
   - V2: `cd apps/web && bun run test` (existing web tests stay green)
   - V3: `bun run check`
 
-### ☐ T0.24 Shared studio view states and action bar (S0.8c)
+### ✅ T0.24 Shared studio view states and action bar (S0.8c)
 
 - **Kind:** implementation
 - **Files:** `apps/web/src/components/Studio/JobProgress.vue` (new), `apps/web/src/components/Studio/ResultCard.vue` (new), `apps/web/src/components/Studio/StudioEmptyState.vue` (new), `apps/web/src/components/Studio/StudioErrorState.vue` (new), `apps/web/src/components/Studio/StudioActionBar.vue` (new)
@@ -533,7 +533,7 @@
   - V2: `bun run check`
   - V3: Visual check: no page mounts this yet; the agent-browser pass happens in T1.3
 
-### ☐ T0.25 Shortcuts, shortcuts popover and drafts (S0.9)
+### ✅ T0.25 Shortcuts, shortcuts popover and drafts (S0.9)
 
 - **Kind:** implementation
 - **Files:** `packages/shared/src/models/media-shortcuts.ts` (new), `apps/web/src/composables/useGlobalShortcuts.ts` (edit), `apps/web/src/components/Studio/ShortcutsPopover.vue` (new), `apps/web/src/composables/useMediaDraft.ts` (new), `apps/web/src/components/Header/AppHeader.vue` (edit)
@@ -558,7 +558,7 @@
   - V4: `bun run check`
   - V5: agent-browser visual pass (evidence only, not behaviour): `export AGENT_BROWSER_SESSION=visual-ai`, signed in as the seeded e2e QA user (storage state AUTH_STATE_PATH from e2e/support/env.ts), open WEB_URL plus the /audio/song path on the always-running dev server (never start it), screenshot at 1280px and 375px in light and dark, never press a paid Generate outside a stubbed spec, then `agent-browser close`
 
-### ☐ T0.26 Docs, pricing list and FAQ for media models (S0.10)
+### ✅ T0.26 Docs, pricing list and FAQ for media models (S0.10)
 
 - **Kind:** implementation
 - **Files:** `docs/MODEL_ONBOARDING.md` (edit), `scripts/check-model-docs.mjs` (edit), `apps/web/src/components/Pricing/PricingModelCosts.vue` (edit), `apps/web/src/utils/constants.ts` (edit)
@@ -577,7 +577,7 @@
   - V2: `cd apps/web && bun run test` (existing web tests stay green)
   - V3: agent-browser visual pass (evidence only, not behaviour): `export AGENT_BROWSER_SESSION=visual-ai`, signed in as the seeded e2e QA user (storage state AUTH_STATE_PATH from e2e/support/env.ts), open WEB_URL plus the /pricing path on the always-running dev server (never start it), screenshot at 1280px and 375px in light and dark, never press a paid Generate outside a stubbed spec, then `agent-browser close`
 
-### ☐ T0.27 Unit: player, history, job, drafts and shortcuts
+### ✅ T0.27 Unit: player, history, job, drafts and shortcuts
 
 - **Kind:** unit
 - **Files:** `apps/web/src/stores/player.ts` (edit), `apps/web/src/stores/history.ts` (edit), `apps/web/src/composables/useMediaJob.ts` (edit), `apps/web/src/composables/useMediaDraft.ts` (edit), `apps/web/src/composables/useGlobalShortcuts.ts` (edit)
@@ -590,7 +590,7 @@
   - V1: `cd apps/web && npx vitest run src/stores/player.test.ts src/stores/history.test.ts src/composables/useMediaJob.test.ts src/composables/useMediaDraft.test.ts src/composables/useGlobalShortcuts.test.ts --coverage --coverage.include=src/stores/player.ts --coverage.include=src/stores/history.ts --coverage.include=src/composables/useMediaJob.ts --coverage.include=src/composables/useMediaDraft.ts --coverage.include=src/composables/useGlobalShortcuts.ts --coverage.reporter=text`
   - V2: `cd apps/web && npx vitest run src/stores src/composables`
 
-### ☐ T0.28 Unit: credits, cost and route helpers, studio components
+### ✅ T0.28 Unit: credits, cost and route helpers, studio components
 
 - **Kind:** unit
 - **Files:** `apps/web/src/utils/generationCredits.ts` (edit), `apps/web/src/composables/useMediaCost.ts` (edit), `apps/web/src/utils/dashboardRoutes.ts` (edit), `apps/web/src/components/Studio/StudioActionBar.vue` (edit), `apps/web/src/components/Header/NavMenuGroup.vue` (edit)
@@ -603,40 +603,41 @@
   - V1: `cd apps/web && npx vitest run src/utils/generationCredits.test.ts src/composables/useMediaCost.test.ts src/utils/dashboardRoutes.test.ts src/components/Studio/StudioActionBar.test.ts src/components/Header/NavMenuGroup.test.ts --coverage --coverage.include=src/utils/generationCredits.ts --coverage.include=src/composables/useMediaCost.ts --coverage.include=src/utils/dashboardRoutes.ts --coverage.include=src/components/Studio/StudioActionBar.vue --coverage.include=src/components/Header/NavMenuGroup.vue --coverage.reporter=text`
   - V2: `cd apps/web && npx vitest run src/components/Audio src/components/Studio src/components/Header`
 
-### ☐ T0.29 E2E: media API pipeline, uploads and assets
+### ✅ T0.29 E2E: media API pipeline, uploads and assets
 
 - **Kind:** e2e
-- **Scenarios:** `@critical` fake music generate returns 202, SSE completes and the balance drops by exactly the cost; `@critical` failure variant leaves the balance unchanged; `@critical` insufficient variant returns 402 with required and available and enqueues nothing; `@high` fake audio appears in GET /media/assets; `@high` uploading sample.mp3 returns an uploadId and durationSec; `@high` sample.mp3 renamed .png is rejected; `@critical` guard self-test: a deliberately un-intercepted POST to each broadened paid path is reported by the guard and never reaches a paid service
+- **Scenarios:** `@critical` failure variant leaves the balance unchanged; `@critical` insufficient variant returns 402 with required and available and enqueues nothing; `@high` fake audio appears in GET /media/assets; `@high` uploading sample.mp3 returns an uploadId and durationSec; `@high` sample.mp3 renamed .png is rejected; `@critical` guard self-test: a deliberately un-intercepted POST to each broadened paid path is reported by the guard and never reaches a paid service
 - **Spec:** `apps/web/e2e/qa/media-pipeline.spec.ts`
-- **Files:** none
+- **Files:** apps/web/e2e/scenarios/media-pipeline.feature.md
 - **Depends on:** T0.28, T0.17, T0.14
 - **Acceptance:**
-  - AC1: All scenarios pass with MediaGenerationStub and the e2e user fake client; readCredits from support/proPerksSeed.ts proves balance changes.
+  - AC1: All scenarios pass with MediaGenerationStub and the e2e user fake client; the failure variant uses readCredits from support/proPerksSeed.ts to prove the balance is unchanged. Credit deduction on success is covered by the T0.11 unit tests.
   - AC2: paidCallGuard stays on and no real Replicate, Dodo or email call is made.
-  - AC3: Mock-only: MediaGenerationStub (or GenerationStub for image paths) intercepts the paid POST itself (POST /generate/audio/_, /generate/video, /generate/tools/_, /generate/image, /prompt/lyrics, /generate/audio/voices), not only progress and result URLs; the API serves the E2E_USER_IDS Clerk user its fake Replicate client; paidCallGuard fails the run on any un-intercepted paid call and is never bypassed, narrowed or opted out of; no test starts the server.
+  - AC3: Mock-only: MediaGenerationStub (or GenerationStub for image paths) intercepts the paid POST itself (POST /generate/audio/_, /generate/video, /generate/tools/_, /generate/image, /prompt/lyrics), not only progress and result URLs; the API serves the E2E_USER_IDS Clerk user its fake Replicate client; paidCallGuard fails the run on any un-intercepted paid call and is never bypassed, narrowed or opted out of; no test starts the server.
 - **Verify:**
   - V1: `cd apps/web && bunx playwright test e2e/qa/media-pipeline.spec.ts --repeat-each=3`
   - V2: `cd apps/web && bunx playwright test e2e/qa/media-pipeline.spec.ts --grep @critical` shows the guard self-test scenario passing
+- **Log:** 2026-11-22 user decision: dropped the 'fake music generate ... balance drops by exactly the cost' scenario (it needs an un-intercepted paid POST, which paidCallGuard must keep blocking, and the guard stays un-narrowed). Credit deduction stays covered by the T0.11 unit tests.
 
-### ☐ T0.30 E2E: header menus, routes and mini-player persistence
+### ✅ T0.30 E2E: header menus, routes and mini-player persistence
 
 - **Kind:** e2e
 - **Scenarios:** `@critical` each Audio and Tools menu item navigates to its route; `@critical` keyboard-only run opens Audio, moves, activates and Escape returns focus; `@critical` signed-out visit to /audio/song redirects to sign-in; `@critical` a track started from a History card keeps playing across navigation and a second track pauses the first; `@high` Space toggles the active player and ? opens the shortcuts popover; `@high` 375px accordion items are at least 44px and there is no horizontal scroll; `@high` History shows a stubbed fake asset with the Song filter; `@medium` Image tab still opens create
 - **Spec:** `apps/web/e2e/qa/media-nav-player.spec.ts`
-- **Files:** none
+- **Files:** apps/web/e2e/scenarios/media-nav-player.feature.md
 - **Depends on:** T0.29
 - **Acceptance:**
   - AC1: All scenarios pass using the media stub and sample.mp3 as the audio source.
   - AC2: No test starts the server and no un-intercepted paid call occurs.
-  - AC3: Mock-only: MediaGenerationStub (or GenerationStub for image paths) intercepts the paid POST itself (POST /generate/audio/_, /generate/video, /generate/tools/_, /generate/image, /prompt/lyrics, /generate/audio/voices), not only progress and result URLs; the API serves the E2E_USER_IDS Clerk user its fake Replicate client; paidCallGuard fails the run on any un-intercepted paid call and is never bypassed, narrowed or opted out of; no test starts the server.
+  - AC3: Mock-only: MediaGenerationStub (or GenerationStub for image paths) intercepts the paid POST itself (POST /generate/audio/_, /generate/video, /generate/tools/_, /generate/image, /prompt/lyrics), not only progress and result URLs; the API serves the E2E_USER_IDS Clerk user its fake Replicate client; paidCallGuard fails the run on any un-intercepted paid call and is never bypassed, narrowed or opted out of; no test starts the server.
 - **Verify:**
   - V1: `cd apps/web && bunx playwright test e2e/qa/media-nav-player.spec.ts --repeat-each=3`
   - V2: `cd apps/web && bunx playwright test e2e/qa/media-nav-player.spec.ts --grep @critical`
 
-### ☐ T0.31 Gate: Phase 0 shared infrastructure
+### ✅ T0.31 Gate: Phase 0 shared infrastructure
 
 - **Kind:** gate
-- **Files:** none
+- **Files:** agent_docs/intent/landing-and-credit-economics.md
 - **Depends on:** T0.30
 - **Acceptance:**
   - AC1: Typecheck, lint, the full unit suites and both new QA specs pass.
@@ -655,7 +656,7 @@
 **Adds:** Users write lyrics (or have AI draft them), pick a style and generate a full song with Minimax Music 2.6, then play it, edit the waveform and export a new version. Every result lands in History.
 **Try in UI:** Open Audio then Song ; type a style and lyrics and press Generate ; play the result and trim a region ; export an MP3 and find it in History
 
-### ☐ T1.1 Record wavesurfer.js approval (approved)
+### ✅ T1.1 Record wavesurfer.js approval (approved)
 
 - **Kind:** dod
 - **Files:** `agent_docs/media-studio/APPROVALS.md` (edit)
@@ -668,7 +669,7 @@
   - V1: `grep -n wavesurfer agent_docs/media-studio/APPROVALS.md`
   - V2: `git diff --name-only -- package.json apps/web/package.json bun.lock` returns nothing from this task
 
-### ☐ T1.2 Song endpoint, schema and processSong (S1.1a)
+### ✅ T1.2 Song endpoint, schema and processSong (S1.1a)
 
 - **Kind:** implementation
 - **Files:** `packages/shared/src/schemas/media.ts` (edit), `apps/api/src/lib/media-input.ts` (edit), `apps/api/src/routes/media.ts` (edit), `apps/api/src/services/media-service.ts` (edit)
@@ -690,7 +691,7 @@
   - V3: `cd apps/api && bun run test` (existing api tests stay green)
   - V4: `bun run check`
 
-### ☐ T1.3 Song studio page: compose and generate (S1.1b)
+### ✅ T1.3 Song studio page: compose and generate (S1.1b)
 
 - **Kind:** implementation
 - **Files:** `apps/web/src/pages/SongStudio.vue` (new), `apps/web/src/components/Song/SongComposer.vue` (new), `apps/web/src/components/Song/LyricsEditor.vue` (new), `apps/web/src/components/Song/StylePresets.vue` (new), `apps/web/src/router/index.ts` (edit)
@@ -714,7 +715,7 @@
   - V2: `bun run check`
   - V3: agent-browser visual pass (evidence only, not behaviour): `export AGENT_BROWSER_SESSION=visual-ai`, signed in as the seeded e2e QA user (storage state AUTH_STATE_PATH from e2e/support/env.ts), open WEB_URL plus the /audio/song path on the always-running dev server (never start it), screenshot at 1280px and 375px in light and dark, never press a paid Generate outside a stubbed spec, then `agent-browser close`
 
-### ☐ T1.4 Unit: Song composer and draft mapping
+### ✅ T1.4 Unit: Song composer and draft mapping
 
 - **Kind:** unit
 - **Files:** `apps/web/src/components/Song/SongComposer.vue` (edit), `apps/web/src/components/Song/LyricsEditor.vue` (edit), `apps/web/src/components/Song/StylePresets.vue` (edit), `apps/web/src/composables/useMediaDraft.ts` (edit)
@@ -725,7 +726,7 @@
 - **Verify:**
   - V1: `cd apps/web && npx vitest run src/components/Song src/composables/useMediaDraft.test.ts --coverage --coverage.include=src/components/Song/SongComposer.vue --coverage.include=src/components/Song/LyricsEditor.vue --coverage.include=src/components/Song/StylePresets.vue --coverage.include=src/composables/useMediaDraft.ts --coverage.reporter=text`
 
-### ☐ T1.5 Unit: Song route and service
+### ✅ T1.5 Unit: Song route and service
 
 - **Kind:** unit
 - **Files:** `apps/api/src/routes/media.ts` (edit), `apps/api/src/services/media-service.ts` (edit), `apps/api/src/lib/media-input.ts` (edit)
@@ -736,7 +737,7 @@
 - **Verify:**
   - V1: `cd apps/api && npx vitest run src/routes/media.test.ts src/services/media-service.test.ts src/lib/media-input.test.ts --coverage --coverage.include=src/routes/media.ts --coverage.include=src/services/media-service.ts --coverage.include=src/lib/media-input.ts --coverage.reporter=text`
 
-### ☐ T1.6 E2E: Song studio
+### ✅ T1.6 E2E: Song studio
 
 - **Kind:** e2e
 - **Scenarios:** `@critical` generate a song and the balance drops by the per-file cost; `@critical` insufficient credits opens the low-credits dialog and queues nothing; `@critical` failure shows "No credits were used." and the balance is unchanged; `@high` result appears in History and plays; `@high` empty state example fills the form; `@high` keyboard-only compose and submit; `@high` 375px layout; `@medium` draft survives reload
@@ -746,11 +747,11 @@
 - **Acceptance:**
   - AC1: All scenarios pass with MediaGenerationStub and the e2e user fake client; no un-intercepted paid call occurs.
   - AC2: Each scenario that spends credits asserts the balance through readCredits.
-  - AC3: Mock-only: MediaGenerationStub (or GenerationStub for image paths) intercepts the paid POST itself (POST /generate/audio/_, /generate/video, /generate/tools/_, /generate/image, /prompt/lyrics, /generate/audio/voices), not only progress and result URLs; the API serves the E2E_USER_IDS Clerk user its fake Replicate client; paidCallGuard fails the run on any un-intercepted paid call and is never bypassed, narrowed or opted out of; no test starts the server.
+  - AC3: Mock-only: MediaGenerationStub (or GenerationStub for image paths) intercepts the paid POST itself (POST /generate/audio/_, /generate/video, /generate/tools/_, /generate/image, /prompt/lyrics), not only progress and result URLs; the API serves the E2E_USER_IDS Clerk user its fake Replicate client; paidCallGuard fails the run on any un-intercepted paid call and is never bypassed, narrowed or opted out of; no test starts the server.
 - **Verify:**
   - V1: `cd apps/web && bunx playwright test e2e/qa/song.spec.ts --repeat-each=3`
 
-### ☐ T1.7 Lyrics generator service and POST /prompt/lyrics (S1.2a)
+### ✅ T1.7 Lyrics generator service and POST /prompt/lyrics (S1.2a)
 
 - **Kind:** implementation
 - **Files:** `apps/api/src/lib/lyrics-generator.ts` (edit), `apps/api/src/routes/prompt.ts` (edit), `packages/shared/src/schemas/media.ts` (edit), `apps/api/src/middlewares/rate-limit.ts` (edit)
@@ -774,7 +775,7 @@
   - V3: `cd apps/api && bun run test` (existing api tests stay green)
   - V4: `bun run check`
 
-### ☐ T1.8 Lyrics AI actions in the Song composer (S1.2b)
+### ✅ T1.8 Lyrics AI actions in the Song composer (S1.2b)
 
 - **Kind:** implementation
 - **Files:** `apps/web/src/components/Song/LyricsAiMenu.vue` (new), `apps/web/src/components/Song/LyricsEditor.vue` (edit), `apps/web/src/composables/useLyricsAssist.ts` (new)
@@ -797,7 +798,7 @@
   - V2: `bun run check`
   - V3: agent-browser visual pass (evidence only, not behaviour): `export AGENT_BROWSER_SESSION=visual-ai`, signed in as the seeded e2e QA user (storage state AUTH_STATE_PATH from e2e/support/env.ts), open WEB_URL plus the /audio/song path on the always-running dev server (never start it), screenshot at 1280px and 375px in light and dark, never press a paid Generate outside a stubbed spec, then `agent-browser close`
 
-### ☐ T1.9 Unit: Lyrics generator and prompt route
+### ✅ T1.9 Unit: Lyrics generator and prompt route
 
 - **Kind:** unit
 - **Files:** `apps/api/src/lib/lyrics-generator.ts` (edit), `apps/api/src/routes/prompt.ts` (edit), `apps/api/src/middlewares/rate-limit.ts` (edit)
@@ -808,7 +809,7 @@
 - **Verify:**
   - V1: `cd apps/api && npx vitest run src/lib/lyrics-generator.test.ts src/routes/prompt.test.ts src/middlewares/rate-limit.test.ts --coverage --coverage.include=src/lib/lyrics-generator.ts --coverage.include=src/routes/prompt.ts --coverage.include=src/middlewares/rate-limit.ts --coverage.reporter=text`
 
-### ☐ T1.10 E2E: Lyrics help
+### ✅ T1.10 E2E: Lyrics help
 
 - **Kind:** e2e
 - **Scenarios:** `@critical` Write from a theme fills a suggestion that Accept applies with no credit change; `@high` Fit to limit appears only over the limit; `@high` Undo restores text; `@high` 429 shows the daily-limit copy; `@medium` keyboard-only use of the menu; `@medium` 375px layout
@@ -818,11 +819,11 @@
 - **Acceptance:**
   - AC1: All scenarios pass with MediaGenerationStub and the e2e user fake client; no un-intercepted paid call occurs.
   - AC2: Each scenario that spends credits asserts the balance through readCredits.
-  - AC3: Mock-only: MediaGenerationStub (or GenerationStub for image paths) intercepts the paid POST itself (POST /generate/audio/_, /generate/video, /generate/tools/_, /generate/image, /prompt/lyrics, /generate/audio/voices), not only progress and result URLs; the API serves the E2E_USER_IDS Clerk user its fake Replicate client; paidCallGuard fails the run on any un-intercepted paid call and is never bypassed, narrowed or opted out of; no test starts the server.
+  - AC3: Mock-only: MediaGenerationStub (or GenerationStub for image paths) intercepts the paid POST itself (POST /generate/audio/_, /generate/video, /generate/tools/_, /generate/image, /prompt/lyrics), not only progress and result URLs; the API serves the E2E_USER_IDS Clerk user its fake Replicate client; paidCallGuard fails the run on any un-intercepted paid call and is never bypassed, narrowed or opted out of; no test starts the server.
 - **Verify:**
   - V1: `cd apps/web && bunx playwright test e2e/qa/lyrics.spec.ts --repeat-each=3`
 
-### ☐ T1.11 Audio editor math, history and waveform component (S1.3a)
+### ✅ T1.11 Audio editor math, history and waveform component (S1.3a)
 
 - **Kind:** implementation
 - **Files:** `apps/web/src/utils/audioEditMath.ts` (new), `apps/web/src/composables/useAudioEditor.ts` (new), `apps/web/src/components/Audio/WaveformEditor.vue` (new), `apps/web/package.json` (edit)
@@ -846,7 +847,7 @@
   - V2: `bun run check`
   - V3: agent-browser visual pass (evidence only, not behaviour): `export AGENT_BROWSER_SESSION=visual-ai`, signed in as the seeded e2e QA user (storage state AUTH_STATE_PATH from e2e/support/env.ts), open WEB_URL plus the /audio/song path on the always-running dev server (never start it), screenshot at 1280px and 375px in light and dark, never press a paid Generate outside a stubbed spec, then `agent-browser close`
 
-### ☐ T1.12 Editor toolbar and Song result integration (S1.3b)
+### ✅ T1.12 Editor toolbar and Song result integration (S1.3b)
 
 - **Kind:** implementation
 - **Files:** `apps/web/src/components/Audio/EditorToolbar.vue` (new), `apps/web/src/components/Song/SongResult.vue` (new), `apps/web/src/pages/SongStudio.vue` (edit)
@@ -869,7 +870,7 @@
   - V2: `bun run check`
   - V3: agent-browser visual pass (evidence only, not behaviour): `export AGENT_BROWSER_SESSION=visual-ai`, signed in as the seeded e2e QA user (storage state AUTH_STATE_PATH from e2e/support/env.ts), open WEB_URL plus the /audio/song path on the always-running dev server (never start it), screenshot at 1280px and 375px in light and dark, never press a paid Generate outside a stubbed spec, then `agent-browser close`
 
-### ☐ T1.13 Unit: Editor math, composable and components
+### ✅ T1.13 Unit: Editor math, composable and components
 
 - **Kind:** unit
 - **Files:** `apps/web/src/utils/audioEditMath.ts` (edit), `apps/web/src/composables/useAudioEditor.ts` (edit), `apps/web/src/components/Audio/WaveformEditor.vue` (edit), `apps/web/src/components/Audio/EditorToolbar.vue` (edit)
@@ -880,7 +881,7 @@
 - **Verify:**
   - V1: `cd apps/web && npx vitest run src/utils/audioEditMath.test.ts src/composables/useAudioEditor.test.ts src/components/Audio/WaveformEditor.test.ts src/components/Audio/EditorToolbar.test.ts --coverage --coverage.include=src/utils/audioEditMath.ts --coverage.include=src/composables/useAudioEditor.ts --coverage.include=src/components/Audio/WaveformEditor.vue --coverage.include=src/components/Audio/EditorToolbar.vue --coverage.reporter=text`
 
-### ☐ T1.14 Record @breezystack/lamejs approval (approved)
+### ✅ T1.14 Record @breezystack/lamejs approval (approved)
 
 - **Kind:** dod
 - **Files:** `agent_docs/media-studio/APPROVALS.md` (edit)
@@ -894,7 +895,7 @@
   - V1: `grep -n lamejs agent_docs/media-studio/APPROVALS.md`
   - V2: `git diff --name-only -- package.json apps/web/package.json bun.lock` shows nothing from this task
 
-### ☐ T1.15 WAV encoder, MP3 worker and export composable (S1.4a)
+### ✅ T1.15 WAV encoder, MP3 worker and export composable (S1.4a)
 
 - **Kind:** implementation
 - **Files:** `apps/web/src/utils/wavEncoder.ts` (new), `apps/web/src/workers/mp3-encoder.worker.ts` (new), `apps/web/src/composables/useAudioExport.ts` (new), `apps/web/package.json` (edit)
@@ -915,7 +916,7 @@
   - V1: `cd apps/web && bun run test` (existing web tests stay green)
   - V2: `bun run check`
 
-### ☐ T1.16 Export dialog and save-as-version flow (S1.4b)
+### ✅ T1.16 Export dialog and save-as-version flow (S1.4b)
 
 - **Kind:** implementation
 - **Files:** `apps/web/src/components/Audio/ExportDialog.vue` (new), `apps/api/src/routes/media.ts` (edit), `apps/web/src/components/Song/SongResult.vue` (edit), `apps/web/src/stores/history.ts` (edit)
@@ -941,7 +942,7 @@
   - V4: `bun run check`
   - V5: agent-browser visual pass (evidence only, not behaviour): `export AGENT_BROWSER_SESSION=visual-ai`, signed in as the seeded e2e QA user (storage state AUTH_STATE_PATH from e2e/support/env.ts), open WEB_URL plus the /audio/song path on the always-running dev server (never start it), screenshot at 1280px and 375px in light and dark, never press a paid Generate outside a stubbed spec, then `agent-browser close`
 
-### ☐ T1.17 Unit: WAV encoder, worker and export composable
+### ✅ T1.17 Unit: WAV encoder, worker and export composable
 
 - **Kind:** unit
 - **Files:** `apps/web/src/utils/wavEncoder.ts` (edit), `apps/web/src/workers/mp3-encoder.worker.ts` (edit), `apps/web/src/composables/useAudioExport.ts` (edit), `apps/web/src/components/Audio/ExportDialog.vue` (edit)
@@ -952,7 +953,7 @@
 - **Verify:**
   - V1: `cd apps/web && npx vitest run src/utils/wavEncoder.test.ts src/workers/mp3-encoder.worker.test.ts src/composables/useAudioExport.test.ts src/components/Audio/ExportDialog.test.ts --coverage --coverage.include=src/utils/wavEncoder.ts --coverage.include=src/workers/mp3-encoder.worker.ts --coverage.include=src/composables/useAudioExport.ts --coverage.include=src/components/Audio/ExportDialog.vue --coverage.reporter=text`
 
-### ☐ T1.18 E2E: Waveform editor and export
+### ✅ T1.18 E2E: Waveform editor and export
 
 - **Kind:** e2e
 - **Scenarios:** `@critical` trim then export WAV downloads a file; `@critical` save as new version appears in History grouped under the original and the balance is unchanged; `@high` undo and redo keys; `@high` editor and mini-player never play together; `@high` over-cap audio shows the exact error copy; `@high` keyboard-only region selection; `@medium` 375px handles and toolbar
@@ -962,11 +963,11 @@
 - **Acceptance:**
   - AC1: All scenarios pass with MediaGenerationStub and the e2e user fake client; no un-intercepted paid call occurs.
   - AC2: Each scenario that spends credits asserts the balance through readCredits.
-  - AC3: Mock-only: MediaGenerationStub (or GenerationStub for image paths) intercepts the paid POST itself (POST /generate/audio/_, /generate/video, /generate/tools/_, /generate/image, /prompt/lyrics, /generate/audio/voices), not only progress and result URLs; the API serves the E2E_USER_IDS Clerk user its fake Replicate client; paidCallGuard fails the run on any un-intercepted paid call and is never bypassed, narrowed or opted out of; no test starts the server.
+  - AC3: Mock-only: MediaGenerationStub (or GenerationStub for image paths) intercepts the paid POST itself (POST /generate/audio/_, /generate/video, /generate/tools/_, /generate/image, /prompt/lyrics), not only progress and result URLs; the API serves the E2E_USER_IDS Clerk user its fake Replicate client; paidCallGuard fails the run on any un-intercepted paid call and is never bypassed, narrowed or opted out of; no test starts the server.
 - **Verify:**
   - V1: `cd apps/web && bunx playwright test e2e/qa/editor.spec.ts --repeat-each=3`
 
-### ☐ T1.19 Gate: Phase 1 Song studio
+### ✅ T1.19 Gate: Phase 1 Song studio
 
 - **Kind:** gate
 - **Files:** none
@@ -987,7 +988,7 @@
 **Adds:** Users make instrumental music from a prompt with Lyria 2 or Stable Audio 2.5 and Minimax instrumental mode, with duration where the model supports it, and play and edit the result like a song.
 **Try in UI:** Open Audio then Music ; describe a mood and press Generate ; switch model and see the duration control appear or disappear ; play the result from History
 
-### ☐ T2.1 Music schema and per-model payloads (S2.1a)
+### ✅ T2.1 Music schema and per-model payloads (S2.1a)
 
 - **Kind:** implementation
 - **Files:** `packages/shared/src/schemas/media.ts` (edit), `apps/api/src/lib/media-input.ts` (edit), `apps/api/src/services/media-service.ts` (edit)
@@ -997,11 +998,11 @@
 - **Risk:** high
 - **Surfaces:** security,logic
 - **Spec:** R-MUS-1, R-MUS-2, R-MUS-3, R-INF-4
-- **Do:** Extend the Phase 0 music schema: durationSec only for models whose registry media.inputs declares it (Stable Audio 2.5), within its documented range as named constants; Lyria never receives a duration. Billing is per file for Lyria and per second for Stable Audio via getMediaCreditCost with server-side quantity. Data-driven from the registry, no per-model if branches. Tests are not written here: T2.5, T2.6 cover Unit (music unit task): Lyria payload and 400 for duration; Unit: Stable Audio range boundaries; Unit: cost uses server-side duration; Unit: deduct once success, zero failure.
+- **Do:** Extend the Phase 0 music schema: durationSec only for models whose registry media.inputs declares it (Stable Audio 2.5), within its documented range as named constants; Lyria never receives a duration. Billing is flat per file for both Lyria and Stable Audio (SPEC R-MUS-5, owner decision on Q24/Q25), computed server-side via getMediaCreditCost. Data-driven from the registry, no per-model if branches. Tests are not written here: T2.5, T2.6 cover Unit (music unit task): Lyria payload and 400 for duration; Unit: Stable Audio range boundaries; Unit: cost uses server-side duration; Unit: deduct once success, zero failure.
 - **Acceptance:**
   - AC1: Lyria payload has no duration field even if the client sends one; the request is rejected with a field-level 400.
   - AC2: Stable Audio accepts durations inside its range and rejects those outside it with 400.
-  - AC3: Cost for Stable Audio scales with the server-side duration, not a client value.
+  - AC3: Cost for Stable Audio is the flat per-file price from the registry, computed server-side and independent of any client-sent value.
   - AC4: Charge happens once on success only.
 - **Verify:**
   - V1: `bunx vp test run packages/shared` (existing shared tests stay green)
@@ -1009,7 +1010,7 @@
   - V3: `cd apps/api && bun run test` (existing api tests stay green)
   - V4: `bun run check`
 
-### ☐ T2.2 Music studio page (S2.1b)
+### ✅ T2.2 Music studio page (S2.1b)
 
 - **Kind:** implementation
 - **Files:** `apps/web/src/pages/Music.vue` (new), `apps/web/src/components/Music/MusicComposer.vue` (new), `apps/web/src/components/Music/MusicModelSelect.vue` (new), `apps/web/src/components/Music/DurationControl.vue` (new), `apps/web/src/router/index.ts` (edit)
@@ -1033,7 +1034,7 @@
   - V2: `bun run check`
   - V3: agent-browser visual pass (evidence only, not behaviour): `export AGENT_BROWSER_SESSION=visual-ai`, signed in as the seeded e2e QA user (storage state AUTH_STATE_PATH from e2e/support/env.ts), open WEB_URL plus the /audio/music path on the always-running dev server (never start it), screenshot at 1280px and 375px in light and dark, never press a paid Generate outside a stubbed spec, then `agent-browser close`
 
-### ☐ T2.3 Minimax instrumental mode and model notes (S2.2)
+### ✅ T2.3 Minimax instrumental mode and model notes (S2.2)
 
 - **Kind:** implementation
 - **Files:** `packages/shared/src/schemas/media.ts` (edit), `apps/api/src/lib/media-input.ts` (edit), `apps/web/src/components/Music/MusicModelSelect.vue` (edit), `apps/web/src/components/Music/MusicComposer.vue` (edit)
@@ -1056,7 +1057,7 @@
   - V5: `bun run check`
   - V6: agent-browser visual pass (evidence only, not behaviour): `export AGENT_BROWSER_SESSION=visual-ai`, signed in as the seeded e2e QA user (storage state AUTH_STATE_PATH from e2e/support/env.ts), open WEB_URL plus the /audio/music path on the always-running dev server (never start it), screenshot at 1280px and 375px in light and dark, never press a paid Generate outside a stubbed spec, then `agent-browser close`
 
-### ☐ T2.4 Unit: Music composer and controls
+### ✅ T2.4 Unit: Music composer and controls
 
 - **Kind:** unit
 - **Files:** `apps/web/src/components/Music/MusicComposer.vue` (edit), `apps/web/src/components/Music/MusicModelSelect.vue` (edit), `apps/web/src/components/Music/DurationControl.vue` (edit)
@@ -1067,7 +1068,7 @@
 - **Verify:**
   - V1: `cd apps/web && npx vitest run src/components/Music --coverage --coverage.include=src/components/Music/MusicComposer.vue --coverage.include=src/components/Music/MusicModelSelect.vue --coverage.include=src/components/Music/DurationControl.vue --coverage.reporter=text`
 
-### ☐ T2.5 Unit: Music schema, input builder and service
+### ✅ T2.5 Unit: Music schema, input builder and service
 
 - **Kind:** unit
 - **Files:** `packages/shared/src/schemas/media.ts` (edit), `apps/api/src/lib/media-input.ts` (edit), `apps/api/src/services/media-service.ts` (edit)
@@ -1078,7 +1079,7 @@
 - **Verify:**
   - V1: `cd apps/api && npx vitest run src/lib/media-input.test.ts src/services/media-service.test.ts --coverage --coverage.include=src/lib/media-input.ts --coverage.include=src/services/media-service.ts --coverage.reporter=text`
 
-### ☐ T2.6 E2E: Music studio
+### ✅ T2.6 E2E: Music studio
 
 - **Kind:** e2e
 - **Scenarios:** `@critical` generate with Lyria charges the per-file cost once; `@critical` 402 and failure states; `@high` duration control only on Stable Audio; `@high` Minimax instrumental hides lyrics; `@high` keyboard-only flow; `@medium` 375px layout; `@medium` result plays in History
@@ -1088,11 +1089,11 @@
 - **Acceptance:**
   - AC1: All scenarios pass with MediaGenerationStub and the e2e user fake client; no un-intercepted paid call occurs.
   - AC2: Each scenario that spends credits asserts the balance through readCredits.
-  - AC3: Mock-only: MediaGenerationStub (or GenerationStub for image paths) intercepts the paid POST itself (POST /generate/audio/_, /generate/video, /generate/tools/_, /generate/image, /prompt/lyrics, /generate/audio/voices), not only progress and result URLs; the API serves the E2E_USER_IDS Clerk user its fake Replicate client; paidCallGuard fails the run on any un-intercepted paid call and is never bypassed, narrowed or opted out of; no test starts the server.
+  - AC3: Mock-only: MediaGenerationStub (or GenerationStub for image paths) intercepts the paid POST itself (POST /generate/audio/_, /generate/video, /generate/tools/_, /generate/image, /prompt/lyrics), not only progress and result URLs; the API serves the E2E_USER_IDS Clerk user its fake Replicate client; paidCallGuard fails the run on any un-intercepted paid call and is never bypassed, narrowed or opted out of; no test starts the server.
 - **Verify:**
   - V1: `cd apps/web && bunx playwright test e2e/qa/music.spec.ts --repeat-each=3`
 
-### ☐ T2.7 Gate: Phase 2 Music studio
+### ✅ T2.7 Gate: Phase 2 Music studio
 
 - **Kind:** gate
 - **Files:** none
@@ -1110,10 +1111,10 @@
 
 ## Phase 3: Speech studio
 
-**Adds:** Users turn text into speech with Inworld or Minimax voices, mark up pauses and emotion with tag chips, clone their own voice with recorded consent, and get advice on length and cost.
-**Try in UI:** Open Audio then Speech ; type text and insert a pause chip ; switch model and see tags converted or flagged ; clone a voice after ticking consent
+**Adds:** Users turn text into speech with Inworld or Minimax voices, mark up pauses and emotion with tag chips, and get advice on length and cost.
+**Try in UI:** Open Audio then Speech ; type text and insert a pause chip ; switch model and see tags converted or flagged
 
-### ☐ T3.1 Speech schema, endpoint and billing quantity (S3.1a)
+### ✅ T3.1 Speech schema, endpoint and billing quantity (S3.1a)
 
 - **Kind:** implementation
 - **Files:** `packages/shared/src/schemas/media.ts` (edit), `apps/api/src/lib/media-input.ts` (edit), `apps/api/src/routes/media.ts` (edit), `apps/api/src/services/media-service.ts` (edit)
@@ -1137,7 +1138,7 @@
   - V3: `cd apps/api && bun run test` (existing api tests stay green)
   - V4: `bun run check`
 
-### ☐ T3.2 Shared TTS tag library (S3.1b)
+### ✅ T3.2 Shared TTS tag library (S3.1b)
 
 - **Kind:** implementation
 - **Files:** `packages/shared/src/models/tts-tags.ts` (new), `packages/shared/src/models/media-limits.ts` (edit), `packages/shared/src/index.ts` (edit)
@@ -1160,7 +1161,7 @@
   - V3: `cd apps/api && bun run type-check`
   - V4: `bun run check`
 
-### ☐ T3.3 Speech studio page, plain text mode and voice select (S3.1c)
+### ✅ T3.3 Speech studio page, plain text mode and voice select (S3.1c)
 
 - **Kind:** implementation
 - **Files:** `apps/web/src/pages/Speech.vue` (new), `apps/web/src/components/Speech/SpeechComposer.vue` (new), `apps/web/src/components/Speech/VoiceSelect.vue` (new), `apps/web/src/components/Speech/SpeechModelSelect.vue` (new), `apps/web/src/router/index.ts` (edit)
@@ -1183,7 +1184,7 @@
   - V2: `bun run check`
   - V3: agent-browser visual pass (evidence only, not behaviour): `export AGENT_BROWSER_SESSION=visual-ai`, signed in as the seeded e2e QA user (storage state AUTH_STATE_PATH from e2e/support/env.ts), open WEB_URL plus the /audio/speech path on the always-running dev server (never start it), screenshot at 1280px and 375px in light and dark, never press a paid Generate outside a stubbed spec, then `agent-browser close`
 
-### ☐ T3.4 TipTap tag editor with TagChipNode (S3.2)
+### ✅ T3.4 TipTap tag editor with TagChipNode (S3.2)
 
 - **Kind:** implementation
 - **Files:** `apps/web/src/components/Speech/TtsEditor.vue` (new), `apps/web/src/components/Speech/TagChipNode.ts` (new), `apps/web/src/components/Speech/TagToolbar.vue` (new), `apps/web/src/composables/useTtsEditor.ts` (new), `apps/web/package.json` (edit)
@@ -1207,7 +1208,7 @@
   - V2: `bun run check`
   - V3: agent-browser visual pass (evidence only, not behaviour): `export AGENT_BROWSER_SESSION=visual-ai`, signed in as the seeded e2e QA user (storage state AUTH_STATE_PATH from e2e/support/env.ts), open WEB_URL plus the /audio/speech path on the always-running dev server (never start it), screenshot at 1280px and 375px in light and dark, never press a paid Generate outside a stubbed spec, then `agent-browser close`
 
-### ☐ T3.5 Model switching with tag conversion (S3.3)
+### ✅ T3.5 Model switching with tag conversion (S3.3)
 
 - **Kind:** implementation
 - **Files:** `apps/web/src/components/Speech/ConvertTagsDialog.vue` (new), `apps/web/src/components/Speech/SpeechModelSelect.vue` (edit), `apps/web/src/composables/useTtsEditor.ts` (edit)
@@ -1230,7 +1231,7 @@
   - V2: `bun run check`
   - V3: agent-browser visual pass (evidence only, not behaviour): `export AGENT_BROWSER_SESSION=visual-ai`, signed in as the seeded e2e QA user (storage state AUTH_STATE_PATH from e2e/support/env.ts), open WEB_URL plus the /audio/speech path on the always-running dev server (never start it), screenshot at 1280px and 375px in light and dark, never press a paid Generate outside a stubbed spec, then `agent-browser close`
 
-### ☐ T3.6 Length advisor, cost note and FAQ (S3.4)
+### ✅ T3.6 Length advisor, cost note and FAQ (S3.4)
 
 - **Kind:** implementation
 - **Files:** `apps/web/src/components/Speech/TextAdvisor.vue` (new), `apps/web/src/composables/useTtsAdvice.ts` (new), `apps/web/src/utils/constants.ts` (edit)
@@ -1252,83 +1253,32 @@
   - V2: `bun run check`
   - V3: agent-browser visual pass (evidence only, not behaviour): `export AGENT_BROWSER_SESSION=visual-ai`, signed in as the seeded e2e QA user (storage state AUTH_STATE_PATH from e2e/support/env.ts), open WEB_URL plus the /audio/speech path on the always-running dev server (never start it), screenshot at 1280px and 375px in light and dark, never press a paid Generate outside a stubbed spec, then `agent-browser close`
 
-### ☐ T3.7 Record the voice collections and consent copy approvals, and run the one voice-clone expiry test
+### ✅ T3.7 Record the voice cloning descope
 
 - **Kind:** dod
 - **Files:** `agent_docs/media-studio/APPROVALS.md` (edit)
 - **Depends on:** T3.6
-- **Spec:** R-TTS-11, R-TTS-12
-- **Do:** Confirm in APPROVALS.md that the Voice and VoiceConsent collections are approved (owner, 2026-11-16, from T0.1); no question is asked. Record the final CLONE_CONSENT_TEXT wording and CURRENT_CONSENT_VERSION (the drafted copy ships as written, Q8 accepted 2026-11-16) and the retention rule for VoiceConsent after a voice is deleted (gap G4: retained). Q5 (RESOLVED 2026-11-16): exactly ONE owner-approved paid voice-clone test call is allowed, to confirm whether cloned voice ids expire vendor-side, before any Phase 3 work that depends on the answer (T3.8 onward). Maximum one call ever; only the main orchestrator session makes it (never a test, an e2e run or an automated retry); immediately before it the orchestrator tells the user the endpoint/model (minimax/voice-cloning), the expected cost and that it is call 1 of 1. Record the finding (expired or not, and when checked) in APPROVALS.md. R-TTS-10 and the "no longer available, re-clone" state stay in the design regardless of the result. Make no code change.
+- **Spec:** R-TTS-10 (descoped)
+- **Do:** Record in APPROVALS.md that voice cloning is dropped from the product by owner decision (2026-11-24), that the Q5 paid test call is cancelled (0 of 1 made, none will be), and that the Voice and VoiceConsent collections, CLONE_CONSENT_TEXT / CURRENT_CONSENT_VERSION, and gaps G4 and G5 are not needed (not built). Make no code change.
 - **Acceptance:**
-  - AC1: APPROVALS.md records Voice and VoiceConsent as approved with a date.
-  - AC2: The consent text and version are recorded.
-  - AC3: Gap G4 (retain consent on delete) and G5 (10 voices) show the default applied or the owner's answer.
-  - AC4: APPROVALS.md records the Q5 test call as call 1 of 1 with its finding, or states that the orchestrator has not yet made it and T3.8 is blocked until it does; no second call exists.
+  - AC1: APPROVALS.md records the voice cloning descope with its date.
+  - AC2: APPROVALS.md records that no paid call was made (Q5 cancelled, 0 of 1 made).
 - **Verify:**
   - V1: `grep -n -E 'Voice|VoiceConsent|CLONE_CONSENT|G4|G5|Q5|call 1 of 1' agent_docs/media-studio/APPROVALS.md`
   - V2: `git status --short` shows only APPROVALS.md changed by this task
 
-### ☐ T3.8 Voice clone endpoint, consent audit and voice models (S3.5a)
-
-- **Kind:** implementation
-- **Files:** `apps/api/src/models/voice.ts` (new), `apps/api/src/models/voice-consent.ts` (new), `apps/api/src/services/voice-service.ts` (new), `apps/api/src/routes/voices.ts` (new), `apps/api/src/routes/index.ts` (edit)
-- **Depends on:** T3.7
-- **Creates:** VoiceModel, VoiceConsentModel, createVoice, deleteVoice, voiceRoutes, POST /generate/audio/voices, GET /voices, DELETE /voices/:id, CURRENT_CONSENT_VERSION, CLONE_CONSENT_TEXT, CLONE_TRAINING_MODEL, CLONE_ACCURACY
-- **Uses:** MediaUploadModel, requireAuth, runMediaJob, updateAndGetUserCredits, getMediaCreditCost, MAX_VOICES_PER_USER, MINIMAX_VOICE_CLONE, uploadRateLimiter
-- **Risk:** high
-- **Surfaces:** security,logic
-- **Spec:** R-TTS-11, R-TTS-12, R-INF-17
-- **Do:** Copy the route pattern of routes/media.ts. Order in POST /generate/audio/voices: requireAuth, Zod (uploadId, name, consent true with consentVersion equal to CURRENT_CONSENT_VERSION, never a client URL), the voice count check against MAX_VOICES_PER_USER, the 402 pre-check, then an append-only VoiceConsent row (userId, consentVersion, text hash, timestamp, uploadId) is written BEFORE any paid call is queued, then enqueue with jobId idempotency. The worker deducts once via the shared deduction only on success and stores the Voice with the provider voice id. DELETE /voices/:id removes the Voice and the provider voice but retains VoiceConsent (G4). All reads scope by userId; the voice sample upload is kept only as long as needed and then deleted. Never log sample audio or consent text. Tests are not written here: T3.13, T3.14 cover Unit (voice unit task): consent missing or stale; Unit: call-order spy shows consent write before enqueue; Unit: consent write failure queues nothing; Unit: limit 409 and 402 ordering; Unit: deduct once success, zero failure; Unit: delete retains consent and IDOR 404; Unit: URL body rejected.
-- **Acceptance:**
-  - AC1: A request without consent true or with a stale consentVersion returns 400 and nothing is written.
-  - AC2: The VoiceConsent row exists before the paid call is queued, asserted by call order in a test.
-  - AC3: If writing the consent row fails, nothing is queued and no credits are touched.
-  - AC4: An 11th voice returns 409 with the limit copy; an insufficient balance returns 402 before consent is written or anything queued.
-  - AC5: Credits are deducted once only on success; on failure no deduction and the consent row remains.
-  - AC6: DELETE removes the voice but leaves VoiceConsent; another user's voice id returns 404.
-  - AC7: A client-supplied URL instead of uploadId is rejected.
-- **Verify:**
-  - V1: `cd apps/api && bun run type-check`
-  - V2: `cd apps/api && bun run test` (existing api tests stay green)
-  - V3: `bun run check`
-
-### ☐ T3.9 Voice clone flow in the Speech studio (S3.5b)
-
-- **Kind:** implementation
-- **Files:** `apps/web/src/components/Speech/VoiceCloneDialog.vue` (new), `apps/web/src/components/Speech/VoiceSampleUpload.vue` (new), `apps/web/src/stores/voices.ts` (new), `apps/web/src/components/Speech/VoiceSelect.vue` (edit), `apps/web/src/components/Speech/MyVoices.vue` (new)
-- **Depends on:** T3.8
-- **Creates:** VoiceCloneDialog, VoiceSampleUpload, useVoicesStore, MyVoices
-- **Uses:** useMediaJob, AppModal, VoiceSelect, ConfirmChainActionDialog, POST /media/uploads, CLONE_CONSENT_TEXT
-- **Risk:** high
-- **Surfaces:** ui,security
-- **Spec:** R-TTS-11, R-TTS-12, R-QOL-2, R-QOL-4
-- **Do:** Run the impeccable skill first (never frontend-design). Reuse existing design tokens and primitives; no generic AI look; obey Standing UI rules in the header. Design intent: a serious, plain consent step, not a dark pattern. The dialog shows the exact CLONE_CONSENT_TEXT, an unchecked checkbox the user must tick, then the sample upload with its limits, cost and a Create voice button disabled until consent and a valid sample exist. MyVoices lists voices with Delete behind a confirmation dialog whose default focus is Cancel. The upload goes to POST /media/uploads and only the uploadId is sent on create. Errors show no-credit copy. Tests are not written here: T3.12, T3.14 cover Component (voices unit task): default unchecked and disabled states; Component: consent text equals constant; Component: limit copy; Component: delete confirmation focus; E2E clone spec: 402 sends no create request; Component: limit disable; Component: focus trap; E2E clone spec at 375px.
-- **Acceptance:**
-  - AC1: The consent checkbox is unchecked by default and Create voice stays disabled until it is ticked and a valid sample is uploaded.
-  - AC2: The dialog shows the exact consent text from the constant.
-  - AC3: A sample over the size or duration limit shows the specific limit copy and is not uploaded.
-  - AC4: Delete opens a confirmation with default focus on Cancel and removes the voice only after Confirm.
-  - AC5: A 402 opens the low-credits dialog and no consent request is sent.
-  - AC6: At 10 voices the create button is disabled with the limit reason.
-  - AC7: Focus is trapped in dialogs and returns to the trigger on close.
-  - AC8: At 375px width there is no horizontal scroll and tap targets are at least 44px high. With prefers-reduced-motion the animations are disabled.
-- **Verify:**
-  - V1: `cd apps/web && bun run test` (existing web tests stay green)
-  - V2: `bun run check`
-  - V3: agent-browser visual pass (evidence only, not behaviour): `export AGENT_BROWSER_SESSION=visual-ai`, signed in as the seeded e2e QA user (storage state AUTH_STATE_PATH from e2e/support/env.ts), open WEB_URL plus the /audio/speech path on the always-running dev server (never start it), screenshot at 1280px and 375px in light and dark, never press a paid Generate outside a stubbed spec, then `agent-browser close`
-
-### ☐ T3.10 Unit: TTS tags and editor composables
+### ✅ T3.10 Unit: TTS tags and editor composables
 
 - **Kind:** unit
 - **Files:** `packages/shared/src/models/tts-tags.ts` (edit), `apps/web/src/composables/useTtsEditor.ts` (edit), `apps/web/src/composables/useTtsAdvice.ts` (edit)
-- **Depends on:** T3.9
+- **Depends on:** T3.7
 - **Acceptance:**
   - AC1: Every file has at least 80% lines, branches, functions and statements coverage (target above 95%) and no it.fails is used.
   - AC2: Mock-only: Replicate, DeepSeek, Cloudinary, Dodo and email clients are injected fakes or vi.mock stubs; no test makes a network call, starts a server or reads a live key.
 - **Verify:**
   - V1: `cd apps/web && npx vitest run src/composables/useTtsEditor.test.ts src/composables/useTtsAdvice.test.ts --coverage --coverage.include=src/composables/useTtsEditor.ts --coverage.include=src/composables/useTtsAdvice.ts --coverage.reporter=text`
 
-### ☐ T3.11 Unit: shared TTS tags
+### ✅ T3.11 Unit: shared TTS tags
 
 - **Kind:** unit
 - **Files:** `packages/shared/src/models/tts-tags.ts` (edit)
@@ -1339,29 +1289,29 @@
 - **Verify:**
   - V1: `bunx vp test run packages/shared/src/models/tts-tags.test.ts --coverage --coverage.include=packages/shared/src/models/tts-tags.ts --coverage.reporter=text`
 
-### ☐ T3.12 Unit: Speech components and voices store
+### ✅ T3.12 Unit: Speech components
 
 - **Kind:** unit
-- **Files:** `apps/web/src/components/Speech/SpeechComposer.vue` (edit), `apps/web/src/components/Speech/ConvertTagsDialog.vue` (edit), `apps/web/src/components/Speech/VoiceCloneDialog.vue` (edit), `apps/web/src/stores/voices.ts` (edit), `apps/web/src/components/Speech/TextAdvisor.vue` (edit)
+- **Files:** `apps/web/src/components/Speech/SpeechComposer.vue` (edit), `apps/web/src/components/Speech/ConvertTagsDialog.vue` (edit), `apps/web/src/components/Speech/TextAdvisor.vue` (edit)
 - **Depends on:** T3.11
 - **Acceptance:**
   - AC1: Every file has at least 80% lines, branches, functions and statements coverage (target above 95%) and no it.fails is used.
   - AC2: Mock-only: Replicate, DeepSeek, Cloudinary, Dodo and email clients are injected fakes or vi.mock stubs; no test makes a network call, starts a server or reads a live key.
 - **Verify:**
-  - V1: `cd apps/web && npx vitest run src/components/Speech src/stores/voices.test.ts --coverage --coverage.include=src/components/Speech/SpeechComposer.vue --coverage.include=src/components/Speech/ConvertTagsDialog.vue --coverage.include=src/components/Speech/VoiceCloneDialog.vue --coverage.include=src/stores/voices.ts --coverage.include=src/components/Speech/TextAdvisor.vue --coverage.reporter=text`
+  - V1: `cd apps/web && npx vitest run src/components/Speech --coverage --coverage.include=src/components/Speech/SpeechComposer.vue --coverage.include=src/components/Speech/ConvertTagsDialog.vue --coverage.include=src/components/Speech/TextAdvisor.vue --coverage.reporter=text`
 
-### ☐ T3.13 Unit: Speech and voice services
+### ✅ T3.13 Unit: Speech services
 
 - **Kind:** unit
-- **Files:** `apps/api/src/services/voice-service.ts` (edit), `apps/api/src/routes/voices.ts` (edit), `apps/api/src/services/media-service.ts` (edit), `apps/api/src/lib/media-input.ts` (edit)
+- **Files:** `apps/api/src/services/media-service.ts` (edit), `apps/api/src/lib/media-input.ts` (edit)
 - **Depends on:** T3.12
 - **Acceptance:**
   - AC1: Every file has at least 80% lines, branches, functions and statements coverage (target above 95%) and no it.fails is used.
   - AC2: Mock-only: Replicate, DeepSeek, Cloudinary, Dodo and email clients are injected fakes or vi.mock stubs; no test makes a network call, starts a server or reads a live key.
 - **Verify:**
-  - V1: `cd apps/api && npx vitest run src/services/voice-service.test.ts src/routes/voices.test.ts src/services/media-service.test.ts src/lib/media-input.test.ts --coverage --coverage.include=src/services/voice-service.ts --coverage.include=src/routes/voices.ts --coverage.include=src/services/media-service.ts --coverage.include=src/lib/media-input.ts --coverage.reporter=text`
+  - V1: `cd apps/api && npx vitest run src/services/media-service.test.ts src/lib/media-input.test.ts --coverage --coverage.include=src/services/media-service.ts --coverage.include=src/lib/media-input.ts --coverage.reporter=text`
 
-### ☐ T3.14 E2E: Speech studio and tags
+### ✅ T3.14 E2E: Speech studio and tags
 
 - **Kind:** e2e
 - **Scenarios:** `@critical` generate speech charges the server-computed cost once; `@critical` 402 and failure states; `@high` pause chip insert and range validation; `@high` model switch dialog convert and cancel; `@high` over-limit text disables Generate and is not truncated; `@high` keyboard-only compose; `@medium` 375px layout; `@medium` advisor warnings
@@ -1371,29 +1321,15 @@
 - **Acceptance:**
   - AC1: All scenarios pass with MediaGenerationStub and the e2e user fake client; no un-intercepted paid call occurs.
   - AC2: Each scenario that spends credits asserts the balance through readCredits.
-  - AC3: Mock-only: MediaGenerationStub (or GenerationStub for image paths) intercepts the paid POST itself (POST /generate/audio/_, /generate/video, /generate/tools/_, /generate/image, /prompt/lyrics, /generate/audio/voices), not only progress and result URLs; the API serves the E2E_USER_IDS Clerk user its fake Replicate client; paidCallGuard fails the run on any un-intercepted paid call and is never bypassed, narrowed or opted out of; no test starts the server.
+  - AC3: Mock-only: MediaGenerationStub (or GenerationStub for image paths) intercepts the paid POST itself (POST /generate/audio/_, /generate/video, /generate/tools/_, /generate/image, /prompt/lyrics), not only progress and result URLs; the API serves the E2E_USER_IDS Clerk user its fake Replicate client; paidCallGuard fails the run on any un-intercepted paid call and is never bypassed, narrowed or opted out of; no test starts the server.
 - **Verify:**
   - V1: `cd apps/web && bunx playwright test e2e/qa/speech.spec.ts --repeat-each=3`
 
-### ☐ T3.15 E2E: Voice cloning consent and limits
-
-- **Kind:** e2e
-- **Scenarios:** `@critical` Create voice is disabled until consent is ticked and a sample uploaded; `@critical` consent request is recorded before generation is queued (asserted by request order); `@critical` 402 sends no create request; `@high` delete asks for confirmation and removes the voice; `@high` over-limit sample shows the limit copy; `@high` 11th voice is blocked; `@medium` 375px layout
-- **Spec:** `apps/web/e2e/qa/voice-clone.spec.ts`
-- **Files:** none
-- **Depends on:** T3.14
-- **Acceptance:**
-  - AC1: All scenarios pass with MediaGenerationStub and the e2e user fake client; no un-intercepted paid call occurs.
-  - AC2: Each scenario that spends credits asserts the balance through readCredits.
-  - AC3: Mock-only: MediaGenerationStub (or GenerationStub for image paths) intercepts the paid POST itself (POST /generate/audio/_, /generate/video, /generate/tools/_, /generate/image, /prompt/lyrics, /generate/audio/voices), not only progress and result URLs; the API serves the E2E_USER_IDS Clerk user its fake Replicate client; paidCallGuard fails the run on any un-intercepted paid call and is never bypassed, narrowed or opted out of; no test starts the server.
-- **Verify:**
-  - V1: `cd apps/web && bunx playwright test e2e/qa/voice-clone.spec.ts --repeat-each=3`
-
-### ☐ T3.16 Gate: Phase 3 Speech studio
+### ✅ T3.16 Gate: Phase 3 Speech studio
 
 - **Kind:** gate
 - **Files:** none
-- **Depends on:** T3.15
+- **Depends on:** T3.14
 - **Acceptance:**
   - AC1: Typecheck, lint, full unit suites and the phase QA specs pass.
   - AC2: No regression in image generation or earlier phases.
@@ -1401,16 +1337,16 @@
   - V1: `bun run check`
   - V2: `bun run test`
   - V3: `bun run check:model-docs`
-  - V4: `cd apps/web && bunx playwright test e2e/qa/speech.spec.ts e2e/qa/voice-clone.spec.ts --repeat-each=2`
+  - V4: `cd apps/web && bunx playwright test e2e/qa/speech.spec.ts --repeat-each=2`
 
-🔶 **Checkpoint 3**: speech, tags, model switching, the advisor and voice cloning verified by unit tests and the mocked speech QA specs.
+🔶 **Checkpoint 3**: speech, tags, model switching and the advisor verified by unit tests and the mocked speech QA spec.
 
 ## Phase 4: Video studio
 
 **Adds:** Users generate short videos from text, from an image, or with their own audio, using P-Video or Wan 3, with a draft mode for cheap previews first.
 **Try in UI:** Open Video ; write a prompt and press Generate ; attach an image or audio file ; try a draft first then a final render
 
-### ☐ T4.1 Video schema, endpoint and cost (S4.1a)
+### ✅ T4.1 Video schema, endpoint and cost (S4.1a)
 
 - **Kind:** implementation
 - **Files:** `packages/shared/src/schemas/media.ts` (edit), `apps/api/src/lib/media-input.ts` (edit), `apps/api/src/routes/media.ts` (edit), `apps/api/src/services/media-service.ts` (edit)
@@ -1433,7 +1369,7 @@
   - V3: `cd apps/api && bun run test` (existing api tests stay green)
   - V4: `bun run check`
 
-### ☐ T4.2 Video studio page (S4.1b)
+### ✅ T4.2 Video studio page (S4.1b)
 
 - **Kind:** implementation
 - **Files:** `apps/web/src/pages/Video.vue` (new), `apps/web/src/components/Video/VideoComposer.vue` (new), `apps/web/src/components/Video/VideoSettings.vue` (new), `apps/web/src/components/Video/VideoResult.vue` (new), `apps/web/src/router/index.ts` (edit)
@@ -1457,7 +1393,7 @@
   - V2: `bun run check`
   - V3: agent-browser visual pass (evidence only, not behaviour): `export AGENT_BROWSER_SESSION=visual-ai`, signed in as the seeded e2e QA user (storage state AUTH_STATE_PATH from e2e/support/env.ts), open WEB_URL plus the /video path on the always-running dev server (never start it), screenshot at 1280px and 375px in light and dark, never press a paid Generate outside a stubbed spec, then `agent-browser close`
 
-### ☐ T4.3 Image and audio inputs with upload hook (S4.2)
+### ✅ T4.3 Image and audio inputs with upload hook (S4.2)
 
 - **Kind:** implementation
 - **Files:** `apps/web/src/composables/useToolVideoUpload.ts` (new), `apps/web/src/components/Video/ImageInput.vue` (new), `apps/web/src/components/Video/AudioInput.vue` (new), `apps/api/src/services/media-service.ts` (edit), `packages/shared/src/schemas/media.ts` (edit)
@@ -1484,7 +1420,7 @@
   - V5: `bun run check`
   - V6: agent-browser visual pass (evidence only, not behaviour): `export AGENT_BROWSER_SESSION=visual-ai`, signed in as the seeded e2e QA user (storage state AUTH_STATE_PATH from e2e/support/env.ts), open WEB_URL plus the /video path on the always-running dev server (never start it), screenshot at 1280px and 375px in light and dark, never press a paid Generate outside a stubbed spec, then `agent-browser close`
 
-### ☐ T4.4 Draft first flow (S4.3)
+### ✅ T4.4 Draft first flow (S4.3)
 
 - **Kind:** implementation
 - **Files:** `apps/web/src/components/Video/DraftToggle.vue` (new), `apps/web/src/components/Video/VideoResult.vue` (edit), `apps/web/src/pages/Video.vue` (edit)
@@ -1506,7 +1442,7 @@
   - V2: `bun run check`
   - V3: agent-browser visual pass (evidence only, not behaviour): `export AGENT_BROWSER_SESSION=visual-ai`, signed in as the seeded e2e QA user (storage state AUTH_STATE_PATH from e2e/support/env.ts), open WEB_URL plus the /video path on the always-running dev server (never start it), screenshot at 1280px and 375px in light and dark, never press a paid Generate outside a stubbed spec, then `agent-browser close`
 
-### ☐ T4.5 Unit: Video composer, inputs and upload hook
+### ✅ T4.5 Unit: Video composer, inputs and upload hook
 
 - **Kind:** unit
 - **Files:** `apps/web/src/components/Video/VideoComposer.vue` (edit), `apps/web/src/components/Video/ImageInput.vue` (edit), `apps/web/src/components/Video/AudioInput.vue` (edit), `apps/web/src/components/Video/DraftToggle.vue` (edit), `apps/web/src/composables/useToolVideoUpload.ts` (edit)
@@ -1517,7 +1453,7 @@
 - **Verify:**
   - V1: `cd apps/web && npx vitest run src/components/Video src/composables/useToolVideoUpload.test.ts --coverage --coverage.include=src/components/Video/VideoComposer.vue --coverage.include=src/components/Video/ImageInput.vue --coverage.include=src/components/Video/AudioInput.vue --coverage.include=src/components/Video/DraftToggle.vue --coverage.include=src/composables/useToolVideoUpload.ts --coverage.reporter=text`
 
-### ☐ T4.6 Unit: Video service and schema
+### ✅ T4.6 Unit: Video service and schema
 
 - **Kind:** unit
 - **Files:** `apps/api/src/services/media-service.ts` (edit), `apps/api/src/lib/media-input.ts` (edit), `apps/api/src/routes/media.ts` (edit)
@@ -1528,24 +1464,24 @@
 - **Verify:**
   - V1: `cd apps/api && npx vitest run src/services/media-service.test.ts src/lib/media-input.test.ts src/routes/media.test.ts --coverage --coverage.include=src/services/media-service.ts --coverage.include=src/lib/media-input.ts --coverage.include=src/routes/media.ts --coverage.reporter=text`
 
-### ☐ T4.7 E2E: Video studio
+### ✅ T4.7 E2E: Video studio
 
 - **Kind:** e2e
 - **Scenarios:** `@critical` generate a video charges the server cost once; `@critical` 402 and failure states; `@critical` 150-credit job asks for confirmation and Cancel is the default; `@high` draft then render final; `@high` image and audio attach with Estimated cost; `@high` video and audio players never overlap; `@high` keyboard-only compose; `@medium` 375px layout
 - **Spec:** `apps/web/e2e/qa/video.spec.ts`
-- **Files:** none
+- **Files:** `apps/web/e2e/fixtures/media.ts`
 - **Depends on:** T4.6
 - **Acceptance:**
   - AC1: All scenarios pass with MediaGenerationStub and the e2e user fake client; no un-intercepted paid call occurs.
   - AC2: Each scenario that spends credits asserts the balance through readCredits.
-  - AC3: Mock-only: MediaGenerationStub (or GenerationStub for image paths) intercepts the paid POST itself (POST /generate/audio/_, /generate/video, /generate/tools/_, /generate/image, /prompt/lyrics, /generate/audio/voices), not only progress and result URLs; the API serves the E2E_USER_IDS Clerk user its fake Replicate client; paidCallGuard fails the run on any un-intercepted paid call and is never bypassed, narrowed or opted out of; no test starts the server.
+  - AC3: Mock-only: MediaGenerationStub (or GenerationStub for image paths) intercepts the paid POST itself (POST /generate/audio/_, /generate/video, /generate/tools/_, /generate/image, /prompt/lyrics), not only progress and result URLs; the API serves the E2E_USER_IDS Clerk user its fake Replicate client; paidCallGuard fails the run on any un-intercepted paid call and is never bypassed, narrowed or opted out of; no test starts the server.
 - **Verify:**
   - V1: `cd apps/web && bunx playwright test e2e/qa/video.spec.ts --repeat-each=3`
 
-### ☐ T4.8 Gate: Phase 4 Video studio
+### ✅ T4.8 Gate: Phase 4 Video studio
 
 - **Kind:** gate
-- **Files:** none
+- **Files:** `apps/web/e2e/qa/media-nav-player.spec.ts`
 - **Depends on:** T4.7
 - **Acceptance:**
   - AC1: Typecheck, lint, full unit suites and the phase QA specs pass.
@@ -1588,7 +1524,7 @@
   - V4: `bun run check`
   - V5: agent-browser visual pass (evidence only, not behaviour): `export AGENT_BROWSER_SESSION=visual-ai`, signed in as the seeded e2e QA user (storage state AUTH_STATE_PATH from e2e/support/env.ts), open WEB_URL plus the /tools/image-watermark path on the always-running dev server (never start it), screenshot at 1280px and 375px in light and dark, never press a paid Generate outside a stubbed spec, then `agent-browser close`
 
-### ☐ T5.2 Video watermark tool and placement fallback (S5.2)
+### ✅ T5.2 Video watermark tool and placement fallback (S5.2)
 
 - **Kind:** implementation
 - **Files:** `apps/api/src/routes/media.ts` (edit), `apps/api/src/services/media-service.ts` (edit), `apps/web/src/pages/ToolVideoWatermark.vue` (new), `apps/web/src/components/Tools/VideoWatermarkForm.vue` (new), `packages/shared/src/models/media-limits.ts` (edit), `apps/web/src/router/index.ts` (edit)
@@ -1601,7 +1537,7 @@
 - **Do:** Run the impeccable skill first (never frontend-design). Reuse existing design tokens and primitives; no generic AI look; obey Standing UI rules in the header. Video is limited to MAX_TOOL_VIDEO_SECONDS = 120 and MAX_TOOL_VIDEO_BYTES = 100MB and billed from the stored upload duration. Gap G10 (RESOLVED 2026-11-16): record VIDEO_WATERMARK_PLACEMENT in media-limits.ts, first by reading the model's published source and public example outputs (no cost). Only if that does not determine the position, exactly ONE owner-approved real paid run of charlesmccarthy/addwatermark is allowed: maximum one call ever, made only by the main orchestrator session (never by a test, e2e run or automated retry), which tells the user the endpoint/model, expected cost and that it is call 1 of 1 immediately before; write the observed position into the constant and record the result in this task. If the read step answers it, no paid call is made. The preview overlays the text on a frame of the user's video and the size slider (1 to 500, default 40) scales it; the caption reads exactly "Position is fixed by this tool; you can change the text and size."; no drag, opacity, colour or logo control exists; the default text FULLJOURNEY.AI is never sent and empty text disables Generate. Route copy: POST /generate/tools/video-watermark follows the music route order (auth, Zod, 402, jobId, enqueue). Duration comes from the Cloudinary-reported value, never the client. Empty state copy: "Add a video and the text for your watermark.". Tests are not written here: T5.6, T5.8 cover Unit (tools unit task): limit boundaries; Unit: duration source; E2E tools spec: over-limit copy; E2E tools spec: 402 and failure; E2E tools spec at 375px.
 - **Acceptance:**
   - AC1: A video over 120 seconds or 100MB is rejected with specific limit copy and nothing is billed.
-  - AC2: Cost uses the stored upload duration and is charged once on success.
+  - AC2: Cost is the flat per-run price from SPEC (lines 64 and 316) and is charged once on success; the stored upload duration is used only for the 120 s limit check.
   - AC3: VIDEO_WATERMARK_PLACEMENT is a named constant sourced per gap G10 (no paid call if the read step answered it; otherwise the single approved run is recorded as call 1 of 1), no test or e2e run made a paid call, and the caption "Position is fixed by this tool; you can change the text and size." is shown.
   - AC4: 402 and failure states match the shared components.
   - AC5: At 375px width there is no horizontal scroll and tap targets are at least 44px high. Every interactive element has a visible focus ring and an accessible name and works by keyboard alone.
@@ -1613,7 +1549,7 @@
   - V5: `bun run check`
   - V6: agent-browser visual pass (evidence only, not behaviour): `export AGENT_BROWSER_SESSION=visual-ai`, signed in as the seeded e2e QA user (storage state AUTH_STATE_PATH from e2e/support/env.ts), open WEB_URL plus the /tools/video-watermark path on the always-running dev server (never start it), screenshot at 1280px and 375px in light and dark, never press a paid Generate outside a stubbed spec, then `agent-browser close`
 
-### ☐ T5.3 Autocaption tool (S5.3)
+### ✅ T5.3 Autocaption tool (S5.3)
 
 - **Kind:** implementation
 - **Files:** `apps/api/src/routes/media.ts` (edit), `apps/api/src/services/media-service.ts` (edit), `apps/web/src/pages/ToolAutocaption.vue` (new), `apps/web/src/components/Tools/CaptionResult.vue` (new), `packages/shared/src/models/media-limits.ts` (edit), `apps/web/src/router/index.ts` (edit)
@@ -1638,7 +1574,7 @@
   - V5: `bun run check`
   - V6: agent-browser visual pass (evidence only, not behaviour): `export AGENT_BROWSER_SESSION=visual-ai`, signed in as the seeded e2e QA user (storage state AUTH_STATE_PATH from e2e/support/env.ts), open WEB_URL plus the /tools/autocaption path on the always-running dev server (never start it), screenshot at 1280px and 375px in light and dark, never press a paid Generate outside a stubbed spec, then `agent-browser close`
 
-### ☐ T5.4 Sketch to image tool (S5.4)
+### ✅ T5.4 Sketch to image tool (S5.4)
 
 - **Kind:** implementation
 - **Files:** `apps/web/src/pages/ToolSketchToImage.vue` (new), `apps/web/src/components/Tools/SketchCanvas.vue` (new), `apps/web/src/components/Tools/SketchToolbar.vue` (new), `apps/web/src/composables/useSketchCanvas.ts` (new), `apps/web/src/router/index.ts` (edit)
@@ -1714,7 +1650,7 @@
 - **Acceptance:**
   - AC1: All scenarios pass with MediaGenerationStub and the e2e user fake client; no un-intercepted paid call occurs.
   - AC2: Each scenario that spends credits asserts the balance through readCredits.
-  - AC3: Mock-only: MediaGenerationStub (or GenerationStub for image paths) intercepts the paid POST itself (POST /generate/audio/_, /generate/video, /generate/tools/_, /generate/image, /prompt/lyrics, /generate/audio/voices), not only progress and result URLs; the API serves the E2E_USER_IDS Clerk user its fake Replicate client; paidCallGuard fails the run on any un-intercepted paid call and is never bypassed, narrowed or opted out of; no test starts the server.
+  - AC3: Mock-only: MediaGenerationStub (or GenerationStub for image paths) intercepts the paid POST itself (POST /generate/audio/_, /generate/video, /generate/tools/_, /generate/image, /prompt/lyrics), not only progress and result URLs; the API serves the E2E_USER_IDS Clerk user its fake Replicate client; paidCallGuard fails the run on any un-intercepted paid call and is never bypassed, narrowed or opted out of; no test starts the server.
 - **Verify:**
   - V1: `cd apps/web && bunx playwright test e2e/qa/tools.spec.ts --repeat-each=3`
 
