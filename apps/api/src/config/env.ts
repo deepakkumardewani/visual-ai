@@ -1,6 +1,17 @@
 import { normalizeCountryCode } from "@visual-ai/shared"
 import { z } from "zod"
 
+/** Comma-separated env value to a trimmed list without empty entries; unset means empty. */
+const commaSeparatedList = z
+    .string()
+    .default("")
+    .transform((v) =>
+        v
+            .split(",")
+            .map((item) => item.trim())
+            .filter(Boolean),
+    )
+
 /**
  * Environment variable schema with zod validation
  * All required environment variables are validated at application boot.
@@ -55,15 +66,7 @@ const envSchema = z
         REPLICATE_API_TOKEN: z.string().min(1, "REPLICATE_API_TOKEN is required"),
         // Comma-separated user ids whose generations never reach real Replicate (e2e test users).
         // Parsed once at startup, so changing it requires an API restart.
-        E2E_USER_IDS: z
-            .string()
-            .default("")
-            .transform((v) =>
-                v
-                    .split(",")
-                    .map((id) => id.trim())
-                    .filter(Boolean),
-            ),
+        E2E_USER_IDS: commaSeparatedList,
 
         // Dev/test only: price for this ISO country instead of the request's geo. Invalid values
         // become undefined so a typo never blocks boot; production/staging ignore it.
@@ -80,10 +83,14 @@ const envSchema = z
         DODO_PAYMENTS_API_KEY: z.string().optional(),
         DODO_PAYMENTS_ENVIRONMENT: z.enum(["test_mode", "live_mode"]).default("test_mode"),
         DODO_PAYMENTS_WEBHOOK_KEY: z.string().optional(),
-        DODO_PRODUCT_ID_PACK_200: z.string().optional(),
-        DODO_PRODUCT_ID_PACK_450: z.string().optional(),
-        DODO_PRODUCT_ID_PACK_960: z.string().optional(),
-        DODO_PRODUCT_ID_PACK_2000: z.string().optional(),
+        DODO_PRODUCT_ID_PACK_300_USD: z.string().optional(),
+        DODO_PRODUCT_ID_PACK_300_INR: z.string().optional(),
+        DODO_PRODUCT_ID_PACK_700_USD: z.string().optional(),
+        DODO_PRODUCT_ID_PACK_700_INR: z.string().optional(),
+        DODO_PRODUCT_ID_PACK_1600_USD: z.string().optional(),
+        DODO_PRODUCT_ID_PACK_1600_INR: z.string().optional(),
+        DODO_PRODUCT_ID_PACK_4500_USD: z.string().optional(),
+        DODO_PRODUCT_ID_PACK_4500_INR: z.string().optional(),
         DODO_PRODUCT_ID_PRO: z.string().optional(),
 
         // Email
@@ -99,6 +106,12 @@ const envSchema = z
         MAIL_FROM: z.string().optional(),
         EMAIL_REPLY_TO: z.string().optional(),
         MAIL_POSTAL_ADDRESS: z.string().optional(),
+
+        // Feedback (all optional). ADMIN_USER_IDS gates the admin routes; an empty list means no admins.
+        ADMIN_USER_IDS: commaSeparatedList,
+        FEEDBACK_NOTIFY_EMAIL: z.string().optional(),
+        // "log" never sends; only an explicit "send" reaches Resend. A typo falls back to "log".
+        FEEDBACK_EMAIL_MODE: z.enum(["log", "send"]).default("log").catch("log"),
 
         // Webhooks
         WEBHOOK_SECRET: z.string().min(1, "WEBHOOK_SECRET is required"),
@@ -142,10 +155,14 @@ const envSchema = z
         const dodoRequired: Array<keyof typeof data> = [
             "DODO_PAYMENTS_API_KEY",
             "DODO_PAYMENTS_WEBHOOK_KEY",
-            "DODO_PRODUCT_ID_PACK_200",
-            "DODO_PRODUCT_ID_PACK_450",
-            "DODO_PRODUCT_ID_PACK_960",
-            "DODO_PRODUCT_ID_PACK_2000",
+            "DODO_PRODUCT_ID_PACK_300_USD",
+            "DODO_PRODUCT_ID_PACK_300_INR",
+            "DODO_PRODUCT_ID_PACK_700_USD",
+            "DODO_PRODUCT_ID_PACK_700_INR",
+            "DODO_PRODUCT_ID_PACK_1600_USD",
+            "DODO_PRODUCT_ID_PACK_1600_INR",
+            "DODO_PRODUCT_ID_PACK_4500_USD",
+            "DODO_PRODUCT_ID_PACK_4500_INR",
             "DODO_PRODUCT_ID_PRO",
             "PAYMENT_RETURN_URL",
         ]

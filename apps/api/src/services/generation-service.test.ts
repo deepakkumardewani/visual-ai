@@ -12,6 +12,8 @@ const getImageDetails = vi.hoisted(() => vi.fn())
 const uploadToCloudinary = vi.hoisted(() => vi.fn())
 const redisSetStatus = vi.hoisted(() => vi.fn())
 
+const recordSuccessfulGeneration = vi.hoisted(() => vi.fn())
+
 const User = vi.hoisted(() => ({
     findOne: vi.fn(),
     findOneAndUpdate: vi.fn(),
@@ -52,6 +54,10 @@ vi.mock("../lib/model-input.js", () => ({
 vi.mock("../utils/cloudinary.js", () => ({
     getImageDetails,
     uploadToCloudinary,
+}))
+
+vi.mock("./feedback-service.js", () => ({
+    recordSuccessfulGeneration,
 }))
 
 vi.mock("../models/user.js", () => ({
@@ -121,17 +127,17 @@ describe("calculateCreditCost", () => {
     })
 
     it("IMAGE with standard modelKey returns correct cost", () => {
-        expect(calculateCreditCost(FeatureType.IMAGE, "FLUX_BASIC")).toBe(1)
+        expect(calculateCreditCost(FeatureType.IMAGE, "FLUX_BASIC")).toBe(3)
     })
 
     it("IMAGE with premium modelKey returns correct cost", () => {
-        expect(calculateCreditCost(FeatureType.IMAGE, "FLUX_PRO")).toBe(5)
+        expect(calculateCreditCost(FeatureType.IMAGE, "FLUX_PRO")).toBe(8)
     })
 
     it("utility models return registry costs", () => {
-        expect(calculateCreditCost(FeatureType.UPSCALE, "UPSCALE_REAL_ESRGAN")).toBe(2)
+        expect(calculateCreditCost(FeatureType.UPSCALE, "UPSCALE_REAL_ESRGAN")).toBe(1)
         expect(calculateCreditCost(FeatureType.REVIVE, "REVIVE")).toBe(2)
-        expect(calculateCreditCost(FeatureType.COLORIZE, "COLORIZE_BASIC")).toBe(2)
+        expect(calculateCreditCost(FeatureType.COLORIZE, "COLORIZE_BASIC")).toBe(8)
     })
 
     it("requires modelKey for utility operations", () => {
@@ -317,6 +323,76 @@ describe("runGenerationJob", () => {
         })
     })
 
+    describe("feedback generation counter ordering", () => {
+        const job = {
+            model: "owner/model",
+            input: {},
+            jobId: "job_order",
+            userId: "user_1",
+            featureType: FeatureType.IMAGE,
+            creditCost: 1,
+            buildCloudinaryPayload: () => ({}),
+        } as never
+
+        function completedCallOrder(setStatus: ReturnType<typeof vi.fn>): number {
+            const index = setStatus.mock.calls.findIndex(
+                ([, status]) => status.status === "completed",
+            )
+            return setStatus.mock.invocationCallOrder[index]
+        }
+
+        it("counts the generation before the saved job is marked completed", async () => {
+            replicateRun.mockResolvedValue("https://out.png")
+            setupHappyPersist()
+            const services = { jobStatus: jobStatus() }
+
+            await runGenerationJob(job, services)
+
+            expect(recordSuccessfulGeneration).toHaveBeenCalledWith("user_1", FeatureType.IMAGE)
+            expect(recordSuccessfulGeneration.mock.invocationCallOrder[0]).toBeLessThan(
+                completedCallOrder(services.jobStatus.setStatus),
+            )
+        })
+
+        it("counts the generation before the history-cap job is marked completed", async () => {
+            replicateRun.mockResolvedValue("https://out.png")
+            User.findOne.mockResolvedValue({ plan: "free" })
+            User.findOneAndUpdate
+                .mockResolvedValueOnce(null)
+                .mockResolvedValueOnce({ dailyCredits: 3, credits: 2 })
+            const services = { jobStatus: jobStatus() }
+
+            await runGenerationJob(job, services)
+
+            expect(recordSuccessfulGeneration).toHaveBeenCalledTimes(1)
+            expect(recordSuccessfulGeneration.mock.invocationCallOrder[0]).toBeLessThan(
+                completedCallOrder(services.jobStatus.setStatus),
+            )
+        })
+
+        it("waits for the counter to finish before completing", async () => {
+            replicateRun.mockResolvedValue("https://out.png")
+            setupHappyPersist()
+            let releaseCounter: () => void = () => undefined
+            recordSuccessfulGeneration.mockImplementationOnce(
+                () => new Promise<void>((resolve) => (releaseCounter = resolve)),
+            )
+            const services = { jobStatus: jobStatus() }
+
+            const running = runGenerationJob(job, services)
+            await vi.waitFor(() => expect(recordSuccessfulGeneration).toHaveBeenCalled())
+            expect(
+                services.jobStatus.setStatus.mock.calls.some(([, s]) => s.status === "completed"),
+            ).toBe(false)
+
+            releaseCounter()
+            await running
+            expect(
+                services.jobStatus.setStatus.mock.calls.some(([, s]) => s.status === "completed"),
+            ).toBe(true)
+        })
+    })
+
     it("sets error status when Replicate returns no output", async () => {
         replicateRun.mockResolvedValue("")
         const services = { jobStatus: jobStatus() }
@@ -472,27 +548,29 @@ describe("processImage", () => {
         setupHappyPersist()
     })
 
-    it.each(["FLUX_2_PRO", "FLUX_1_1_PRO", "FLUX_2_MAX", "FLUX_PRO"])(
-        "charges 5 credits for %s",
-        async (modelId) => {
-            await processImage({
-                userId: "user_1",
-                jobId: "job_cost",
-                modelId,
-                modelName: "Flux",
-                imageType: "generated",
-                prompt: "a cat",
-                numOfOutputs: 1,
-                outputQuality: 80,
-                aspectRatio: "1:1",
-                outputFormat: "png",
-            } as never)
+    it.each([
+        ["FLUX_2_PRO", 3],
+        ["FLUX_1_1_PRO", 8],
+        ["FLUX_2_MAX", 24],
+        ["FLUX_PRO", 8],
+    ])("charges %s its price-derived cost of %i credits", async (modelId, cost) => {
+        await processImage({
+            userId: "user_1",
+            jobId: "job_cost",
+            modelId,
+            modelName: "Flux",
+            imageType: "generated",
+            prompt: "a cat",
+            numOfOutputs: 1,
+            outputQuality: 80,
+            aspectRatio: "1:1",
+            outputFormat: "png",
+        } as never)
 
-            const [filter, update] = User.findOneAndUpdate.mock.calls[1]
-            expect(filter.$expr.$gte[1]).toBe(5)
-            expect(update[0].$set.dailyCredits.$max[1].$subtract[1]).toBe(5)
-        },
-    )
+        const [filter, update] = User.findOneAndUpdate.mock.calls[1]
+        expect(filter.$expr.$gte[1]).toBe(cost)
+        expect(update[0].$set.dailyCredits.$max[1].$subtract[1]).toBe(cost)
+    })
 
     it("prepares a prompt and unwraps a single-item output array for Cloudinary", async () => {
         replicateRun.mockResolvedValue(["https://only.png"])

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const mocks = vi.hoisted(() => ({
     schedule: vi.fn(),
     updateMany: vi.fn(),
+    sendFeedbackDigest: vi.fn(),
     find: vi.fn(),
     deleteOne: vi.fn(),
     deleteUploadedFile: vi.fn(),
@@ -27,6 +28,10 @@ vi.mock("../lib/media-upload.js", () => ({
 
 vi.mock("../models/user.js", () => ({
     UserModel: { updateMany: mocks.updateMany },
+}))
+
+vi.mock("../services/feedback-digest-service.js", () => ({
+    sendFeedbackDigest: mocks.sendFeedbackDigest,
 }))
 
 vi.mock("../config/env.js", () => ({
@@ -93,6 +98,24 @@ describe("cronJobs", () => {
         )
     })
 
+    it("schedules the weekly feedback digest and logs failures", async () => {
+        mocks.sendFeedbackDigest.mockRejectedValueOnce(new Error("mail down"))
+
+        await import("./cronJobs.js")
+
+        expect(mocks.schedule).toHaveBeenCalledWith("0 9 * * 1", expect.any(Function), {
+            timezone: "UTC",
+        })
+        const digestCall = mocks.schedule.mock.calls.find(([expr]) => expr === "0 9 * * 1")
+        await (digestCall?.[1] as () => Promise<void>)()
+
+        expect(mocks.sendFeedbackDigest).toHaveBeenCalledTimes(1)
+        expect(mocks.logger.error).toHaveBeenCalledWith(
+            { err: expect.any(Error) },
+            "Error sending weekly feedback digest",
+        )
+    })
+
     it("does not schedule jobs when ENABLE_CRON is false", async () => {
         mocks.env.ENABLE_CRON = false
 
@@ -109,6 +132,10 @@ describe("cronJobs", () => {
             mocks.find.mockReturnValue({ limit })
             return limit
         }
+        const sweepJob = () =>
+            mocks.schedule.mock.calls.find(
+                ([expr]) => expr === "17 * * * *",
+            )?.[1] as () => Promise<void>
 
         it("schedules the sweep hourly in UTC", async () => {
             await import("./cronJobs.js")
@@ -178,7 +205,7 @@ describe("cronJobs", () => {
             mocks.deleteUploadedFile.mockResolvedValue(undefined)
             mocks.deleteOne.mockResolvedValue({})
             await import("./cronJobs.js")
-            const job = mocks.schedule.mock.calls[1]?.[1] as () => Promise<void>
+            const job = sweepJob()
 
             await job()
 
@@ -193,7 +220,7 @@ describe("cronJobs", () => {
                 throw new Error("mongo unavailable")
             })
             await import("./cronJobs.js")
-            const job = mocks.schedule.mock.calls[1]?.[1] as () => Promise<void>
+            const job = sweepJob()
 
             await job()
 

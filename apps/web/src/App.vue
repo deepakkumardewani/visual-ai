@@ -13,10 +13,19 @@ import AppFooter from '@/components/AppFooter.vue';
 import MiniPlayer from '@/components/Audio/MiniPlayer.vue';
 import ConfirmChainActionDialog from '@/components/Dialogs/ConfirmChainActionDialog.vue';
 import ReferralDialog from '@/components/Dialogs/ReferralDialog.vue';
+import FeedbackPopup from '@/components/Feedback/FeedbackPopup.vue';
 import AppHeader from '@/components/Header/AppHeader.vue';
 import Toast from '@/components/primitives/Toast.vue';
 
+import { ADMIN_FEEDBACK_ROUTE } from '@/router/adminGuard';
 import { APP_SURFACE, isAppShellRoute } from '@/utils/dashboardRoutes';
+
+/** Signed-out visitors on these routes are sent to signin once Clerk has loaded. */
+const PROTECTED_ROUTE_NAMES: ReadonlySet<string> = new Set([
+  'profile',
+  'explore-image',
+  ADMIN_FEEDBACK_ROUTE,
+]);
 
 const appStore = useAppStore();
 const userStore = useUserStore();
@@ -39,7 +48,7 @@ watch(
       // Signed-out visitors never fetch a profile; the header waits on this flag.
       userStore.isReady = true;
       const protectedRoute =
-        route.name === 'profile' || route.name === 'explore-image' || route.meta.requiresAuth;
+        PROTECTED_ROUTE_NAMES.has(String(route.name)) || route.meta.requiresAuth === true;
       if (protectedRoute) {
         void router.replace({ name: 'signin', query: { redirect: route.fullPath } });
       }
@@ -49,13 +58,9 @@ watch(
   },
   { immediate: true },
 );
-// Landing, its design candidates and keyword feature landers ship their own nav/footer.
-const CANDIDATE_LANDING_PATHS: ReadonlySet<string> = new Set(['/v2', '/v3']);
+// The home page and keyword feature landers ship their own nav/footer.
 const isMarketingShell = computed(
-  () =>
-    route.path === '/' ||
-    CANDIDATE_LANDING_PATHS.has(route.path) ||
-    String(route.name ?? '').startsWith('seo-'),
+  () => route.path === '/' || String(route.name ?? '').startsWith('seo-'),
 );
 const isExploreViewer = computed(() => route.name === 'explore-image');
 const isHeaderVisible = computed(() => {
@@ -123,6 +128,7 @@ const isHeaderInFlowBand = computed(
     <AppFooter v-if="isFooterVisible" />
     <MiniPlayer />
 
+    <FeedbackPopup />
     <Toast v-model="snackbar" :timeout="snackbarTimeout" :text="snackbarText" />
     <ConfirmChainActionDialog
       :open="showChainActionDialog"

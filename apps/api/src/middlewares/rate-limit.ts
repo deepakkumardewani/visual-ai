@@ -13,7 +13,7 @@ const LYRICS_WINDOW_MS = 24 * 60 * 60 * 1000
 export const LYRICS_DAILY_LIMIT = 30
 const UPLOAD_RATE_LIMIT = { windowMs: 10 * 60 * 1000, max: 30 } as const
 
-function userRateLimitKey(req: Request): string {
+export function userOrIpRateLimitKey(req: Request): string {
     const userId = req.auth?.userId
     if (userId) {
         return userId
@@ -21,14 +21,14 @@ function userRateLimitKey(req: Request): string {
     return ipKeyGenerator(req.ip ?? "127.0.0.1", 56)
 }
 
-function createStore(name: string) {
+export function createRateLimitStore(prefixName: string) {
     if (env.NODE_ENV === "test") {
         return undefined
     }
     return new RedisStore({
         sendCommand: (command: string, ...args: string[]) =>
             redisClient.call(command, ...args) as Promise<number>,
-        prefix: `${env.QUEUE_PREFIX}:${name}-rl:`,
+        prefix: `${env.QUEUE_PREFIX}:${prefixName}:`,
     })
 }
 
@@ -44,8 +44,8 @@ function createUserRateLimiter(options: {
         standardHeaders: true,
         legacyHeaders: false,
         message: options.message,
-        keyGenerator: userRateLimitKey,
-        store: createStore(options.name),
+        keyGenerator: userOrIpRateLimitKey,
+        store: createRateLimitStore(`${options.name}-rl`),
         handler: (_req, res, _next, limitOptions) => {
             const retryAfterSeconds = Math.ceil(limitOptions.windowMs / 1000)
             res.setHeader("Retry-After", String(retryAfterSeconds))

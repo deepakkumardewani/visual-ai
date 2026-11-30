@@ -34,6 +34,22 @@ export { CreateSavedPromptSchema } from './saved-prompt.js';
 export type { CreateSavedPrompt } from './saved-prompt.js';
 
 export {
+  CreateFeedbackSchema,
+  FeedbackContextSchema,
+  FeedbackEligibilityRequestSchema,
+  UpdateFeedbackAdminSchema,
+  AdminFeedbackQuerySchema,
+} from './feedback.js';
+
+export type {
+  CreateFeedbackRequest,
+  FeedbackContext,
+  FeedbackEligibilityRequest,
+  UpdateFeedbackAdminRequest,
+  AdminFeedbackQuery,
+} from './feedback.js';
+
+export {
   AutocaptionRequestSchema,
   IMAGE_WATERMARK_OPACITY,
   IMAGE_WATERMARK_POSITIONS,
@@ -67,3 +83,4 @@ export type {
   VideoStudioModelKey,
   VideoWatermarkRequest,
 } from './media.js';
+

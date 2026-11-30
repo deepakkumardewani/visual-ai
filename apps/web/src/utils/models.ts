@@ -3,10 +3,9 @@ import type { Model } from '@/types/model';
 import {
   MODEL_IDS,
   MODEL_REGISTRY,
-  PREMIUM_MODEL_KEYS,
   getCreditCost,
+  requiresPro,
   type MediaModelKey,
-  type ModelKey,
 } from '@visual-ai/shared';
 
 /**
@@ -470,7 +469,7 @@ export function sortByCostThenName(models: Model[]): Model[] {
   );
 }
 
-const isPremiumModel = (model: Model): boolean => PREMIUM_MODEL_KEYS.includes(model.id as ModelKey);
+const isPremiumModel = (model: Model): boolean => requiresPro(model.id);
 
 function groupByCompany(models: Model[]): CompanyGroup[] {
   const byCompany = new Map<string, Model[]>();
