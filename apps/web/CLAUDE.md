@@ -98,5 +98,6 @@ The dashboard needs a Clerk session. Playwright signs in as the existing Google-
 - Save/refresh the session: `bun run auth:state` (from `apps/web`).
 - Run specs: `bun run test:e2e` (generation is stubbed; other API calls hit the real local API, so this is a real account).
 - agent-browser: `agent-browser --state playwright/.auth/user.json open https://visual-ai.localhost/create/image`
+- Automation must only ever use this e2e session. The web app sends `X-Automated-Browser` when `navigator.webdriver` is set, and the API (`blockAutomatedRealUser`, active when `E2E_USER_IDS` is set) returns 403 for any other account. The e2e user is in `E2E_USER_IDS` (fake Replicate) and `ADMIN_USER_IDS`; your personal account must be in neither `E2E_USER_IDS` nor an automated session.
 - If you land on `/signin`, the Clerk session expired: re-run `bun run auth:state`.
 - Dev URLs: `https://visual-ai.localhost` (web), `https://api.visual-ai.localhost` (API) via portless; override e2e with `E2E_WEB_URL` / `E2E_API_URL`. Servers are never started by the tests.
