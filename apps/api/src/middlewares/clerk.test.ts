@@ -1,21 +1,28 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { verifyToken, createClerkClient, createClerkExpressRequireAuth, mockLogger } = vi.hoisted(
-    () => {
-        const verifyToken = vi.fn()
-        return {
-            verifyToken,
-            createClerkClient: vi.fn(() => ({ verifyToken })),
-            createClerkExpressRequireAuth: vi.fn(() => vi.fn(() => "require-auth-middleware")),
-            mockLogger: { error: vi.fn(), info: vi.fn() },
-        }
-    },
-)
+const {
+    verifyToken,
+    createClerkClient,
+    createClerkExpressRequireAuth,
+    createClerkExpressWithAuth,
+    mockLogger,
+} = vi.hoisted(() => {
+    const verifyToken = vi.fn()
+    return {
+        verifyToken,
+        createClerkClient: vi.fn(() => ({ verifyToken })),
+        createClerkExpressRequireAuth: vi.fn(() => vi.fn(() => "require-auth-middleware")),
+        createClerkExpressWithAuth: vi.fn(() => vi.fn(() => "with-auth-middleware")),
+        mockLogger: { error: vi.fn(), info: vi.fn() },
+    }
+})
 
 vi.mock("@clerk/clerk-sdk-node", () => ({
     createClerkClient: (...args: any[]) => Reflect.apply(createClerkClient, undefined, args),
     createClerkExpressRequireAuth: (...args: any[]) =>
         Reflect.apply(createClerkExpressRequireAuth, undefined, args),
+    createClerkExpressWithAuth: (...args: any[]) =>
+        Reflect.apply(createClerkExpressWithAuth, undefined, args),
 }))
 
 vi.mock("../config/env.js", () => ({
@@ -23,6 +30,7 @@ vi.mock("../config/env.js", () => ({
         CLERK_SECRET_KEY: "clerk-secret",
         CLERK_PUBLISHABLE_KEY: "clerk-pub",
         CLERK_JWT_KEY: "clerk-jwt",
+        E2E_USER_IDS: ["e2e_user"],
     },
 }))
 
@@ -30,7 +38,13 @@ vi.mock("../lib/logger.js", () => ({
     createLogger: () => mockLogger,
 }))
 
-import { ClerkExpressRequireAuth, authenticateProgress, clerkClient, requireAuth } from "./clerk.js"
+import {
+    ClerkExpressRequireAuth,
+    authenticateProgress,
+    blockAutomatedRealUser,
+    clerkClient,
+    requireAuth,
+} from "./clerk.js"
 
 describe("clerk middleware", () => {
     beforeEach(() => {
@@ -41,7 +55,7 @@ describe("clerk middleware", () => {
     it("exports a clerk client and require-auth middleware", () => {
         expect(clerkClient).toEqual({ verifyToken })
         expect(typeof ClerkExpressRequireAuth).toBe("function")
-        expect(requireAuth).toBe("require-auth-middleware")
+        expect(requireAuth).toBeTypeOf("function")
         expect(createClerkExpressRequireAuth).toHaveBeenCalledWith({
             clerkClient: { verifyToken },
         })
@@ -95,5 +109,29 @@ describe("clerk middleware", () => {
         expect(res.status).toHaveBeenCalledWith(401)
         expect(res.json).toHaveBeenCalledWith({ message: "Unauthorized" })
         expect(next).not.toHaveBeenCalled()
+    })
+})
+
+describe("blockAutomatedRealUser", () => {
+    function run(headers: Record<string, string>, userId: string) {
+        const next = vi.fn()
+        const json = vi.fn()
+        const res = { status: vi.fn(() => ({ json })) }
+        blockAutomatedRealUser({ headers, auth: { userId } } as any, res as any, next)
+        return { next, res, json }
+    }
+
+    it("blocks an automated browser on a non-e2e account", () => {
+        const { next, res } = run({ "x-automated-browser": "1" }, "personal_user")
+        expect(next).not.toHaveBeenCalled()
+        expect(res.status).toHaveBeenCalledWith(403)
+    })
+
+    it("lets an automated browser act as the e2e user", () => {
+        expect(run({ "x-automated-browser": "1" }, "e2e_user").next).toHaveBeenCalled()
+    })
+
+    it("ignores ordinary browsers", () => {
+        expect(run({}, "personal_user").next).toHaveBeenCalled()
     })
 })

@@ -1,4 +1,4 @@
-import { Worker, type Job } from "bullmq"
+import { UnrecoverableError, Worker, type Job } from "bullmq"
 
 import { env } from "../config/env.js"
 import { createRedisClient } from "../config/redis.js"
@@ -20,13 +20,37 @@ import {
     processVideoWatermark,
 } from "../services/media-service.js"
 import { RedisService } from "../services/redis-service.js"
-import { GENERATION_QUEUE_NAME, type GenerationJobData } from "./generation-queue.js"
+import {
+    GENERATION_QUEUE_NAME,
+    assertMediaJobFlagOn,
+    type GenerationJobData,
+} from "./generation-queue.js"
 import { getJobId } from "./job-id.js"
 
 const logger = createLogger("generation-worker")
 
+/**
+ * A job queued before its flag went OFF must not reach Replicate. Mark it failed for the
+ * client and stop BullMQ retrying; nothing was charged because billing happens in the processor.
+ */
+async function rejectIfFlagOff(data: GenerationJobData): Promise<void> {
+    try {
+        await assertMediaJobFlagOn(data)
+    } catch (err) {
+        const jobId = getJobId(data)
+        logger.warn({ jobId, kind: data.kind }, "Dropping queued media job: flag is OFF")
+        await new RedisService().setStatus(jobId, {
+            status: "error",
+            image: undefined,
+            userCreditsRemaining: null,
+        })
+        throw new UnrecoverableError(err instanceof Error ? err.message : "Flag is OFF")
+    }
+}
+
 async function processGenerationJob(job: Job<GenerationJobData>): Promise<void> {
     const { data } = job
+    await rejectIfFlagOff(data)
     switch (data.kind) {
         case "image":
             await processImage(data.body)

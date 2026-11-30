@@ -29,6 +29,28 @@ const uploads = vi.hoisted(() => ({
 vi.mock("../middlewares/clerk.js", () => ({
     requireAuth: (_req: unknown, _res: unknown, next: () => void) => next(),
 }))
+const ALL_ON = {
+    song: true,
+    music: true,
+    speech: true,
+    video: true,
+    "image-watermark": true,
+    "video-watermark": true,
+    autocaption: true,
+    sketch: true,
+}
+const flagStates = vi.hoisted(() => vi.fn())
+
+const requireFlagKeys = vi.hoisted(() => [] as string[])
+
+vi.mock("../middlewares/require-flag.js", () => ({
+    requireFlag: (key: string) => {
+        requireFlagKeys.push(key)
+        return (_req: unknown, _res: unknown, next: () => void) => next()
+    },
+    requireAnyFlag: () => (_req: unknown, _res: unknown, next: () => void) => next(),
+}))
+vi.mock("../services/flag-service.js", () => ({ resolveFlagsForUser: flagStates }))
 vi.mock("../services/media-asset-service.js", () => assets)
 vi.mock("../middlewares/rate-limit.js", () => ({
     uploadRateLimiter: (_req: unknown, _res: unknown, next: (err?: unknown) => void) =>
@@ -138,6 +160,10 @@ const validBody = {
     prompt: "calm piano",
 }
 const authed = (body: unknown) => ({ auth: { userId: "user_1" }, body })
+
+beforeEach(() => {
+    flagStates.mockResolvedValue(ALL_ON)
+})
 
 describe("POST /generate/audio/music", () => {
     beforeEach(() => {
@@ -1165,6 +1191,7 @@ describe("GET /media/assets", () => {
             type: "video",
             cursor: "abc",
             limit: 5,
+            excludeFeatures: [],
         })
     })
 
@@ -1175,7 +1202,18 @@ describe("GET /media/assets", () => {
             type: undefined,
             cursor: undefined,
             limit: undefined,
+            excludeFeatures: [],
         })
+    })
+
+    it("hides library rows whose studio flag is OFF", async () => {
+        flagStates.mockResolvedValue({ ...ALL_ON, video: false, "video-watermark": false })
+        await call("get", LIST, { ...session, query: {} })
+
+        expect(assets.listMediaAssets).toHaveBeenCalledWith(
+            "user_1",
+            expect.objectContaining({ excludeFeatures: ["video", "watermark_video"] }),
+        )
     })
 
     it("rejects an unknown type with 400", async () => {
@@ -1202,12 +1240,21 @@ describe("GET /media/assets/:id", () => {
     beforeEach(() => vi.clearAllMocks())
 
     it("returns the asset scoped to the session user", async () => {
-        assets.getMediaAsset.mockResolvedValue({ id: "a1" })
+        assets.getMediaAsset.mockResolvedValue({ id: "a1", feature: "song" })
 
         const res = await call("get", ONE, { ...session, params: { id: "a1" } })
 
-        expect(res.body).toEqual({ id: "a1" })
+        expect(res.body).toEqual({ id: "a1", feature: "song" })
         expect(assets.getMediaAsset).toHaveBeenCalledWith("user_1", "a1")
+    })
+
+    it("404s an asset whose studio flag is OFF", async () => {
+        flagStates.mockResolvedValue({ ...ALL_ON, speech: false })
+        assets.getMediaAsset.mockResolvedValue({ id: "a1", feature: "speech" })
+
+        await expect(call("get", ONE, { ...session, params: { id: "a1" } })).rejects.toMatchObject({
+            statusCode: 404,
+        })
     })
 
     it("forwards a not-found error from the service", async () => {
@@ -1389,7 +1436,7 @@ describe("POST /media/uploads", () => {
         expect(uploads.createMediaUpload).not.toHaveBeenCalled()
     })
 
-    it.each([[undefined], ["not-a-purpose"]])(
+    it.each([[undefined], ["not-a-purpose"], ["constructor"]])(
         "rejects purpose %s with 400 before parsing",
         async (purpose) => {
             await expect(upload({ query: { purpose } })).rejects.toMatchObject({
@@ -1465,5 +1512,21 @@ describe("POST /media/uploads", () => {
         const res = await upload({ body: undefined })
 
         expect(res.statusCode).toBe(201)
+    })
+})
+
+describe("flag gating", () => {
+    it("applies one requireFlag per paid studio route, each with its own flag", () => {
+        expect([...requireFlagKeys].sort()).toEqual(
+            [
+                "autocaption",
+                "image-watermark",
+                "music",
+                "song",
+                "speech",
+                "video",
+                "video-watermark",
+            ].sort(),
+        )
     })
 })

@@ -15,7 +15,11 @@ import { UserModel } from "../src/models/user.js"
 import { signUpHandler } from "../src/services/user-service.js"
 import { ClerkUserEvent } from "../src/types/index.js"
 
-const E2E_USER_ID = process.env.E2E_CLERK_USER_ID ?? "user_2wTu04vGSICXzCOVXoiL8nuv7zn"
+// No hardcoded fallback: a stale default would seed (and later treat as disposable) a real account.
+const E2E_USER_ID = process.env.E2E_CLERK_USER_ID ?? env.E2E_USER_IDS[0]
+if (!E2E_USER_ID || !env.E2E_USER_IDS.includes(E2E_USER_ID)) {
+    throw new Error("E2E user id must be set and listed in E2E_USER_IDS")
+}
 
 async function buildSignUpEvent(userId: string): Promise<ClerkUserEvent> {
     const user = await clerkClient.users.getUser(userId)

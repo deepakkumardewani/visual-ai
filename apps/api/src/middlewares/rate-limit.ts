@@ -72,3 +72,11 @@ export const lyricsRateLimiter = createUserRateLimiter({
     max: LYRICS_DAILY_LIMIT,
     message: LYRICS_LIMIT_MESSAGE,
 })
+
+/** Admin flag routes sit behind auth, but a leaked or looping client should still be bounded. */
+export const flagsAdminRateLimiter = createUserRateLimiter({
+    name: "flags-admin",
+    windowMs: 60 * 1000,
+    max: 120,
+    message: "Too many admin requests. Try again later.",
+})

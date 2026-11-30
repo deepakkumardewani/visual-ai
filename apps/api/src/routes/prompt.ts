@@ -16,6 +16,7 @@ import {
     generateLyrics,
 } from "../lib/lyrics-generator.js"
 import { requireAuth } from "../middlewares/clerk.js"
+import { requireFlag } from "../middlewares/require-flag.js"
 import { memoryUpload } from "../middlewares/multer.js"
 import { lyricsRateLimiter } from "../middlewares/rate-limit.js"
 
@@ -85,6 +86,7 @@ promptRoutes.post(
     "/prompt/lyrics",
     // @ts-ignore
     requireAuth,
+    requireFlag("song"),
     lyricsRateLimiter,
     asyncHandler(async (req: Request, res: Response) => {
         const parsed = LyricsRequestSchema.safeParse(req.body)

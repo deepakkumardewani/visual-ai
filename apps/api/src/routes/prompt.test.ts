@@ -33,6 +33,10 @@ vi.mock("../middlewares/clerk.js", () => ({
     },
 }))
 
+vi.mock("../middlewares/require-flag.js", () => ({
+    requireFlag: () => (_req: unknown, _res: unknown, next: () => void) => next(),
+}))
+
 vi.mock("../middlewares/multer.js", () => ({
     memoryUpload: { single: () => (_req: unknown, _res: unknown, next: () => void) => next() },
 }))

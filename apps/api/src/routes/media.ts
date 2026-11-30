@@ -12,11 +12,11 @@ import {
     VideoRequestSchema,
     VideoWatermarkRequestSchema,
 } from "@visual-ai/shared"
-import type { MediaAssetType, MediaModelKey } from "@visual-ai/shared"
+import type { FeatureFlagKey, MediaAssetType, MediaModelKey } from "@visual-ai/shared"
 import type { ZodType } from "zod"
 
 import { asyncHandler } from "../lib/async-handler.js"
-import { BadRequestError, UnauthorizedError } from "../lib/errors.js"
+import { BadRequestError, NotFoundError, UnauthorizedError } from "../lib/errors.js"
 import { validateMediaParams } from "../lib/media-input.js"
 import {
     createMediaUpload,
@@ -27,9 +27,12 @@ import {
 } from "../lib/media-upload.js"
 import type { UploadPurpose } from "../lib/media-upload.js"
 import { checkPromptSafety } from "../lib/prompt-moderation.js"
+import { ASSET_FEATURE_FLAG, UPLOAD_PURPOSE_FLAGS } from "../lib/media-flags.js"
 import { requireAuth } from "../middlewares/clerk.js"
 import { mapUploadError, UPLOAD_BY_KIND } from "../middlewares/multer.js"
 import { uploadRateLimiter } from "../middlewares/rate-limit.js"
+import { requireAnyFlag, requireFlag } from "../middlewares/require-flag.js"
+import { resolveFlagsForUser } from "../services/flag-service.js"
 import { resolveUserIsPro } from "../services/generation-service.js"
 import { enqueueGeneration } from "../queue/generation-queue.js"
 import type { MediaJobBody, MediaJobKind } from "../queue/generation-queue.js"
@@ -59,6 +62,16 @@ export const mediaRoutes = Router()
 const PROMPT_REJECTED_CODE = "PROMPT_REJECTED"
 const PROMPT_REJECTED_MESSAGE = "This text can't be used. Try rephrasing it."
 const INSUFFICIENT_CREDITS_CODE = "INSUFFICIENT_CREDITS"
+
+/** Exported edits are audio/video only, so they stay reachable while any such studio is ON. */
+const AUDIO_VIDEO_FLAGS = [
+    "song",
+    "music",
+    "speech",
+    "video",
+    "video-watermark",
+    "autocaption",
+] as const satisfies readonly FeatureFlagKey[]
 
 const MEDIA_TYPES: readonly MediaAssetType[] = ["audio", "video", "image"]
 const MEDIA_MIME_PATTERN = /^(audio|video)\//
@@ -142,6 +155,7 @@ mediaRoutes.post(
     "/generate/audio/music",
     // @ts-ignore
     requireAuth,
+    requireFlag("music"),
     asyncHandler(async (req: Request, res: Response) => {
         const userId = sessionUserId(req)
 
@@ -172,6 +186,7 @@ mediaRoutes.post(
     "/generate/audio/song",
     // @ts-ignore
     requireAuth,
+    requireFlag("song"),
     asyncHandler(async (req: Request, res: Response) => {
         const userId = sessionUserId(req)
 
@@ -201,6 +216,7 @@ mediaRoutes.post(
     "/generate/audio/speech",
     // @ts-ignore
     requireAuth,
+    requireFlag("speech"),
     asyncHandler(async (req: Request, res: Response) => {
         const userId = sessionUserId(req)
 
@@ -231,6 +247,7 @@ mediaRoutes.post(
     "/generate/video",
     // @ts-ignore
     requireAuth,
+    requireFlag("video"),
     asyncHandler(async (req: Request, res: Response) => {
         const userId = sessionUserId(req)
 
@@ -269,6 +286,7 @@ mediaRoutes.post(
     "/generate/tools/image-watermark",
     // @ts-ignore
     requireAuth,
+    requireFlag("image-watermark"),
     asyncHandler(async (req: Request, res: Response) => {
         const userId = sessionUserId(req)
         const data = parseBody(ImageWatermarkRequestSchema, req.body)
@@ -287,6 +305,7 @@ mediaRoutes.post(
     "/generate/tools/video-watermark",
     // @ts-ignore
     requireAuth,
+    requireFlag("video-watermark"),
     asyncHandler(async (req: Request, res: Response) => {
         const userId = sessionUserId(req)
         const data = parseBody(VideoWatermarkRequestSchema, req.body)
@@ -305,6 +324,7 @@ mediaRoutes.post(
     "/generate/tools/autocaption",
     // @ts-ignore
     requireAuth,
+    requireFlag("autocaption"),
     asyncHandler(async (req: Request, res: Response) => {
         const userId = sessionUserId(req)
         const data = parseBody(AutocaptionRequestSchema, req.body)
@@ -319,6 +339,14 @@ mediaRoutes.post(
         })
     }),
 )
+
+/** Library rows whose studio flag is OFF are hidden, so a dark surface leaves no trace. */
+async function disabledAssetFeatures(userId: string): Promise<string[]> {
+    const states = await resolveFlagsForUser(userId)
+    return Object.entries(ASSET_FEATURE_FLAG)
+        .filter(([, flag]) => !states[flag])
+        .map(([feature]) => feature)
+}
 
 function parseListQuery(req: Request) {
     const { type, cursor, limit } = req.query
@@ -341,7 +369,9 @@ mediaRoutes.get(
     // @ts-ignore
     requireAuth,
     asyncHandler(async (req: Request, res: Response) => {
-        res.json(await listMediaAssets(sessionUserId(req), parseListQuery(req)))
+        const userId = sessionUserId(req)
+        const excludeFeatures = await disabledAssetFeatures(userId)
+        res.json(await listMediaAssets(userId, { ...parseListQuery(req), excludeFeatures }))
     }),
 )
 
@@ -350,7 +380,12 @@ mediaRoutes.get(
     // @ts-ignore
     requireAuth,
     asyncHandler(async (req: Request, res: Response) => {
-        res.json(await getMediaAsset(sessionUserId(req), String(req.params.id)))
+        const userId = sessionUserId(req)
+        const asset = await getMediaAsset(userId, String(req.params.id))
+        if ((await disabledAssetFeatures(userId)).includes(asset.feature)) {
+            throw new NotFoundError("Asset not found")
+        }
+        res.json(asset)
     }),
 )
 
@@ -368,6 +403,7 @@ mediaRoutes.post(
     "/media/assets/:id/versions",
     // @ts-ignore
     requireAuth,
+    requireAnyFlag(AUDIO_VIDEO_FLAGS),
     versionUpload.single("file"),
     asyncHandler(async (req: Request, res: Response) => {
         const userId = sessionUserId(req)
@@ -412,10 +448,30 @@ function mismatchedPurposeError() {
     return new BadRequestError("purpose: does not match the upload request")
 }
 
+/**
+ * Gates an upload on the flags of the surfaces that use its purpose. An unknown purpose is
+ * left to parseUpload, which rejects it with 400; it never reaches storage.
+ */
+function requireUploadPurposeFlag(req: Request, res: Response, next: NextFunction) {
+    const purpose = req.query.purpose
+    // Own keys only: an inherited name such as "constructor" must reach parseUpload's 400.
+    if (typeof purpose !== "string" || !Object.hasOwn(UPLOAD_PURPOSE_FLAGS, purpose)) {
+        next()
+        return
+    }
+    const flags = UPLOAD_PURPOSE_FLAGS[purpose as UploadPurpose]
+    if (!flags) {
+        next()
+        return
+    }
+    void requireAnyFlag(flags)(req, res, next)
+}
+
 mediaRoutes.post(
     "/media/uploads",
     // @ts-ignore
     requireAuth,
+    requireUploadPurposeFlag,
     uploadRateLimiter,
     parseUpload,
     asyncHandler(async (req: Request, res: Response) => {

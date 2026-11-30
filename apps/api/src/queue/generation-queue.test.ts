@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const add = vi.fn()
 const createRedisClient = vi.fn(() => ({ host: "mock-redis" }))
 const setStatus = vi.fn()
+const isFlagEnabled = vi.fn().mockResolvedValue(true)
 const queueCtorArgs: unknown[][] = []
 
 vi.mock("bullmq", () => ({
@@ -23,6 +24,8 @@ vi.mock("../config/redis.js", () => ({ createRedisClient }))
 vi.mock("../lib/logger.js", () => ({
     createLogger: () => ({ info: vi.fn(), error: vi.fn() }),
 }))
+
+vi.mock("../services/flag-service.js", () => ({ isFlagEnabled }))
 
 vi.mock("../services/redis-service.js", () => ({
     RedisService: class {
@@ -153,5 +156,26 @@ describe("enqueueGeneration", () => {
         ).rejects.toMatchObject({ message: "jobId is required", statusCode: 400 })
 
         expect(add).not.toHaveBeenCalled()
+    })
+
+    it("refuses a media job whose flag is OFF before any status write or enqueue", async () => {
+        isFlagEnabled.mockResolvedValueOnce(false)
+
+        await expect(
+            enqueueGeneration({
+                kind: "video",
+                body: { jobId: "job_v", userId: "user_1", modelKey: "WAN_2_5" as never },
+                isPro: false,
+            }),
+        ).rejects.toMatchObject({ statusCode: 404 })
+
+        expect(isFlagEnabled).toHaveBeenCalledWith("video", "user_1")
+        expect(setStatus).not.toHaveBeenCalled()
+        expect(add).not.toHaveBeenCalled()
+    })
+
+    it("does not flag-check image jobs", async () => {
+        await enqueueGeneration({ kind: "image", body: { jobId: "job_i" } as never, isPro: false })
+        expect(isFlagEnabled).not.toHaveBeenCalled()
     })
 })

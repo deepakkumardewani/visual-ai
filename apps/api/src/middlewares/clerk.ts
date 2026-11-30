@@ -2,10 +2,12 @@ import {
     StrictAuthProp,
     createClerkClient,
     createClerkExpressRequireAuth,
+    createClerkExpressWithAuth,
 } from "@clerk/clerk-sdk-node"
-import { Request, Response } from "express"
+import { NextFunction, Request, Response } from "express"
 
 import { env } from "../config/env.js"
+import { isE2eUser } from "../lib/e2e-user.js"
 import { createLogger } from "../lib/logger.js"
 
 /* eslint-disable no-unused-vars */
@@ -37,7 +39,37 @@ export const ClerkExpressRequireAuth = createClerkExpressRequireAuth({
 })
 
 /** Clerk session JWT must list the web app origin as an authorized party (azp). */
-export const requireAuth = ClerkExpressRequireAuth({ authorizedParties })
+const clerkRequireAuth = ClerkExpressRequireAuth({ authorizedParties })
+
+/** Sent by the web app whenever the browser is driven by automation (navigator.webdriver). */
+export const AUTOMATION_HEADER = "x-automated-browser"
+
+/**
+ * Automation (Playwright, agent-browser) may only act as an e2e user, which gets the fake
+ * Replicate client. Only enforced where e2e users are configured, so prod is never affected.
+ * A deliberate spoof of the header is out of scope; this stops mistakes, not attackers.
+ */
+export function blockAutomatedRealUser(req: Request, res: Response, next: NextFunction) {
+    const automated = req.headers[AUTOMATION_HEADER] !== undefined
+    if (!automated || env.E2E_USER_IDS.length === 0 || isE2eUser(req.auth?.userId ?? undefined)) {
+        return next()
+    }
+    logger.error({ userId: req.auth?.userId }, "Blocked automated browser on a non-e2e account")
+    return res.status(403).json({
+        message: "Automated browsers may only use the e2e account. Sign in as the e2e user.",
+    })
+}
+
+export const requireAuth = (req: Request, res: Response, next: NextFunction) =>
+    // @ts-ignore clerk's middleware typing is stricter than express's
+    clerkRequireAuth(req, res, (err?: unknown) =>
+        err ? next(err) : blockAutomatedRealUser(req, res, next),
+    )
+
+const ClerkExpressWithAuth = createClerkExpressWithAuth({ clerkClient })
+
+/** Populates req.auth when a valid session is present but never rejects (public routes that adapt to the user). */
+export const optionalAuth = ClerkExpressWithAuth({ authorizedParties })
 
 export const authenticateProgress = async (req: Request, res: Response, next: Function) => {
     const token = req.query.token as string

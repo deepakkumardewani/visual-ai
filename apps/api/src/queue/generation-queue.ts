@@ -4,8 +4,10 @@ import { Queue } from "bullmq"
 
 import { env } from "../config/env.js"
 import { createRedisClient } from "../config/redis.js"
-import { BadRequestError } from "../lib/errors.js"
+import { BadRequestError, NotFoundError } from "../lib/errors.js"
 import { createLogger } from "../lib/logger.js"
+import { MEDIA_JOB_FLAG } from "../lib/media-flags.js"
+import { isFlagEnabled } from "../services/flag-service.js"
 import { RedisService } from "../services/redis-service.js"
 import type { Body, Props } from "../types/index.js"
 import { getJobId } from "./job-id.js"
@@ -54,7 +56,17 @@ export const generationQueue = new Queue<GenerationJobData>(GENERATION_QUEUE_NAM
     },
 })
 
+/** Last line of defence: no media job is queued while its flag is OFF, whatever called us. */
+export async function assertMediaJobFlagOn(data: GenerationJobData): Promise<void> {
+    if (!Object.hasOwn(MEDIA_JOB_FLAG, data.kind)) return
+    const { kind, body } = data as Extract<GenerationJobData, { body: MediaJobBody }>
+    if (!(await isFlagEnabled(MEDIA_JOB_FLAG[kind as MediaJobKind], body.userId))) {
+        throw new NotFoundError("Not Found")
+    }
+}
+
 export async function enqueueGeneration(data: GenerationJobData): Promise<void> {
+    await assertMediaJobFlagOn(data)
     const jobId = getJobId(data)
     if (!jobId) {
         throw new BadRequestError("jobId is required")

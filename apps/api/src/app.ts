@@ -12,6 +12,7 @@ import { resolveErrorStatus } from "./lib/errors.js"
 import { logger } from "./lib/logger.js"
 import { healthCheckRoute } from "./routes/healthcheck.js"
 import { router } from "./routes/index.js"
+import { seedFlags } from "./services/flag-service.js"
 import { periodicHealthCheckService } from "./services/periodic-health-check-service.js"
 import "./utils/cronJobs.js"
 import { paymentsWebhookRouter } from "./payments/webhookRouter.js"
@@ -44,7 +45,14 @@ const corsOptions = {
         }
     },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Accept", "Content-Type", "Authorization", "Mode", "X-Requested-With"],
+    allowedHeaders: [
+        "Accept",
+        "Content-Type",
+        "Authorization",
+        "Mode",
+        "X-Requested-With",
+        "X-Automated-Browser",
+    ],
     credentials: true,
 }
 
@@ -91,6 +99,9 @@ app.use("/", healthCheckRoute)
 
 // Connect to the database
 connectDB()
+
+// Mongoose buffers until the connection is up; seeding never flips an existing flag.
+void seedFlags()
 
 // Start periodic health check
 periodicHealthCheckService.startPeriodicHealthCheck()

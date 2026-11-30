@@ -45,6 +45,8 @@ export interface PersistAssetArgs {
 
 export interface ListAssetsOptions {
     type?: MediaAssetType
+    /** Feature values hidden from the list (their studio flag is OFF). */
+    excludeFeatures?: string[]
     cursor?: string
     limit?: number
 }
@@ -233,12 +235,13 @@ function cursorFilter(cursor: string): Record<string, unknown> {
 /** Newest first; the (createdAt, _id) cursor is stable while rows are added or removed. */
 export async function listMediaAssets(
     userId: string,
-    { type, cursor, limit = DEFAULT_PAGE_SIZE }: ListAssetsOptions = {},
+    { type, cursor, limit = DEFAULT_PAGE_SIZE, excludeFeatures = [] }: ListAssetsOptions = {},
 ): Promise<MediaAssetListResponse> {
     const pageSize = Math.min(Math.max(limit, 1), MAX_PAGE_SIZE)
     const docs = await MediaAssetModel.find({
         userId,
         ...(type ? { type } : {}),
+        ...(excludeFeatures.length ? { feature: { $nin: excludeFeatures } } : {}),
         ...(cursor ? cursorFilter(cursor) : {}),
     })
         .sort({ createdAt: -1, _id: -1 })

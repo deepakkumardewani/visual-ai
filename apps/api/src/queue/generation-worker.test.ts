@@ -6,6 +6,8 @@ const processRevive = vi.fn()
 const processColorize = vi.fn()
 const processRemoveBg = vi.fn()
 const setStatus = vi.fn()
+const assertMediaJobFlagOn = vi.fn()
+const processMusic = vi.fn()
 const createRedisClient = vi.fn(() => ({ host: "worker-redis" }))
 
 type Handler = (...args: never[]) => unknown
@@ -15,6 +17,9 @@ let handlers: Record<string, Handler>
 const workerCtorArgs: unknown[][] = []
 
 vi.mock("bullmq", () => ({
+    UnrecoverableError: class UnrecoverableError extends Error {
+        name = "UnrecoverableError"
+    },
     Worker: class {
         constructor(name: string, fn: Handler, opts: unknown) {
             workerCtorArgs.push([name, fn, opts])
@@ -35,7 +40,7 @@ vi.mock("../config/env.js", () => ({
 vi.mock("../config/redis.js", () => ({ createRedisClient }))
 
 vi.mock("../lib/logger.js", () => ({
-    createLogger: () => ({ info: vi.fn(), error: vi.fn() }),
+    createLogger: () => ({ info: vi.fn(), error: vi.fn(), warn: vi.fn() }),
 }))
 
 vi.mock("../services/generation-service.js", () => ({
@@ -46,7 +51,7 @@ vi.mock("../services/generation-service.js", () => ({
     processRemoveBg,
 }))
 
-vi.mock("../services/media-service.js", () => ({ processMusic: vi.fn() }))
+vi.mock("../services/media-service.js", () => ({ processMusic }))
 
 vi.mock("../services/redis-service.js", () => ({
     RedisService: class {
@@ -56,6 +61,7 @@ vi.mock("../services/redis-service.js", () => ({
 
 vi.mock("./generation-queue.js", () => ({
     GENERATION_QUEUE_NAME: "test-generation",
+    assertMediaJobFlagOn,
 }))
 
 const { startGenerationWorker } = await import("./generation-worker.js")
@@ -63,6 +69,7 @@ const { startGenerationWorker } = await import("./generation-worker.js")
 describe("startGenerationWorker", () => {
     beforeEach(() => {
         vi.clearAllMocks()
+        assertMediaJobFlagOn.mockResolvedValue(undefined)
         startGenerationWorker()
     })
 
@@ -86,6 +93,21 @@ describe("startGenerationWorker", () => {
         const props = { body: { jobId: "job_2" } }
         await processor({ data: { kind: "upscale", props } })
         expect(processUpscale).toHaveBeenCalledWith(props)
+    })
+
+    it("drops a queued media job whose flag went OFF: error status, no processor, no retry", async () => {
+        assertMediaJobFlagOn.mockRejectedValue(new Error("Not Found"))
+        const body = { jobId: "job_m", userId: "user_1", modelKey: "LYRIA_2" }
+
+        await expect(processor({ data: { kind: "music", body } })).rejects.toMatchObject({
+            name: "UnrecoverableError",
+        })
+
+        expect(setStatus).toHaveBeenCalledWith(
+            "job_m",
+            expect.objectContaining({ status: "error" }),
+        )
+        expect(processMusic).not.toHaveBeenCalled()
     })
 
     it("dispatches revive jobs", async () => {
