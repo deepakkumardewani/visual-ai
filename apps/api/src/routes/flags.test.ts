@@ -14,6 +14,11 @@ vi.mock("../middlewares/clerk.js", () => ({
     optionalAuth: mocks.optionalAuth,
     requireAuth: mocks.requireAuth,
 }))
+// The real limiter builds a Redis store when env.NODE_ENV is not "test" (env is mocked here),
+// which hangs on CI where no Redis runs.
+vi.mock("../middlewares/rate-limit.js", () => ({
+    flagsAdminRateLimiter: (_req: unknown, _res: unknown, next: () => void) => next(),
+}))
 vi.mock("../lib/logger.js", () => ({ createLogger: () => ({ info: vi.fn(), error: vi.fn() }) }))
 vi.mock("../services/flag-service.js", () => ({
     resolveFlagsForUser: mocks.resolveFlagsForUser,
