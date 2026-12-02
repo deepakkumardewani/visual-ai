@@ -70,6 +70,8 @@ deploy_api() {
   upload "$REPO_ROOT/infra/docker-compose.yml" "$REMOTE_DIR/docker-compose.yml"
   remote "cd $REMOTE_DIR && docker compose pull $SERVICE"
   restart_api_and_wait
+  # Superseded images are left untagged on each pull; they filled the droplet disk once already.
+  remote "docker image prune -f >/dev/null"
   info "API live at $PUBLIC_API_URL"
 }
 
