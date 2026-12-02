@@ -20,7 +20,7 @@ declare global {
 
 const logger = createLogger("clerk-middleware")
 
-const authorizedParties = [
+const LOCAL_AND_PROD_PARTIES = [
     "http://localhost:3000",
     "http://localhost:3005",
     "http://127.0.0.1:4173",
@@ -29,6 +29,10 @@ const authorizedParties = [
     "http://visual-ai.localhost",
     "https://visual-ai.app",
 ]
+
+// Deployed origins (e.g. https://staging.visual-ai.app) come from ALLOWED_ORIGINS, like CORS in
+// app.ts. Without them Clerk rejects the session token's azp claim and every call is a 401.
+const authorizedParties = [...new Set([...LOCAL_AND_PROD_PARTIES, ...env.ALLOWED_ORIGINS])]
 const clerkOptions = {
     secretKey: env.CLERK_SECRET_KEY,
     publishableKey: env.CLERK_PUBLISHABLE_KEY,

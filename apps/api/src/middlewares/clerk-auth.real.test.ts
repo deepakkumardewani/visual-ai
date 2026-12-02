@@ -8,6 +8,7 @@ vi.mock("../config/env.js", () => ({
         CLERK_SECRET_KEY: "sk_test_dummy",
         CLERK_PUBLISHABLE_KEY: "pk_test_ZHVtbXkuY2xlcmsuYWNjb3VudHMuZGV2JA",
         CLERK_JWT_KEY: "dummy",
+        ALLOWED_ORIGINS: [],
     },
 }))
 vi.mock("../lib/logger.js", () => ({

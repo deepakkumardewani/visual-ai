@@ -31,6 +31,7 @@ vi.mock("../config/env.js", () => ({
         CLERK_PUBLISHABLE_KEY: "clerk-pub",
         CLERK_JWT_KEY: "clerk-jwt",
         E2E_USER_IDS: ["e2e_user"],
+        ALLOWED_ORIGINS: ["https://staging.visual-ai.app", "https://visual-ai.app"],
     },
 }))
 
@@ -68,6 +69,7 @@ describe("clerk middleware", () => {
                 "https://visual-ai.localhost",
                 "http://visual-ai.localhost",
                 "https://visual-ai.app",
+                "https://staging.visual-ai.app",
             ],
         })
     })
@@ -90,6 +92,7 @@ describe("clerk middleware", () => {
                 "https://visual-ai.localhost",
                 "http://visual-ai.localhost",
                 "https://visual-ai.app",
+                "https://staging.visual-ai.app",
             ],
         })
         expect(next).toHaveBeenCalledTimes(1)
