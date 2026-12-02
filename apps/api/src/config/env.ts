@@ -1,4 +1,4 @@
-import { envSchema } from "./env-schema"
+import { envSchema } from "./env-schema.js"
 
 /**
  * Parse and validate environment variables at boot
