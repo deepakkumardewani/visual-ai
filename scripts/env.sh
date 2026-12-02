@@ -24,7 +24,7 @@ value_hash() { grep -E "^$2=" "$1" | head -1 | cut -d= -f2- | shasum | cut -c1-1
 
 cmd_diff() {
   local remote_copy; remote_copy="$(fetch_remote_env)"
-  trap 'rm -f "$remote_copy"' RETURN
+  trap 'rm -f "${remote_copy:-}"' RETURN
   echo "Only local (push would add):";    comm -23 <(keys_of "$LOCAL_SERVER_ENV") <(keys_of "$remote_copy") | sed 's/^/  + /'
   echo "Only on droplet (push would drop):"; comm -13 <(keys_of "$LOCAL_SERVER_ENV") <(keys_of "$remote_copy") | sed 's/^/  - /'
   echo "Same key, different value:"
@@ -50,7 +50,7 @@ cmd_gh() {
   command -v gh >/dev/null || die "gh CLI not installed"
   # Only VITE_* values are build inputs; anything else in the file must not reach CI.
   local tmp; tmp="$(mktemp)"; chmod 600 "$tmp"
-  trap 'rm -f "$tmp"' RETURN
+  trap 'rm -f "${tmp:-}"' RETURN
   grep -E '^VITE_[A-Z0-9_]+=' "$web_env" > "$tmp"
   gh secret set --env "$GH_ENVIRONMENT" -f "$tmp"
   info "Synced $(wc -l < "$tmp" | tr -d ' ') VITE_* values to GitHub Environment '$GH_ENVIRONMENT'"
