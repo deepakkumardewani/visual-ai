@@ -19,6 +19,10 @@ RUN bun install --frozen-lockfile
 WORKDIR /app/packages/shared
 RUN bun run build
 
+# Build the email package (the API imports it at runtime; needs shared's dist for types)
+WORKDIR /app/packages/email
+RUN bun run build
+
 # Build the API application
 WORKDIR /app/apps/api
 RUN bun run build
