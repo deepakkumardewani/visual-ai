@@ -152,17 +152,20 @@ Legend: 🔑 = needs credentials only you have · ⚠️ = touches live prod, do
 
 ## E. GitHub (Task 11)
 
-- [ ] **E1. 🔑 Create repo Actions secrets:** `SSH_PRIVATE_KEY` (a NEW deploy-only keypair —
-      `ssh-keygen -t ed25519 -f ~/.ssh/visual-ai-deploy`, add `.pub` to droplet
-      `~/.ssh/authorized_keys`), `DROPLET_HOST`, plus `VITE_*` values for prod and staging
-      (exact names listed in the workflow file).
-- [ ] **E2. Create the** `staging` **branch** and push — watch the Actions run deploy staging.
+> **Status 2026-12-02:** `deploy.yml`, `scripts/deploy.sh` and `scripts/env.sh` now exist. Follow
+> `agent_docs/RUNBOOK_staging_deploy.md` Steps 1–5 in order; it supersedes E1/E2 below.
+
+- [ ] **E1. 🔑 Actions secrets:** `DROPLET_IP` + `DROPLET_USER` exist. Re-set `SSH_PRIVATE_KEY` from
+      `~/.ssh/git_actions_visual`, create GitHub Environments `staging` + `production`, and run
+      `scripts/env.sh <env> gh` for the `VITE_*` values. Grant the repo Write on the GHCR package.
+- [ ] **E2. Push the** `staging` **branch** (exists only locally) and watch the Actions run deploy staging.
 
 ## F. Prod cutover (Task 12) — ⚠️ maintenance window
 
 - [x] **F1. Enable maintenance** (Cloudflare rule ON) — verify site shows maintenance page,
-      your IP bypasses it.
-- [ ] **F2. Merge** feature branch → `master`, push. Actions deploys prod FE + pushes prod image.
+      your IP bypasses it. **Fixed 2026-12-02:** the rule now covers prod hosts only, with the
+      bypass widened to your ISP's `103.163.67.0/24` (your IP had rotated from .152 to .159).
+- [ ] **F2. Merge** into `main` (prod branch; `master` is retired), then Actions → Deploy → `prod`.
 - [ ] **F3. On droplet — swap backends:**
   ```bash
   docker stop backend            # old container, frees port 3001
@@ -194,7 +197,8 @@ Legend: 🔑 = needs credentials only you have · ⚠️ = touches live prod, do
 
 | Action              | How                                                          | Frequency           |
 | ------------------- | ------------------------------------------------------------ | ------------------- |
-| Deploy              | `git push` (staging/master)                                  | — fully automatic   |
+| Deploy              | `git push` to `staging` (auto); prod via Actions → Deploy    | — automatic         |
+| Sync env vars       | edit `infra/.env.<env>` → `scripts/env.sh <env> push`        | When a secret changes |
 | Maintenance mode    | Cloudflare → toggle `maintenance` rule                       | When needed         |
 | Rotate/add a secret | Edit `/opt/visual-ai/.env.*`, `docker compose up -d`         | Rare                |
 | nginx config change | Edit in repo → scp + `nginx -t && nginx -s reload` (runbook) | Rare                |
@@ -218,7 +222,10 @@ Tracked `.env.example` files already list Dodo placeholders. **Untracked** env f
 
 ### H3. Droplet / infra untracked env
 
-- [x] **`infra/.env.staging` / `infra/.env.prod` and `/opt/visual-ai/.env.*` on the droplet:** Remove legacy `RAZORPAY_*` lines; add the Dodo API variables from H1 for each environment.
+- [ ] **`infra/.env.staging` / `infra/.env.prod` and `/opt/visual-ai/.env.*` on the droplet:** Remove legacy `RAZORPAY_*` lines; add the Dodo API variables from H1 for each environment.
+      ⚠️ **Reopened 2026-12-02:** local `infra/.env.staging` is fixed. The droplet still has `RAZORPAY_*`
+      and no Dodo vars, so run `scripts/env.sh staging push`. `infra/.env.prod` still needs live Dodo
+      values (H4) and the droplet `.env.prod` is 0 bytes (B5 was never finished for prod).
 
 ### H4. Dodo dashboard (test → live)
 
