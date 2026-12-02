@@ -5,6 +5,7 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import Home from '@/pages/Home.vue';
 
 import { ADMIN_FEEDBACK_ROUTE, ADMIN_FLAGS_ROUTE, adminGuardForRoute } from '@/router/adminGuard';
+import { clerkHandshakeGuard } from '@/router/clerkHandshakeGuard';
 import { flagGuardForRoute } from '@/router/flagGuard';
 
 import {
@@ -257,6 +258,9 @@ const router = createRouter({
     return { top: 0 };
   },
 });
+
+// Runs first so the initial navigation never re-writes a handshake param clerk-js has stripped.
+router.beforeEach((to) => clerkHandshakeGuard(to));
 
 // Flags load first so a disabled surface redirects before any auth redirect or page code runs.
 router.beforeEach(async (to) => {
