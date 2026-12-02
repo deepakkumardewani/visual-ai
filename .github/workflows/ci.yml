@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # deploy.yml runs this first so nothing ships without green tests.
+  workflow_call:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}

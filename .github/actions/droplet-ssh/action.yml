@@ -1,0 +1,22 @@
+name: Droplet SSH
+description: Installs the deploy key and pins the droplet host key so scripts/deploy.sh can ssh/rsync.
+inputs:
+  ssh-private-key:
+    description: Private key whose public half is in the droplet's authorized_keys
+    required: true
+  host:
+    description: Droplet IP or hostname
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        KEY: ${{ inputs.ssh-private-key }}
+        HOST: ${{ inputs.host }}
+      run: |
+        install -d -m 700 ~/.ssh
+        printf '%s\n' "$KEY" > ~/.ssh/deploy_key
+        chmod 600 ~/.ssh/deploy_key
+        ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+        echo "DEPLOY_SSH_KEY=$HOME/.ssh/deploy_key" >> "$GITHUB_ENV"

@@ -18,6 +18,9 @@ apps/web/.next-e2e
 .env.*.local
 .env.production
 .env.staging
+# backups written by scripts/env.sh pull
+*.env*.bak-*
+.env*.bak-*
 
 # Node compile cache
 node-compile-cache/

@@ -1,0 +1,5 @@
+# Re-include the deploy + env sync tooling (ignored by root **/scripts/*). Never commit secrets here.
+!.gitignore
+!deploy.sh
+!env.sh
+!lib/
