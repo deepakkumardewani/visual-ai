@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { onClickOutside } from '@vueuse/core';
-import { type ComponentPublicInstance, computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { onClickOutside, useEventListener, useResizeObserver } from '@vueuse/core';
+import { type ComponentPublicInstance, computed, nextTick, ref, watch } from 'vue';
 
 import { useFocusTrap } from '@/composables/useFocusTrap';
 
@@ -156,6 +156,7 @@ const floatingStyle = ref<{
   width?: string;
   maxWidth?: string;
   maxHeight?: string;
+  '--popover-available-h'?: string;
 }>({
   top: '-9999px',
   left: '-9999px',
@@ -194,6 +195,8 @@ function updatePosition() {
     left: `${left}px`,
     maxWidth: `${window.innerWidth - left - VIEWPORT_MARGIN_PX}px`,
     maxHeight: `${available}px`,
+    // Lets a panel that owns its own scroller cap itself to the room left, so it never nests a second scroller.
+    '--popover-available-h': `${available}px`,
     width: props.matchTriggerWidth ? `${triggerRect.width}px` : undefined,
   };
 }
@@ -211,16 +214,31 @@ watch(isOpen, async (open) => {
   target?.focus();
 });
 
-window.addEventListener('scroll', updatePosition, {
-  capture: true,
-  passive: true,
-});
-window.addEventListener('resize', updatePosition);
+// Registered only while open: the scroll listener is capture-phase, so it also sees the panel's
+// own scrolling, which must not reposition it.
+const openWindow = computed(() => (isOpen.value ? window : undefined));
 
-onBeforeUnmount(() => {
-  window.removeEventListener('scroll', updatePosition, { capture: true });
-  window.removeEventListener('resize', updatePosition);
-});
+function onAncestorScroll(event: Event) {
+  const panel = panelRef.value;
+  if (panel && event.target instanceof Node && panel.contains(event.target)) return;
+  const trigger = triggerRef.value;
+  if (!trigger) return;
+  const { top, bottom } = trigger.getBoundingClientRect();
+  if (bottom < 0 || top > window.innerHeight) {
+    close();
+    return;
+  }
+  updatePosition();
+}
+
+useEventListener(openWindow, 'scroll', onAncestorScroll, { capture: true, passive: true });
+useEventListener(openWindow, 'resize', updatePosition);
+
+// Content height changes (search filtering) must re-run flip direction and maxHeight.
+useResizeObserver(
+  computed(() => panelRef.value?.querySelector<HTMLElement>(':scope > *') ?? undefined),
+  updatePosition,
+);
 </script>
 
 <template>
@@ -245,7 +263,7 @@ onBeforeUnmount(() => {
         ref="panelRef"
         role="dialog"
         tabindex="-1"
-        class="tw-fixed tw-z-50 tw-min-w-[12rem] tw-overflow-y-auto"
+        class="tw-fixed tw-z-50 tw-min-w-[12rem] tw-overflow-y-auto tw-overscroll-contain"
         :style="floatingStyle"
         @keydown="onPanelKeydown"
       >

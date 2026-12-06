@@ -1,7 +1,7 @@
 window.DASHBOARD = {
  "kind": "fixes",
  "schema": 1,
- "generatedAt": "2026-12-06T16:57:53.729Z",
+ "generatedAt": "2026-12-06T17:21:12.741Z",
  "maxAttempts": 5,
  "list": {
   "slug": "fixes-2026-12-06-coming-soon-product-pages",
@@ -31,14 +31,14 @@ window.DASHBOARD = {
    "reviewing": 0,
    "building": 0,
    "failed": 0,
-   "waiting": 0,
-   "passed": 0,
-   "queued": 2,
+   "waiting": 1,
+   "passed": 1,
+   "queued": 0,
    "todo": 0
   }
  },
  "costUsd": 29.1586,
- "elapsedMs": 44700764,
+ "elapsedMs": 47165090,
  "costByRole": {
   "ui-builder": 5.2021,
   "design-qa": 5.9433,
@@ -54,49 +54,35 @@ window.DASHBOARD = {
   "scout": 2.36
  },
  "current": {
-  "batch": "B3",
+  "batch": "B4",
   "issues": [
-   "F6"
+   "F3",
+   "F4"
   ],
-  "stage": "",
-  "headline": null,
-  "headlineSince": null,
-  "since": "2026-12-06T10:16:15.990Z",
+  "stage": "verified, waiting for design QA F4.1",
+  "headline": "waiting",
+  "headlineSince": "2026-12-06T17:21:06.132Z",
+  "since": "2026-12-06T16:58:26.960Z",
   "tasks": [
    {
-    "id": "F6.1",
-    "status": "done",
+    "id": "F3.1",
+    "status": "passed",
     "since": null
    },
    {
-    "id": "F6.2",
-    "status": "done",
+    "id": "F3.2",
+    "status": "passed",
     "since": null
    },
    {
-    "id": "F6.3",
-    "status": "done",
+    "id": "F3.3",
+    "status": "passed",
     "since": null
    },
    {
-    "id": "F6.4",
-    "status": "done",
-    "since": null
-   },
-   {
-    "id": "F6.5",
-    "status": "done",
-    "since": null
-   },
-   {
-    "id": "F6.6",
-    "status": "done",
-    "since": null
-   },
-   {
-    "id": "F6.7",
-    "status": "done",
-    "since": null
+    "id": "F4.1",
+    "status": "qa-wait",
+    "since": "2026-12-06T17:21:06.132Z"
    }
   ]
  },
@@ -169,15 +155,24 @@ window.DASHBOARD = {
    "issues": [
     "F6"
    ],
-   "status": "active",
-   "stage": "",
-   "headline": null,
-   "headlineSince": null,
-   "commit": null,
+   "status": "committed",
+   "stage": null,
+   "commit": {
+    "sha": "c96752c5d0986f19de50ca29f87c5bfe477edc94",
+    "short": "c96752c",
+    "branch": "fix/misc-issues",
+    "pushed": "yes",
+    "subject": "fix(feature-landing): rebuild product pages around compare stage (F6)",
+    "at": "2026-12-06T16:58:20.132Z",
+    "issues": [
+     "F6"
+    ],
+    "batch": "B3"
+   },
    "costUsd": 5.6444,
    "elapsedMs": 154872681,
    "startedAt": "2026-12-06T10:16:15.990Z",
-   "endedAt": null,
+   "endedAt": "2026-12-06T16:58:20.132Z",
    "summary": {
     "parts": [],
     "whole": false,
@@ -191,17 +186,24 @@ window.DASHBOARD = {
     "F3",
     "F4"
    ],
-   "status": "queued",
-   "stage": null,
+   "status": "active",
+   "stage": "verified, waiting for design QA F4.1",
+   "headline": "waiting",
+   "headlineSince": "2026-12-06T17:21:06.132Z",
    "commit": null,
    "costUsd": null,
-   "elapsedMs": null,
-   "startedAt": null,
+   "elapsedMs": 4694049,
+   "startedAt": "2026-12-06T16:58:26.960Z",
    "endedAt": null,
    "summary": {
-    "parts": [],
-    "whole": false,
-    "verified": 0,
+    "parts": [
+     {
+      "status": "qa-wait",
+      "n": 1
+     }
+    ],
+    "whole": true,
+    "verified": 3,
     "total": 4
    }
   }
@@ -1079,7 +1081,7 @@ window.DASHBOARD = {
    "area": "model-picker",
    "round": 1,
    "batch": "B4",
-   "status": "queued",
+   "status": "passed",
    "needsYou": false,
    "decisions": [
     {
@@ -1107,10 +1109,10 @@ window.DASHBOARD = {
      "id": "F3.1",
      "title": "Stop scroll chaining and repositioning from the panel's own scroll",
      "kind": "implementation",
-     "status": "todo",
+     "status": "passed",
      "since": null,
-     "attempts": 0,
-     "model": "sonnet",
+     "attempts": 1,
+     "model": null,
      "agent": "phase-builder",
      "risk": "medium",
      "surfaces": [
@@ -1124,15 +1126,15 @@ window.DASHBOARD = {
      "acceptance": [
       {
        "text": "Wheel or trackpad scrolling to the end of the list (and beyond) leaves the panel anchored under the trigger and does not scroll the sidebar or page",
-       "done": false
+       "done": true
       },
       {
        "text": "Scrolling the page with the picker open either keeps the panel attached or closes it, never leaving it off screen",
-       "done": false
+       "done": true
       },
       {
        "text": "Sticky search, tier and company headers stay pinned through the whole scroll",
-       "done": false
+       "done": true
       }
      ],
      "verify": [
@@ -1143,35 +1145,41 @@ window.DASHBOARD = {
       {
        "kind": "code",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-code-sonnet-b4-a1.md"
       },
       {
        "kind": "ux",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-ux-sonnet-b4-a1.md"
       }
      ],
      "verifier": {
       "routed": true,
-      "verdict": "pending",
-      "report": null
+      "verdict": "PASS",
+      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-b4-a1.md"
      },
-     "evidence": null,
+     "evidence": "/create (same surface as the user's F3-1.png: sidebar Model trigger, Flux Lightning) 1440x700 real wheel (Playwright): list scrolled to end (scrollTop 1423 = 1807-384) then 10 more wheels; panel rect 204/614 unchanged, trigger 152/196 unchanged, wrapper scrollHeight==clientHeight (410, single scroller), no ancestor scrollTop, window scrollY 0; wheel-up at top moves nothing. Rail (aside) scroll wit",
      "lastFailure": null,
-     "proof": [],
+     "proof": [
+      {
+       "href": "shots/F3/F3.1-1.png",
+       "caption": "Model picker at 1440 after scrolling to the end and wheeling 10 more times: panel still anchored under the trigger, sticky headers pinned",
+       "kind": "proof"
+      }
+     ],
      "costUsd": null,
-     "elapsedMs": null
+     "elapsedMs": 1353052
     },
     {
      "id": "F3.2",
      "title": "Reposition on content resize and keep keyboard focus visible",
      "kind": "implementation",
-     "status": "todo",
+     "status": "passed",
      "since": null,
-     "attempts": 0,
-     "model": "sonnet",
+     "attempts": 1,
+     "model": null,
      "agent": "phase-builder",
      "risk": "low",
      "surfaces": [
@@ -1186,19 +1194,19 @@ window.DASHBOARD = {
      "acceptance": [
       {
        "text": "Typing a query shrinks or grows the panel without it jumping or overflowing the viewport",
-       "done": false
+       "done": true
       },
       {
        "text": "ArrowDown, ArrowUp, Home and End keep the focused option fully visible below the sticky headers",
-       "done": false
+       "done": true
       },
       {
        "text": "The mobile (375) sheet scrolls to the last model without scrolling the page behind",
-       "done": false
+       "done": true
       },
       {
        "text": "Other Popover users (PromptAiMenu, UpscaleModelPicker, saved prompts) are unchanged",
-       "done": false
+       "done": true
       }
      ],
      "verify": [
@@ -1209,35 +1217,51 @@ window.DASHBOARD = {
       {
        "kind": "code",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-code-sonnet-b4-a1.md"
       },
       {
        "kind": "ux",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-ux-sonnet-b4-a1.md"
       }
      ],
      "verifier": {
       "routed": true,
-      "verdict": "pending",
-      "report": null
+      "verdict": "PASS",
+      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-b4-a1.md"
      },
-     "evidence": null,
+     "evidence": "search \"gpt\" frames sampled every 30ms: panel 204/614 -> 204/470 (top fixed, no intermediate jump, within 700 viewport); cleared back to 410. ArrowDown x13, End (GPT Image 2 at 553-597, scroller bottom 601, sticky bottom 325), ArrowUp x8, Home all fully visible below sticky headers. 375x740 sheet: 40 wheels -> scroller at end, last option 692-736 hit-testable, body overflow hidden, window scrollY ",
      "lastFailure": null,
-     "proof": [],
+     "proof": [
+      {
+       "href": "shots/F3/F3.2-1.png",
+       "caption": "End key at 1440: last option focused and fully visible inside the panel",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F3/F3.2-2.png",
+       "caption": "Searching gpt shrinks the panel without jumping",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F3/F3.2-3.png",
+       "caption": "Mobile 375 sheet scrolled to last model, page behind locked",
+       "kind": "proof"
+      }
+     ],
      "costUsd": null,
-     "elapsedMs": null
+     "elapsedMs": 1353052
     },
     {
      "id": "F3.3",
      "title": "Unit: regression coverage for picker scroll",
      "kind": "unit",
-     "status": "todo",
+     "status": "passed",
      "since": null,
-     "attempts": 0,
-     "model": "sonnet",
+     "attempts": 1,
+     "model": null,
      "agent": "unit-test-engineer",
      "risk": "low",
      "surfaces": [],
@@ -1248,7 +1272,7 @@ window.DASHBOARD = {
      "acceptance": [
       {
        "text": "The tests fail on the old behaviour and pass on the fix",
-       "done": false
+       "done": true
       }
      ],
      "verify": [
@@ -1257,24 +1281,24 @@ window.DASHBOARD = {
      "reviewers": [],
      "verifier": {
       "routed": true,
-      "verdict": "pending",
-      "report": null
+      "verdict": "PASS",
+      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-b4-a1.md"
      },
-     "evidence": null,
+     "evidence": "Popover.test.ts +10 tests, ModelPickerPanel.test.ts +3. Fail on the old code (behaviour absent there): listeners only while open, ignores scroll from inside the panel (the root-cause test), closes when trigger leaves viewport above/below, ResizeObserver re-measure, CSS var == maxHeight, overscroll class on wrapper; panel tw-relative/overscroll-contain and --popover-available-h cap. Pass on old cod",
      "lastFailure": null,
      "proof": [],
      "costUsd": null,
-     "elapsedMs": null
+     "elapsedMs": 876672
     }
    ],
    "designQa": null,
    "commit": null,
    "costUsd": null,
-   "elapsedMs": null,
+   "elapsedMs": 3582776,
    "summary": {
     "parts": [],
     "whole": false,
-    "verified": 0,
+    "verified": 3,
     "total": 3
    }
   },
@@ -1287,7 +1311,7 @@ window.DASHBOARD = {
    "area": "landing-faq",
    "round": 1,
    "batch": "B4",
-   "status": "queued",
+   "status": "waiting",
    "needsYou": false,
    "decisions": [
     {
@@ -1314,10 +1338,10 @@ window.DASHBOARD = {
      "id": "F4.1",
      "title": "Widen FAQ to the shared container with a two-column desktop layout",
      "kind": "implementation",
-     "status": "todo",
-     "since": null,
-     "attempts": 0,
-     "model": "sonnet",
+     "status": "qa-wait",
+     "since": "2026-12-06T17:21:06.132Z",
+     "attempts": 1,
+     "model": null,
      "agent": "ui-builder",
      "risk": "low",
      "surfaces": [
@@ -1354,35 +1378,81 @@ window.DASHBOARD = {
       {
        "kind": "code",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-code-sonnet-b4-a1.md"
       },
       {
        "kind": "ux",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-ux-sonnet-b4-a1.md"
       }
      ],
      "verifier": {
       "routed": true,
-      "verdict": "pending",
-      "report": null
+      "verdict": "PASS",
+      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-b4-a1.md"
      },
-     "evidence": null,
+     "evidence": "bounding boxes, .faq--centered vs #pricing/#tools .home-container: 1920 304-1616 = 304-1616; 1440 64-1376 = 64-1376; 900 37-863 two-col grid (head left 37-341, list 437-863, sticky); 899/768/390 block, stacked, centred, scrollWidth == innerWidth (no horizontal scroll). Keyboard: Enter/Space toggle aria-expanded, :focus-visible outline solid 2px rgb(201,138,90) offset 4px, identical on /, /pricing,",
      "lastFailure": null,
-     "proof": [],
+     "proof": [
+      {
+       "href": "shots/F4/F4.1-1.png",
+       "caption": "Home #faq, default open state, 1440 dark: heading left (sticky), accordion right, edges 64-1376px same as #pricing and #tools",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F4/F4.1-2.png",
+       "caption": "Home #faq, 1440, light media emulated: Home is dark-only (tw-dark forced), so it renders identical to dark",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F4/F4.1-3.png",
+       "caption": "Home #faq, 1440 dark: third question opened by keyboard (Tab + Enter), copper focus ring intact",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F4/F4.1-4.png",
+       "caption": "Home #faq, 390 dark: stacked and centred, edges 21-369px same as #pricing, scrollWidth 390",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F4/F4.1-5.png",
+       "caption": "Home #faq, 390, light media emulated: Home is dark-only, identical to dark",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F4/F4.1-6.png",
+       "caption": "/pricing FAQ, 1440 dark: non-centred variant unchanged (class faq, display block, answer max 736px)",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F4/F4.1-7.png",
+       "caption": "/colorize-photo FAQ, 1440 dark: 832px (52rem) column at x 304, unchanged",
+       "kind": "proof"
+      }
+     ],
      "costUsd": null,
-     "elapsedMs": null
+     "elapsedMs": 1111273
     }
    ],
-   "designQa": null,
+   "designQa": {
+    "status": "pending",
+    "round": 1,
+    "maxChangesRounds": 2,
+    "report": null
+   },
    "commit": null,
    "costUsd": null,
-   "elapsedMs": null,
+   "elapsedMs": 1111273,
    "summary": {
-    "parts": [],
-    "whole": false,
+    "parts": [
+     {
+      "status": "qa-wait",
+      "n": 1
+     }
+    ],
+    "whole": true,
     "verified": 0,
     "total": 1
    }
@@ -2224,7 +2294,18 @@ window.DASHBOARD = {
     "maxChangesRounds": 2,
     "report": "reports/design-qa/fixes-2026-12-06-coming-soon-product-pages-designqa-r2-20261206-222157.md"
    },
-   "commit": null,
+   "commit": {
+    "sha": "c96752c5d0986f19de50ca29f87c5bfe477edc94",
+    "short": "c96752c",
+    "branch": "fix/misc-issues",
+    "pushed": "yes",
+    "subject": "fix(feature-landing): rebuild product pages around compare stage (F6)",
+    "at": "2026-12-06T16:58:20.132Z",
+    "issues": [
+     "F6"
+    ],
+    "batch": "B3"
+   },
    "costUsd": 5.6444,
    "elapsedMs": 154872681,
    "summary": {
@@ -2248,6 +2329,18 @@ window.DASHBOARD = {
  ],
  "stuck": [],
  "commits": [
+  {
+   "sha": "c96752c5d0986f19de50ca29f87c5bfe477edc94",
+   "short": "c96752c",
+   "branch": "fix/misc-issues",
+   "pushed": "yes",
+   "subject": "fix(feature-landing): rebuild product pages around compare stage (F6)",
+   "at": "2026-12-06T16:58:20.132Z",
+   "issues": [
+    "F6"
+   ],
+   "batch": "B3"
+  },
   {
    "sha": "5aad4ca88d6d726002573cac4b075624ac8df9e4",
    "short": "5aad4ca",
@@ -2288,6 +2381,54 @@ window.DASHBOARD = {
   }
  ],
  "advisories": [
+  {
+   "at": "2026-12-06T17:21:12.633Z",
+   "task": "F3.1",
+   "text": "ModelPickerPanel 1.625rem offset is a magic number; ResizeObserver watches only the panel's first child",
+   "category": null
+  },
+  {
+   "at": "2026-12-06T17:21:12.557Z",
+   "task": "F3.2",
+   "text": "Upscale model picker at 1440x700 overflows available height by 2px (pre-existing)",
+   "category": null
+  },
+  {
+   "at": "2026-12-06T17:21:12.478Z",
+   "task": "F3.2",
+   "text": "Saved prompts menu: after switching to Saved view focus leaves the menu so Esc doesn't close it (pre-existing)",
+   "category": null
+  },
+  {
+   "at": "2026-12-06T17:20:30.095Z",
+   "task": "F3.2",
+   "text": "[flaky-env] Verify vitest command from repo root fails UserGenerationsGrid Cloudinary test (env not loaded); passes 32/32 from apps/web - run Verify from apps/web",
+   "category": null
+  },
+  {
+   "at": "2026-12-06T17:20:30.022Z",
+   "task": "F3.2",
+   "text": "Pre-existing: UpscaleModelPicker content 346px vs available 343.6px at 1440x700, Popover wrapper scrolls 2px (same nested-scroller pattern F3.1 removed)",
+   "category": null
+  },
+  {
+   "at": "2026-12-06T17:20:29.941Z",
+   "task": "F3.2",
+   "text": "Pre-existing: PromptAiMenu Saved prompts view loses panel focus after the view switch, so Esc does not close (outside click does); diff does not touch onPanelKeydown/focus trap",
+   "category": null
+  },
+  {
+   "at": "2026-12-06T17:17:31.367Z",
+   "task": "F4.1",
+   "text": "FaqSection.test.ts listed in Files (edit) but untouched; no test asserts the new two-column/shared-width hooks (6/6 existing pass)",
+   "category": null
+  },
+  {
+   "at": "2026-12-06T17:09:36.183Z",
+   "task": "F3.2",
+   "text": "Searching 'flux' shows an empty FREE group header above PRO in the model picker (ux review)",
+   "category": null
+  },
   {
    "at": "2026-12-06T16:51:31.122Z",
    "task": "F6.5",
@@ -2362,6 +2503,346 @@ window.DASHBOARD = {
   }
  ],
  "activity": [
+  {
+   "at": "2026-12-06T17:21:12.707Z",
+   "type": "deliverable",
+   "tasks": [
+    "F3.1",
+    "F3.2",
+    "F3.3",
+    "F4.1"
+   ],
+   "text": "Model picker stays anchored while scrolling (Popover scoped listeners, ResizeObserver, overscroll-contain); 13 regression tests; Home FAQ widened to shared container with 2-column desktop layout"
+  },
+  {
+   "at": "2026-12-06T17:21:12.633Z",
+   "type": "advisory",
+   "tasks": [
+    "F3.1"
+   ],
+   "text": "ModelPickerPanel 1.625rem offset is a magic number; ResizeObserver watches only the panel's first child"
+  },
+  {
+   "at": "2026-12-06T17:21:12.557Z",
+   "type": "advisory",
+   "tasks": [
+    "F3.2"
+   ],
+   "text": "Upscale model picker at 1440x700 overflows available height by 2px (pre-existing)"
+  },
+  {
+   "at": "2026-12-06T17:21:12.478Z",
+   "type": "advisory",
+   "tasks": [
+    "F3.2"
+   ],
+   "text": "Saved prompts menu: after switching to Saved view focus leaves the menu so Esc doesn't close it (pre-existing)"
+  },
+  {
+   "at": "2026-12-06T17:21:06.132Z",
+   "type": "verify_passed",
+   "tasks": [
+    "F4.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T17:21:06.132Z",
+   "type": "verify_passed",
+   "tasks": [
+    "F3.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T17:21:06.131Z",
+   "type": "verify_passed",
+   "tasks": [
+    "F3.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T17:21:06.131Z",
+   "type": "verify_passed",
+   "tasks": [
+    "F3.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T17:20:30.095Z",
+   "type": "advisory",
+   "tasks": [
+    "F3.2"
+   ],
+   "text": "[flaky-env] Verify vitest command from repo root fails UserGenerationsGrid Cloudinary test (env not loaded); passes 32/32 from apps/web - run Verify from apps/web"
+  },
+  {
+   "at": "2026-12-06T17:20:30.022Z",
+   "type": "advisory",
+   "tasks": [
+    "F3.2"
+   ],
+   "text": "Pre-existing: UpscaleModelPicker content 346px vs available 343.6px at 1440x700, Popover wrapper scrolls 2px (same nested-scroller pattern F3.1 removed)"
+  },
+  {
+   "at": "2026-12-06T17:20:29.941Z",
+   "type": "advisory",
+   "tasks": [
+    "F3.2"
+   ],
+   "text": "Pre-existing: PromptAiMenu Saved prompts view loses panel focus after the view switch, so Esc does not close (outside click does); diff does not touch onPanelKeydown/focus trap"
+  },
+  {
+   "at": "2026-12-06T17:17:31.367Z",
+   "type": "advisory",
+   "tasks": [
+    "F4.1"
+   ],
+   "text": "FaqSection.test.ts listed in Files (edit) but untouched; no test asserts the new two-column/shared-width hooks (6/6 existing pass)"
+  },
+  {
+   "at": "2026-12-06T17:09:36.183Z",
+   "type": "advisory",
+   "tasks": [
+    "F3.2"
+   ],
+   "text": "Searching 'flux' shows an empty FREE group header above PRO in the model picker (ux review)"
+  },
+  {
+   "at": "2026-12-06T17:09:36.110Z",
+   "type": "verify_started",
+   "tasks": [
+    "F3.1",
+    "F3.2",
+    "F3.3",
+    "F4.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T17:09:26.981Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F4.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T17:09:26.910Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F4.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T17:09:26.833Z",
+   "type": "review_started",
+   "tasks": [
+    "F4.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T17:09:26.762Z",
+   "type": "review_started",
+   "tasks": [
+    "F4.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T17:09:15.785Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F3.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T17:09:15.784Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F3.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T17:09:00.992Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F3.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T17:09:00.991Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F3.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T17:08:05.133Z",
+   "type": "dirty_snapshot",
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T17:08:05.055Z",
+   "type": "preflight_passed",
+   "tasks": [
+    "F4.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T17:08:05.055Z",
+   "type": "preflight_passed",
+   "tasks": [
+    "F3.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T17:08:05.055Z",
+   "type": "preflight_passed",
+   "tasks": [
+    "F3.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T17:08:05.055Z",
+   "type": "preflight_passed",
+   "tasks": [
+    "F3.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T17:06:29.460Z",
+   "type": "task_started",
+   "tasks": [
+    "F3.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T17:06:27.344Z",
+   "type": "dirty_snapshot",
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T17:06:27.258Z",
+   "type": "preflight_passed",
+   "tasks": [
+    "F4.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T17:05:56.899Z",
+   "type": "task_built",
+   "tasks": [
+    "F4.1"
+   ],
+   "text": "Home FAQ uses the shared home container (64-1376 at 1440, 304-1616 at 1920, matches #pricing/#tools), 5fr/7fr two-column with sticky head from 900px, stacked below; pricing/lander FAQ unchanged"
+  },
+  {
+   "at": "2026-12-06T17:02:34.859Z",
+   "type": "task_started",
+   "tasks": [
+    "F4.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T17:02:31.987Z",
+   "type": "dirty_snapshot",
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T17:02:31.934Z",
+   "type": "preflight_passed",
+   "tasks": [
+    "F3.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T17:02:31.934Z",
+   "type": "preflight_passed",
+   "tasks": [
+    "F3.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T17:02:07.494Z",
+   "type": "task_built",
+   "tasks": [
+    "F3.2"
+   ],
+   "text": "ResizeObserver reposition, focus visible after End, sheet verified at 375"
+  },
+  {
+   "at": "2026-12-06T17:02:07.422Z",
+   "type": "task_built",
+   "tasks": [
+    "F3.1"
+   ],
+   "text": "Popover: scoped scroll listener, overscroll-contain, single scroller; shots recorded"
+  },
+  {
+   "at": "2026-12-06T16:58:33.079Z",
+   "type": "task_started",
+   "tasks": [
+    "F3.1",
+    "F3.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T16:58:33.010Z",
+   "type": "build_started",
+   "tasks": [
+    "F3.1",
+    "F3.2",
+    "F3.3",
+    "F4.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T16:58:26.960Z",
+   "type": "run_started",
+   "tasks": [
+    "F3.1",
+    "F3.2",
+    "F3.3",
+    "F4.1"
+   ],
+   "text": "",
+   "batch": "B4"
+  },
+  {
+   "at": "2026-12-06T16:58:20.132Z",
+   "type": "commit",
+   "tasks": [
+    "F6.1",
+    "F6.2",
+    "F6.3",
+    "F6.4",
+    "F6.5",
+    "F6.6",
+    "F6.7"
+   ],
+   "text": "fix(feature-landing): rebuild product pages around compare stage (F6)",
+   "batch": "B3"
+  },
   {
    "at": "2026-12-06T16:57:53.697Z",
    "type": "deliverable",
@@ -2524,330 +3005,6 @@ window.DASHBOARD = {
    "type": "reviewer_verdict",
    "tasks": [
     "F6.5"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:24:27.949Z",
-   "type": "reviewer_verdict",
-   "tasks": [
-    "F6.4"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:24:27.949Z",
-   "type": "reviewer_verdict",
-   "tasks": [
-    "F6.3"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:24:27.948Z",
-   "type": "reviewer_verdict",
-   "tasks": [
-    "F6.2"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:24:19.884Z",
-   "type": "reviewer_verdict",
-   "tasks": [
-    "F6.5"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:24:19.884Z",
-   "type": "reviewer_verdict",
-   "tasks": [
-    "F6.4"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:24:19.884Z",
-   "type": "reviewer_verdict",
-   "tasks": [
-    "F6.3"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:24:19.884Z",
-   "type": "reviewer_verdict",
-   "tasks": [
-    "F6.2"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:24:19.883Z",
-   "type": "reviewer_verdict",
-   "tasks": [
-    "F6.1"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:23:20.199Z",
-   "type": "review_started",
-   "tasks": [
-    "F6.1",
-    "F6.2",
-    "F6.3",
-    "F6.4",
-    "F6.5"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:23:20.120Z",
-   "type": "review_started",
-   "tasks": [
-    "F6.1",
-    "F6.2",
-    "F6.3",
-    "F6.4",
-    "F6.5"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:23:13.061Z",
-   "type": "dirty_snapshot",
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:23:13.001Z",
-   "type": "preflight_passed",
-   "tasks": [
-    "F6.5"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:23:13.001Z",
-   "type": "preflight_passed",
-   "tasks": [
-    "F6.4"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:23:13.001Z",
-   "type": "preflight_passed",
-   "tasks": [
-    "F6.3"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:23:13.001Z",
-   "type": "preflight_passed",
-   "tasks": [
-    "F6.2"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:23:13.001Z",
-   "type": "preflight_passed",
-   "tasks": [
-    "F6.1"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:23:10.654Z",
-   "type": "task_built",
-   "tasks": [
-    "F6.5"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:22:53.919Z",
-   "type": "task_built",
-   "tasks": [
-    "F6.5"
-   ],
-   "text": "sample framing (zoom/focus) crops compare stage to a detail so low-res before reads soft; upscaler, colorize, restorer hero framed"
-  },
-  {
-   "at": "2026-12-06T16:19:38.612Z",
-   "type": "task_started",
-   "tasks": [
-    "F6.5"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:19:38.543Z",
-   "type": "build_started",
-   "tasks": [
-    "F6.5"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:19:34.903Z",
-   "type": "dirty_snapshot",
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:19:34.858Z",
-   "type": "preflight_passed",
-   "tasks": [
-    "F6.4"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:19:34.341Z",
-   "type": "note",
-   "tasks": [
-    "F6.4"
-   ],
-   "text": "advisory: LandingButton.vue focus outline uses literal #c98a5a (shared component, out of scope)"
-  },
-  {
-   "at": "2026-12-06T16:19:34.265Z",
-   "type": "task_built",
-   "tasks": [
-    "F6.4"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:19:22.068Z",
-   "type": "task_built",
-   "tasks": [
-    "F6.4"
-   ],
-   "text": "Focus ring audit on 5 routes 1440/375: only results-wall tile ring was hidden under images; now instant inset ring; tests 49 pass"
-  },
-  {
-   "at": "2026-12-06T16:15:48.186Z",
-   "type": "task_started",
-   "tasks": [
-    "F6.4"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:15:48.110Z",
-   "type": "build_started",
-   "tasks": [
-    "F6.4"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:15:44.385Z",
-   "type": "dirty_snapshot",
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:15:44.336Z",
-   "type": "preflight_passed",
-   "tasks": [
-    "F6.3"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:15:43.222Z",
-   "type": "task_built",
-   "tasks": [
-    "F6.3"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:15:43.137Z",
-   "type": "note",
-   "tasks": [
-    "F6.3"
-   ],
-   "text": "advisory: Files list extended for design-qa r1 scroll-offset fix (useLenis.ts, LandingNav.vue)"
-  },
-  {
-   "at": "2026-12-06T16:15:31.320Z",
-   "type": "task_built",
-   "tasks": [
-    "F6.3"
-   ],
-   "text": "Tile click scrolls stage below nav via scroll-margin-top + --app-header-h; 1440/375 verified"
-  },
-  {
-   "at": "2026-12-06T16:13:15.749Z",
-   "type": "task_started",
-   "tasks": [
-    "F6.3"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:13:15.681Z",
-   "type": "build_started",
-   "tasks": [
-    "F6.3"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:13:10.929Z",
-   "type": "dirty_snapshot",
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:13:10.885Z",
-   "type": "preflight_passed",
-   "tasks": [
-    "F6.2"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:13:10.079Z",
-   "type": "note",
-   "tasks": [
-    "F6.2"
-   ],
-   "text": "advisory: Files list extended for design-qa r1 fixes (AmbientCanvas.vue, style.scss scrim tokens, components.d.ts, LandingToolMedia delete)"
-  },
-  {
-   "at": "2026-12-06T16:12:56.814Z",
-   "type": "task_built",
-   "tasks": [
-    "F6.2"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:12:39.923Z",
-   "type": "task_built",
-   "tasks": [
-    "F6.2"
-   ],
-   "text": "focus ring inset overlay, light vignette, scrim tokens, dead LandingToolMedia removed"
-  },
-  {
-   "at": "2026-12-06T16:10:49.588Z",
-   "type": "task_started",
-   "tasks": [
-    "F6.2"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T16:10:49.512Z",
-   "type": "build_started",
-   "tasks": [
-    "F6.2"
    ],
    "text": ""
   }

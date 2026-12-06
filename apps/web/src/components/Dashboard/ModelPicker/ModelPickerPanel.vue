@@ -52,9 +52,9 @@ const isSelected = (model: Model) =>
     :class="
       sheet
         ? 'tw-min-h-0 tw-w-full tw-flex-1 tw-px-3'
-        : 'tw-max-h-[min(24rem,60vh)] tw-w-[min(26rem,calc(100vw-2rem))]'
+        : 'tw-max-h-[min(24rem,60vh,calc(var(--popover-available-h,100vh)-1.625rem))] tw-w-[min(26rem,calc(100vw-2rem))]'
     "
-    class="tw-overflow-y-auto no-scrollbar [--picker-search-h:2.75rem] [--picker-tier-h:1.75rem] [--picker-tier-header-h:calc(var(--picker-search-h)+var(--picker-tier-h))] [--picker-company-h:2.25rem] [scroll-padding-top:calc(var(--picker-tier-header-h)+var(--picker-company-h))]"
+    class="tw-relative tw-overflow-y-auto tw-overscroll-contain no-scrollbar [--picker-search-h:2.75rem] [--picker-tier-h:1.75rem] [--picker-tier-header-h:calc(var(--picker-search-h)+var(--picker-tier-h))] [--picker-company-h:2.25rem] [scroll-padding-top:calc(var(--picker-tier-header-h)+var(--picker-company-h))]"
   >
     <ModelPickerSearch ref="searchRef" v-model="query" />
 

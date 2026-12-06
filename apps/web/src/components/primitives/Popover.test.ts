@@ -1,5 +1,6 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
 
 import Popover from '@/components/primitives/Popover.vue';
 
@@ -211,5 +212,144 @@ describe('Popover', () => {
     window.dispatchEvent(new Event('resize'));
     getDialog()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
     expect(document.activeElement).toBe(document.body.querySelector('[data-testid="second"]'));
+  });
+
+  describe('viewport tracking', () => {
+    const rect = (top: number, bottom: number) =>
+      ({ top, bottom, left: 100, right: 200, width: 100, height: bottom - top }) as DOMRect;
+
+    const mountOpen = async () => {
+      const wrapper = mount(Popover, {
+        attachTo: document.body,
+        slots: { trigger: '<span>Open</span>', default: '<p data-testid="content">Panel</p>' },
+      });
+      activeWrapper = wrapper;
+      const triggerRect = vi.spyOn(wrapper.element, 'getBoundingClientRect');
+      triggerRect.mockReturnValue(rect(100, 140));
+      await wrapper.get('button').trigger('click');
+      await wrapper.vm.$nextTick();
+      return { wrapper, triggerRect };
+    };
+
+    const panelTop = () => (getDialog() as HTMLElement).style.top;
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    });
+
+    it('listens for scroll and resize only while open', async () => {
+      const add = vi.spyOn(window, 'addEventListener');
+      const remove = vi.spyOn(window, 'removeEventListener');
+      const wrapper = mount(Popover, {
+        attachTo: document.body,
+        slots: { trigger: '<span>Open</span>', default: '<p>Panel</p>' },
+      });
+      activeWrapper = wrapper;
+      const events = (spy: typeof add) => spy.mock.calls.map(([type]) => type);
+
+      expect(events(add)).not.toContain('scroll');
+      expect(events(add)).not.toContain('resize');
+
+      await wrapper.get('button').trigger('click');
+      expect(events(add)).toContain('scroll');
+      expect(events(add)).toContain('resize');
+
+      await wrapper.get('button').trigger('click');
+      expect(events(remove)).toContain('scroll');
+      expect(events(remove)).toContain('resize');
+    });
+
+    it('repositions when an ancestor scrolls', async () => {
+      const { triggerRect } = await mountOpen();
+      expect(panelTop()).toBe('148px');
+
+      triggerRect.mockReturnValue(rect(200, 240));
+      document.body.dispatchEvent(new Event('scroll'));
+      await nextTick();
+
+      expect(panelTop()).toBe('248px');
+    });
+
+    it('ignores scroll events coming from inside the panel', async () => {
+      const { triggerRect } = await mountOpen();
+      triggerRect.mockReturnValue(rect(200, 240));
+
+      document.body.querySelector('[data-testid="content"]')?.dispatchEvent(new Event('scroll'));
+      getDialog()?.dispatchEvent(new Event('scroll'));
+      await nextTick();
+
+      expect(panelTop()).toBe('148px');
+      expect(getDialog()).not.toBeNull();
+    });
+
+    it('closes when the trigger scrolls above the viewport', async () => {
+      const { wrapper, triggerRect } = await mountOpen();
+      triggerRect.mockReturnValue(rect(-80, -1));
+
+      document.body.dispatchEvent(new Event('scroll'));
+      await wrapper.vm.$nextTick();
+
+      expect(getDialog()).toBeNull();
+      expect(wrapper.emitted('update:open')?.at(-1)).toEqual([false]);
+    });
+
+    it('closes when the trigger scrolls below the viewport', async () => {
+      const { wrapper, triggerRect } = await mountOpen();
+      triggerRect.mockReturnValue(rect(window.innerHeight + 1, window.innerHeight + 41));
+
+      document.body.dispatchEvent(new Event('scroll'));
+      await wrapper.vm.$nextTick();
+
+      expect(getDialog()).toBeNull();
+    });
+
+    it('repositions on window resize', async () => {
+      const { triggerRect } = await mountOpen();
+      triggerRect.mockReturnValue(rect(300, 340));
+
+      window.dispatchEvent(new Event('resize'));
+      await nextTick();
+
+      expect(panelTop()).toBe('348px');
+    });
+
+    it('re-measures when the panel content resizes', async () => {
+      const callbacks: Array<() => void> = [];
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(callback: () => void) {
+            callbacks.push(callback);
+          }
+          observe() {}
+          unobserve() {}
+          disconnect() {}
+        },
+      );
+      const { triggerRect } = await mountOpen();
+      await activeWrapper?.vm.$nextTick();
+      expect(callbacks.length).toBeGreaterThan(0);
+
+      triggerRect.mockReturnValue(rect(300, 340));
+      callbacks.forEach((callback) => callback());
+      await nextTick();
+
+      expect(panelTop()).toBe('348px');
+    });
+
+    it('exposes the available height as a CSS variable matching max-height', async () => {
+      await mountOpen();
+      const panel = getDialog() as HTMLElement;
+
+      const available = panel.style.getPropertyValue('--popover-available-h');
+      expect(available).toMatch(/^\d+(\.\d+)?px$/);
+      expect(available).toBe(panel.style.maxHeight);
+    });
+
+    it('contains overscroll so scrolling the panel does not scroll the page', async () => {
+      await mountOpen();
+      expect(getDialog()?.classList.contains('tw-overscroll-contain')).toBe(true);
+    });
   });
 });

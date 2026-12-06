@@ -229,4 +229,25 @@ describe('ModelPickerPanel', () => {
       expect(wrapper.emitted('selectModel')).toHaveLength(1);
     });
   });
+
+  describe('scroll container', () => {
+    it('is the positioning context for sticky headers and contains overscroll', () => {
+      const classes = mountPanel().get('div').classes();
+      expect(classes).toContain('tw-relative');
+      expect(classes).toContain('tw-overscroll-contain');
+      expect(classes).toContain('tw-overflow-y-auto');
+    });
+
+    it('caps its height to the room the popover reports as available', () => {
+      const classes = mountPanel().get('div').classes().join(' ');
+      expect(classes).toContain('var(--popover-available-h');
+    });
+
+    it('does not apply the popover height cap in sheet mode', () => {
+      const wrapper = mount(ModelPickerPanel, {
+        props: { models: MODELS, selectedModel: MODELS[0], sheet: true },
+      });
+      expect(wrapper.get('div').classes().join(' ')).not.toContain('--popover-available-h');
+    });
+  });
 });
