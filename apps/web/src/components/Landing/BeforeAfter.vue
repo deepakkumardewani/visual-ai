@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ImgComparisonSlider } from '@img-comparison-slider/vue';
-import { nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
+
+import { framingTransform, type CutoutFraming } from '@/utils/featureSamples';
 
 const props = withDefaults(
   defineProps<{
@@ -12,15 +14,59 @@ const props = withDefaults(
     fill?: boolean;
     /** Pass 'eager' when the pair is the first visible image on the page. */
     loading?: 'lazy' | 'eager';
+    /** The first stage image: no lazy loading and a high fetch priority (the page's LCP). */
+    eager?: boolean;
+    /** Specific description of the pair; falls back to a generic one. */
+    alt?: string;
+    /** Slide with the pointer on hover (Home); the product stage uses drag only. */
+    hover?: boolean;
+    /** Zooms both halves onto a detail so a low-res input reads as soft at stage size. */
+    framing?: CutoutFraming;
   }>(),
-  { loading: 'lazy' },
+  { loading: 'lazy', eager: false, hover: true, alt: undefined, framing: undefined },
 );
+
+/** The library's own default; passing `value` as a prop would make Vue reset it on every re-render. */
+const SLIDER_START = 50;
+const SLIDER_LABEL = 'Drag to compare before and after';
 
 const firstLoaded = ref(false);
 const secondLoaded = ref(false);
 const firstImg = ref<HTMLImageElement | null>(null);
 const secondImg = ref<HTMLImageElement | null>(null);
 const sliderRef = ref<InstanceType<typeof ImgComparisonSlider> | null>(null);
+const position = ref(SLIDER_START);
+
+const imgLoading = computed(() => (props.eager ? undefined : props.loading));
+const imgPriority = computed(() => (props.eager ? 'high' : undefined));
+const framingStyle = computed(() =>
+  props.framing ? { transform: framingTransform(props.framing) } : undefined,
+);
+const beforeAlt = computed(() =>
+  props.alt ? `${props.alt}, before` : 'Original image, before processing',
+);
+const afterAlt = computed(() =>
+  props.alt ? `${props.alt}, after` : 'Result, after processing with Visual AI',
+);
+
+function sliderHost(): (HTMLElement & { value?: number }) | undefined {
+  return sliderRef.value?.$el as (HTMLElement & { value?: number }) | undefined;
+}
+
+/** Moves the handle; used by the one-time hint and to reset on sample change. */
+function setValue(next: number) {
+  const host = sliderHost();
+  if (host) host.value = next;
+  position.value = next;
+}
+
+function onSlide(event: Event) {
+  const detail = (event as CustomEvent<number>).detail;
+  const host = sliderHost();
+  position.value = Math.round(typeof detail === 'number' ? detail : (host?.value ?? SLIDER_START));
+}
+
+defineExpose({ setValue, position });
 
 const FILL_SHADOW_CSS = `
   :host {
@@ -88,14 +134,26 @@ watch(
 
 <template>
   <figure class="ba" :class="{ 'ba--fill': fill }">
-    <ImgComparisonSlider ref="sliderRef" class="ba__slider" value="45" hover="hover">
+    <ImgComparisonSlider
+      ref="sliderRef"
+      class="ba__slider"
+      :hover="hover ? 'hover' : undefined"
+      role="slider"
+      :aria-label="SLIDER_LABEL"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      :aria-valuenow="position"
+      @slide="onSlide"
+    >
       <img
         ref="firstImg"
         slot="first"
         class="ba__img"
+        :style="framingStyle"
         :src="before"
-        alt="Original image, before processing"
-        :loading="loading"
+        :alt="beforeAlt"
+        :loading="imgLoading"
+        :fetchpriority="imgPriority"
         decoding="async"
         @load="firstLoaded = true"
         @error="firstLoaded = true"
@@ -104,21 +162,39 @@ watch(
         ref="secondImg"
         slot="second"
         class="ba__img"
+        :style="framingStyle"
         :src="after"
-        alt="Result, after processing with Visual AI"
-        :loading="loading"
+        :alt="afterAlt"
+        :loading="imgLoading"
+        :fetchpriority="imgPriority"
         decoding="async"
         @load="secondLoaded = true"
         @error="secondLoaded = true"
       />
+      <span slot="handle" class="ba__grip" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M9 7l-5 5 5 5M15 7l5 5-5 5" />
+        </svg>
+      </span>
     </ImgComparisonSlider>
 
     <transition name="ba-fade">
       <div v-if="!(firstLoaded && secondLoaded)" class="ba__skeleton"></div>
     </transition>
 
-    <figcaption class="ba__tag ba__tag--before">{{ beforeLabel ?? 'Before' }}</figcaption>
-    <figcaption class="ba__tag ba__tag--after">{{ afterLabel ?? 'After' }}</figcaption>
+    <figcaption class="ba__caption">
+      <span class="ba__tag ba__tag--before" aria-hidden="true">{{ beforeLabel ?? 'Before' }}</span>
+      <span class="ba__tag ba__tag--after" aria-hidden="true">{{ afterLabel ?? 'After' }}</span>
+    </figcaption>
   </figure>
 </template>
 
@@ -128,9 +204,9 @@ watch(
   margin: 0;
   border-radius: 20px;
   overflow: hidden;
-  background: #221a14;
-  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.55);
-  border: 1px solid #3a2e22;
+  background: rgb(var(--tw-surface-2));
+  box-shadow: 0 8px 40px rgb(9 7 5 / 0.3);
+  border: 1px solid rgb(var(--tw-hairline));
 }
 
 .ba--fill {
@@ -143,17 +219,50 @@ watch(
 
 .ba__slider {
   --divider-width: 2px;
-  --divider-color: #c98a5a;
-  --default-handle-color: #c98a5a;
-  --default-handle-width: 48px;
-  --default-handle-opacity: 1;
+  --divider-color: rgb(var(--tw-accent));
   display: block;
   width: 100%;
+  touch-action: pan-y;
+
+  /* The native outline is painted under the slotted images; the ring is drawn by .ba::after. */
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+/* Inset ring above the images and inside the clipping frame, so it is never cut off. */
+.ba:has(.ba__slider:focus-visible)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 3px rgb(var(--tw-accent));
+  pointer-events: none;
+}
+
+/* 44px hit area for the draggable handle (WCAG target size). */
+.ba__grip {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 9999px;
+  color: rgb(var(--tw-canvas));
+  background: rgb(var(--tw-accent));
+  box-shadow: 0 2px 12px rgb(9 7 5 / 0.45);
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ba__slider:hover .ba__grip {
+  transform: scale(1.08);
+}
+
+.ba__slider:active .ba__grip {
+  transform: scale(0.94);
 }
 
 .ba--fill .ba__slider {
-  /* The parent frame draws the keyboard focus ring; the host's own ring is clipped by overflow. */
-  outline: none;
   position: absolute;
   inset: 0;
   width: 100%;
@@ -177,9 +286,18 @@ watch(
 .ba__skeleton {
   position: absolute;
   inset: 0;
-  background: linear-gradient(110deg, #221a14 30%, #2d2319 50%, #221a14 70%);
+  background: linear-gradient(
+    110deg,
+    rgb(var(--tw-surface-2)) 30%,
+    rgb(var(--tw-surface-3)) 50%,
+    rgb(var(--tw-surface-2)) 70%
+  );
   background-size: 200% 100%;
   animation: ba-shimmer 1.4s ease-in-out infinite;
+}
+
+.ba__caption {
+  display: contents;
 }
 
 .ba__tag {
@@ -192,7 +310,8 @@ watch(
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgb(var(--tw-ink-primary));
+  /* Chip sits on photos in both themes, so its ink is fixed light over the fixed dark scrim. */
+  color: rgb(247 241 232);
   background: rgba(24, 18, 14, 0.66);
   backdrop-filter: blur(6px);
   border: 1px solid rgba(240, 232, 220, 0.14);
@@ -204,14 +323,14 @@ watch(
   }
   &--after {
     right: 1rem;
-    color: #18120e;
-    background: rgba(201, 138, 90, 0.92);
+    color: rgb(9 7 5);
+    background: rgb(var(--tw-accent) / 0.92);
     border-color: transparent;
   }
 }
 
 .ba-fade-leave-active {
-  transition: opacity 0.4s ease;
+  transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .ba-fade-leave-to {
   opacity: 0;
@@ -229,6 +348,13 @@ watch(
 @media (prefers-reduced-motion: reduce) {
   .ba__skeleton {
     animation: none;
+  }
+
+  .ba__grip,
+  .ba__slider:hover .ba__grip,
+  .ba__slider:active .ba__grip {
+    transition: none;
+    transform: none;
   }
 }
 </style>

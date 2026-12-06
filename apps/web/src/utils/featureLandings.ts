@@ -31,6 +31,10 @@ export interface FeatureLandingCopy {
   h1: string;
   /** 40–60 word extractable definition for people and AI crawlers. */
   definition: string;
+  /** One-sentence hero lede, 20 words or fewer. */
+  lede: string;
+  /** Exactly three short things the tool handles, shown as "What it handles". */
+  handles: [string, string, string];
   howHeading: string;
   steps: string[];
   ctaLabel: string;
@@ -49,6 +53,12 @@ export const FEATURE_LANDINGS: FeatureLandingCopy[] = [
       'Turn a prompt into a studio-grade image on Visual AI. Free daily credits, no Discord, commercial use. Generate photoreal or illustrated stills in the browser.',
     h1: 'Text to image — in the browser',
     definition: `Visual AI is a text-to-image generator: you type a prompt, pick a model, and download a still. ${newAccountCreditsDefinition()} There is no Discord bot and no subscription tier — buy extra credit packs in INR when you need them.`,
+    lede: 'Describe a scene, pick a model, and get a finished still you can download.',
+    handles: [
+      'Photoreal and illustrated stills',
+      'Seven aspect ratios, square to 21:9',
+      'Up to four variations per prompt',
+    ],
     howHeading: 'How to generate an image',
     steps: [
       'Open the generator and write a clear prompt (subject, lighting, style).',
@@ -83,6 +93,12 @@ export const FEATURE_LANDINGS: FeatureLandingCopy[] = [
       'Upscale photos to 4K with AI on Visual AI. Compare models, keep edges sharp, and pay in credits — not a monthly Pro plan. Start with free daily credits.',
     h1: 'AI image upscaler — sharper 4K without mush',
     definition: `Visual AI’s image upscaler rebuilds detail so a small photo can reach up to 4K. Standard upscalers cost ${formatCreditsRange(standardUpscaleCreditRange())}; Clarity Pro and Topaz cost ${formatCreditsRange(premiumUpscaleCreditRange())}. Compare outputs on /compare, then run the same models on your file.`,
+    lede: 'Turn a small photo into a sharp 4K image with edges and texture rebuilt.',
+    handles: [
+      'Soft or low-resolution photos',
+      'Output up to 4K with clean edges',
+      'JPG, PNG and WebP files',
+    ],
     howHeading: 'How to upscale an image',
     steps: [
       'Upload a JPG, PNG, or WebP on the upscaler.',
@@ -117,6 +133,12 @@ export const FEATURE_LANDINGS: FeatureLandingCopy[] = [
     description: `Colorize a black and white photo with AI. Visual AI adds period-appropriate color to family and archival scans. ${transformCreditsLabel('colorize')} per run, free daily credits to start.`,
     h1: 'Colorize black and white photos with AI',
     definition: `Upload a monochrome scan and Visual AI predicts natural color — skin, fabric, sky — without a desktop plugin. Colorize costs ${transformCreditsLabel('colorize')} per image. It is built for family archives, not for inventing a new scene; keep the original file as your master.`,
+    lede: 'Give black and white family photos natural, period-appropriate color.',
+    handles: [
+      'Skin tones, fabric and skies',
+      'Family and archival scans',
+      'Basic and advanced modes',
+    ],
     howHeading: 'How do I colorize an old photo?',
     steps: [
       'Scan or photograph the print so the subject is sharp and well lit.',
@@ -150,6 +172,12 @@ export const FEATURE_LANDINGS: FeatureLandingCopy[] = [
     description: `Restore old photos with AI: repair scratches, fading, and creases. Visual AI Revive is ${transformCreditsLabel('revive')} per image, with free daily credits and optional colorize after repair.`,
     h1: 'Restore old photos — scratches, fade, and tears',
     definition: `Revive is Visual AI’s photo restorer. It reduces scratches, creases, and age noise so faces and handwriting are readable again. A restore costs ${transformCreditsLabel('revive')}. Pair it with Colorize when the print is black and white. Files stay in your account; we do not claim ownership of your family photos.`,
+    lede: 'Repair scratches, creases and fading so faces in old prints read clearly again.',
+    handles: [
+      'Scratches, creases and age noise',
+      'Faded faces and handwriting',
+      'Old family prints',
+    ],
     howHeading: 'How to restore a damaged print',
     steps: [
       'Photograph the print flat, with even light and no glare.',
@@ -184,6 +212,12 @@ export const FEATURE_LANDINGS: FeatureLandingCopy[] = [
     description: `Remove image backgrounds with AI in the browser. Visual AI isolates the subject for listings and composites. ${transformCreditsLabel('remove_bg')} per image, free daily credits, PNG download.`,
     h1: 'AI background remover for product and portraits',
     definition: `Visual AI’s background remover isolates the subject so you can drop it on a new backdrop or keep a transparent PNG. Each run costs ${transformCreditsLabel('remove_bg')}. It is a photo tool in the same studio as generate, upscale, colorize, and restore — not a separate desktop app.`,
+    lede: 'Isolate a person or product and download a clean transparent PNG.',
+    handles: [
+      'Portraits and product shots',
+      'Pets and everyday objects',
+      'Transparent PNG for shops and slides',
+    ],
     howHeading: 'How to remove a background',
     steps: [
       'Upload a photo with a clear subject.',

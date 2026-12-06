@@ -167,11 +167,11 @@ onBeforeUnmount(() => {
     mix-blend-mode: overlay;
   }
 
-  // Subtle darkening at the edges focuses attention toward the centre.
+  // Edges fade to the theme canvas (dark in dark, cream in light) to focus attention toward the centre.
   &__vignette {
     position: absolute;
     inset: 0;
-    background: radial-gradient(120% 90% at 50% 35%, transparent 55%, rgba(10, 7, 5, 0.55) 100%);
+    background: radial-gradient(120% 90% at 50% 35%, transparent 55%, rgb(var(--tw-canvas) / 0.55) 100%);
   }
 }
 </style>

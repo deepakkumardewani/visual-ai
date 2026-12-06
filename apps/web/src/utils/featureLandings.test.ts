@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { DAILY_CREDITS, SIGNUP_CREDITS } from '@visual-ai/shared';
 import { describe, expect, it } from 'vitest';
 
@@ -7,6 +10,7 @@ import {
   freeTierSignupFaqAnswer,
   newAccountCreditsDefinition,
 } from '@/utils/seo';
+import { FEATURE_SAMPLES, type SampledFeature } from '@/utils/featureSamples';
 import {
   FEATURE_LANDINGS,
   featureLandingByPath,
@@ -35,6 +39,29 @@ describe('featureLandings', () => {
       expect(landing.definition.split(/\s+/).length).toBeGreaterThan(20);
       expect(landing.steps.length).toBeGreaterThanOrEqual(3);
       expect(landing.faqs.length).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('gives every landing a short lede and three handled items', () => {
+    for (const landing of FEATURE_LANDINGS) {
+      expect(landing.lede.split(/\s+/).length).toBeLessThanOrEqual(20);
+      expect(landing.handles).toHaveLength(3);
+    }
+  });
+
+  it('has at least 3 samples per landing and every file exists in public/landing', () => {
+    const publicDir = resolve(__dirname, '../../public');
+    for (const landing of FEATURE_LANDINGS) {
+      const entry = FEATURE_SAMPLES[landing.feature as SampledFeature];
+      expect(entry.samples.length).toBeGreaterThanOrEqual(3);
+      const paths = entry.samples.flatMap((sample) => {
+        if (entry.kind === 'compare')
+          return [(sample as { before: string }).before, (sample as { after: string }).after];
+        if (entry.kind === 'cutout')
+          return [(sample as { original: string }).original, (sample as { cutout: string }).cutout];
+        return [(sample as { url: string }).url];
+      });
+      for (const path of paths) expect(existsSync(resolve(publicDir, `.${path}`)), path).toBe(true);
     }
   });
 

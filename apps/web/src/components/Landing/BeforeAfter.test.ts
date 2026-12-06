@@ -75,4 +75,29 @@ describe('BeforeAfter', () => {
     expect(wrapper.get('figure').classes()).toContain('ba--fill');
     vi.unstubAllGlobals();
   });
+
+  it('marks the first stage image eager with high priority and uses one figcaption', () => {
+    const wrapper = mount(BeforeAfter, {
+      props: { before: '/b.webp', after: '/a.webp', eager: true, alt: 'Old print' },
+      global: { stubs: { ImgComparisonSlider: sliderStub } },
+    });
+
+    for (const img of wrapper.findAll('img')) {
+      expect(img.attributes('loading')).toBeUndefined();
+      expect(img.attributes('fetchpriority')).toBe('high');
+    }
+    expect(wrapper.findAll('figcaption')).toHaveLength(1);
+    expect(wrapper.findAll('figcaption [aria-hidden="true"]')).toHaveLength(2);
+    expect(wrapper.findAll('img')[0].attributes('alt')).toBe('Old print, before');
+  });
+
+  it('lazy loads by default and exposes setValue', () => {
+    const wrapper = mount(BeforeAfter, {
+      props: { before: '/b.webp', after: '/a.webp' },
+      global: { stubs: { ImgComparisonSlider: sliderStub } },
+    });
+    expect(wrapper.find('img').attributes('loading')).toBe('lazy');
+    (wrapper.vm as unknown as { setValue: (n: number) => void }).setValue(62);
+    expect((wrapper.vm as unknown as { position: number }).position).toBe(62);
+  });
 });

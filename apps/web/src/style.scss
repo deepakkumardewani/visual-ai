@@ -48,6 +48,10 @@
   --tw-border-light: 42 33 25;
   /* Copper wax-seal — matches Tailwind accent.DEFAULT #C98A5A */
   --tw-accent: 201 138 90;
+  /* Overlays that sit on photos: the same dark scrim and light ink in both themes. */
+  --tw-scrim: 9 7 5;
+  --tw-on-scrim: 250 246 241;
+  --tw-on-scrim-muted: 186 170 154;
 }
 .tw-dark {
   --tw-canvas: 9 7 5;

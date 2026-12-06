@@ -1,13 +1,13 @@
 window.DASHBOARD = {
  "kind": "fixes",
  "schema": 1,
- "generatedAt": "2026-12-06T10:16:08.219Z",
+ "generatedAt": "2026-12-06T16:57:53.729Z",
  "maxAttempts": 5,
  "list": {
   "slug": "fixes-2026-12-06-coming-soon-product-pages",
   "title": "Coming-soon surfaces, tool empty states, picker scroll, landing FAQ and nav, product pages",
   "state": "open",
-  "runState": "idle",
+  "runState": "running",
   "rounds": [
    {
     "n": 1,
@@ -24,32 +24,82 @@ window.DASHBOARD = {
   "items": 20,
   "byStatus": {
    "dropped": 0,
-   "committed": 3,
+   "committed": 4,
    "needs-you": 0,
-   "building": 0,
-   "reviewing": 0,
    "design-qa": 0,
    "verifying": 0,
+   "reviewing": 0,
+   "building": 0,
    "failed": 0,
+   "waiting": 0,
    "passed": 0,
-   "queued": 3,
+   "queued": 2,
    "todo": 0
   }
  },
- "costUsd": 23.5143,
- "elapsedMs": 20963012,
+ "costUsd": 29.1586,
+ "elapsedMs": 44700764,
  "costByRole": {
-  "ui-builder": 3.562,
+  "ui-builder": 5.2021,
   "design-qa": 5.9433,
-  "builder": 1.6938,
-  "reviewer-ux": 0.7526,
-  "reviewer-code": 1.1616,
+  "builder": 2.1281,
+  "reviewer-ux": 1.2228,
+  "reviewer-code": 1.4263,
   "verifier": 7.0532,
   "unit": 0.3922,
+  "e2e-engineer": 0.1861,
+  "unit-test-engineer": 0.1619,
   "issue-writer": 0.5956,
+  "phase-verifier": 2.4869,
   "scout": 2.36
  },
- "current": null,
+ "current": {
+  "batch": "B3",
+  "issues": [
+   "F6"
+  ],
+  "stage": "",
+  "headline": null,
+  "headlineSince": null,
+  "since": "2026-12-06T10:16:15.990Z",
+  "tasks": [
+   {
+    "id": "F6.1",
+    "status": "done",
+    "since": null
+   },
+   {
+    "id": "F6.2",
+    "status": "done",
+    "since": null
+   },
+   {
+    "id": "F6.3",
+    "status": "done",
+    "since": null
+   },
+   {
+    "id": "F6.4",
+    "status": "done",
+    "since": null
+   },
+   {
+    "id": "F6.5",
+    "status": "done",
+    "since": null
+   },
+   {
+    "id": "F6.6",
+    "status": "done",
+    "since": null
+   },
+   {
+    "id": "F6.7",
+    "status": "done",
+    "since": null
+   }
+  ]
+ },
  "nextCommand": "/build-fixes agent_docs/fixes/2026-12-06-coming-soon-product-pages/ISSUES.md",
  "batches": [
   {
@@ -74,7 +124,13 @@ window.DASHBOARD = {
    "costUsd": 13.136799999999997,
    "elapsedMs": 35415587,
    "startedAt": "2026-12-06T04:19:55.856Z",
-   "endedAt": "2026-12-06T10:00:34.481Z"
+   "endedAt": "2026-12-06T10:00:34.481Z",
+   "summary": {
+    "parts": [],
+    "whole": false,
+    "verified": 5,
+    "total": 5
+   }
   },
   {
    "id": "B2",
@@ -85,12 +141,12 @@ window.DASHBOARD = {
    "status": "committed",
    "stage": null,
    "commit": {
-    "sha": "063c976632e30ffa3ad5fc82db5e3585f02c8bbe",
-    "short": "063c976",
+    "sha": "5aad4ca88d6d726002573cac4b075624ac8df9e4",
+    "short": "5aad4ca",
     "branch": "fix/misc-issues",
     "pushed": "yes",
     "subject": "fix(web): tool empty-state examples and product-page nav (F2, F5)",
-    "at": "2026-12-06T10:16:00.752Z",
+    "at": "2026-12-06T10:16:12.112Z",
     "issues": [
      "F2",
      "F5"
@@ -100,20 +156,34 @@ window.DASHBOARD = {
    "costUsd": 7.5716,
    "elapsedMs": 752534,
    "startedAt": "2026-12-06T05:57:40.135Z",
-   "endedAt": "2026-12-06T10:16:00.752Z"
+   "endedAt": "2026-12-06T10:16:12.112Z",
+   "summary": {
+    "parts": [],
+    "whole": false,
+    "verified": 4,
+    "total": 4
+   }
   },
   {
    "id": "B3",
    "issues": [
     "F6"
    ],
-   "status": "queued",
-   "stage": null,
+   "status": "active",
+   "stage": "",
+   "headline": null,
+   "headlineSince": null,
    "commit": null,
-   "costUsd": null,
-   "elapsedMs": null,
-   "startedAt": null,
-   "endedAt": null
+   "costUsd": 5.6444,
+   "elapsedMs": 154872681,
+   "startedAt": "2026-12-06T10:16:15.990Z",
+   "endedAt": null,
+   "summary": {
+    "parts": [],
+    "whole": false,
+    "verified": 7,
+    "total": 7
+   }
   },
   {
    "id": "B4",
@@ -127,7 +197,13 @@ window.DASHBOARD = {
    "costUsd": null,
    "elapsedMs": null,
    "startedAt": null,
-   "endedAt": null
+   "endedAt": null,
+   "summary": {
+    "parts": [],
+    "whole": false,
+    "verified": 0,
+    "total": 4
+   }
   }
  ],
  "issues": [
@@ -178,6 +254,7 @@ window.DASHBOARD = {
      "title": "Coming-soon data source tied to the flag registry",
      "kind": "implementation",
      "status": "done",
+     "since": null,
      "attempts": 2,
      "model": null,
      "agent": "phase-builder",
@@ -232,6 +309,7 @@ window.DASHBOARD = {
      "title": "Unit: coming-soon helper tests",
      "kind": "unit",
      "status": "done",
+     "since": null,
      "attempts": 2,
      "model": null,
      "agent": "unit-test-engineer",
@@ -267,6 +345,7 @@ window.DASHBOARD = {
      "title": "Coming-soon slides in the What's new modal",
      "kind": "implementation",
      "status": "done",
+     "since": null,
      "attempts": 5,
      "model": null,
      "agent": "ui-builder",
@@ -474,6 +553,7 @@ window.DASHBOARD = {
      "title": "Soon entries in header nav menus",
      "kind": "implementation",
      "status": "done",
+     "since": null,
      "attempts": 1,
      "model": null,
      "agent": "ui-builder",
@@ -573,6 +653,7 @@ window.DASHBOARD = {
      "title": "Coming-soon destination page instead of silent redirect",
      "kind": "implementation",
      "status": "done",
+     "since": null,
      "attempts": 2,
      "model": null,
      "agent": "ui-builder",
@@ -746,7 +827,13 @@ window.DASHBOARD = {
     "batch": "B1"
    },
    "costUsd": 13.136799999999997,
-   "elapsedMs": 35415587
+   "elapsedMs": 35415587,
+   "summary": {
+    "parts": [],
+    "whole": false,
+    "verified": 5,
+    "total": 5
+   }
   },
   {
    "id": "F2",
@@ -789,6 +876,7 @@ window.DASHBOARD = {
      "title": "Per-tool example data from existing landing assets",
      "kind": "implementation",
      "status": "done",
+     "since": null,
      "attempts": 1,
      "model": null,
      "agent": "phase-builder",
@@ -814,20 +902,20 @@ window.DASHBOARD = {
       {
        "kind": "code",
        "model": "sonnet",
-       "verdict": "PASS",
-       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-code-sonnet-b2-a2.md"
+       "verdict": "pending",
+       "report": null
       },
       {
        "kind": "ux",
        "model": "sonnet",
-       "verdict": "PASS",
-       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-ux-sonnet-b2-a2.md"
+       "verdict": "pending",
+       "report": null
       }
      ],
      "verifier": {
       "routed": true,
-      "verdict": "PASS",
-      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-b2-a2.md"
+      "verdict": "pending",
+      "report": null
      },
      "evidence": "`vitest run src/utils/toolEmptyExamples.test.ts` passes. It runs it.each over all 4 TRANSFORM_FEATURES, checks 3 steps and a caption, and checks with existsSync that each before/after file is in apps/web/public. toolEmptyExamples.ts takes its pairs from landing.ts (the TOOLS compare media plus the newly exported REMOVE_BG_PAIRS), so no hashed filename is duplicated. In the browser all 8 images loa",
      "lastFailure": null,
@@ -840,6 +928,7 @@ window.DASHBOARD = {
      "title": "Rebuild ToolFeedEmpty with example and steps",
      "kind": "implementation",
      "status": "done",
+     "since": null,
      "attempts": 1,
      "model": null,
      "agent": "ui-builder",
@@ -960,12 +1049,12 @@ window.DASHBOARD = {
     "report": "reports/design-qa/fixes-2026-12-06-coming-soon-product-pages-designqa-B2-r1-20261206-154316.md"
    },
    "commit": {
-    "sha": "063c976632e30ffa3ad5fc82db5e3585f02c8bbe",
-    "short": "063c976",
+    "sha": "5aad4ca88d6d726002573cac4b075624ac8df9e4",
+    "short": "5aad4ca",
     "branch": "fix/misc-issues",
     "pushed": "yes",
     "subject": "fix(web): tool empty-state examples and product-page nav (F2, F5)",
-    "at": "2026-12-06T10:16:00.752Z",
+    "at": "2026-12-06T10:16:12.112Z",
     "issues": [
      "F2",
      "F5"
@@ -973,7 +1062,13 @@ window.DASHBOARD = {
     "batch": "B2"
    },
    "costUsd": 6.2334,
-   "elapsedMs": 752534
+   "elapsedMs": 752534,
+   "summary": {
+    "parts": [],
+    "whole": false,
+    "verified": 2,
+    "total": 2
+   }
   },
   {
    "id": "F3",
@@ -1013,6 +1108,7 @@ window.DASHBOARD = {
      "title": "Stop scroll chaining and repositioning from the panel's own scroll",
      "kind": "implementation",
      "status": "todo",
+     "since": null,
      "attempts": 0,
      "model": "sonnet",
      "agent": "phase-builder",
@@ -1073,6 +1169,7 @@ window.DASHBOARD = {
      "title": "Reposition on content resize and keep keyboard focus visible",
      "kind": "implementation",
      "status": "todo",
+     "since": null,
      "attempts": 0,
      "model": "sonnet",
      "agent": "phase-builder",
@@ -1138,6 +1235,7 @@ window.DASHBOARD = {
      "title": "Unit: regression coverage for picker scroll",
      "kind": "unit",
      "status": "todo",
+     "since": null,
      "attempts": 0,
      "model": "sonnet",
      "agent": "unit-test-engineer",
@@ -1172,7 +1270,13 @@ window.DASHBOARD = {
    "designQa": null,
    "commit": null,
    "costUsd": null,
-   "elapsedMs": null
+   "elapsedMs": null,
+   "summary": {
+    "parts": [],
+    "whole": false,
+    "verified": 0,
+    "total": 3
+   }
   },
   {
    "id": "F4",
@@ -1211,6 +1315,7 @@ window.DASHBOARD = {
      "title": "Widen FAQ to the shared container with a two-column desktop layout",
      "kind": "implementation",
      "status": "todo",
+     "since": null,
      "attempts": 0,
      "model": "sonnet",
      "agent": "ui-builder",
@@ -1274,7 +1379,13 @@ window.DASHBOARD = {
    "designQa": null,
    "commit": null,
    "costUsd": null,
-   "elapsedMs": null
+   "elapsedMs": null,
+   "summary": {
+    "parts": [],
+    "whole": false,
+    "verified": 0,
+    "total": 1
+   }
   },
   {
    "id": "F5",
@@ -1312,6 +1423,7 @@ window.DASHBOARD = {
      "title": "Per-page nav links in LandingNav",
      "kind": "implementation",
      "status": "done",
+     "since": null,
      "attempts": 1,
      "model": null,
      "agent": "phase-builder",
@@ -1348,20 +1460,20 @@ window.DASHBOARD = {
       {
        "kind": "code",
        "model": "sonnet",
-       "verdict": "PASS",
-       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-code-sonnet-b2-a1.md"
+       "verdict": "pending",
+       "report": null
       },
       {
        "kind": "ux",
        "model": "sonnet",
-       "verdict": "PASS",
-       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-ux-sonnet-b2-a1.md"
+       "verdict": "pending",
+       "report": null
       }
      ],
      "verifier": {
       "routed": true,
-      "verdict": "PASS",
-      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-b2-a1.md"
+      "verdict": "pending",
+      "report": null
      },
      "evidence": "On all 5 product pages (photo-restorer, text-to-image, image-upscaler, colorize-photo, remove-background) the header lists only \"How it works\" (#how-<feature>) and \"FAQ\" (#faq). For every link, document.querySelector(href) exists and clicking it from scrollY 0 scrolls the target to top≈8px (scrollY 634–1313). The mobile sheet at 390 lists the same 2 links plus Start free, and its FAQ link scrolls ",
      "lastFailure": null,
@@ -1380,6 +1492,7 @@ window.DASHBOARD = {
      "title": "Show the V logo mark left of the wordmark",
      "kind": "implementation",
      "status": "done",
+     "since": null,
      "attempts": 1,
      "model": null,
      "agent": "phase-builder",
@@ -1408,20 +1521,20 @@ window.DASHBOARD = {
       {
        "kind": "code",
        "model": "sonnet",
-       "verdict": "PASS",
-       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-code-sonnet-b2-a1.md"
+       "verdict": "pending",
+       "report": null
       },
       {
        "kind": "ux",
        "model": "sonnet",
-       "verdict": "PASS",
-       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-ux-sonnet-b2-a1.md"
+       "verdict": "pending",
+       "report": null
       }
      ],
      "verifier": {
       "routed": true,
-      "verdict": "PASS",
-      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-b2-a1.md"
+      "verdict": "pending",
+      "report": null
      },
      "evidence": "The V mark (34x34) sits left of the wordmark on Home and the product pages at 1440 and 390, and both are vertically centred on y≈38. The light theme was checked on /photo-restorer at 1440 and 390 (new shots F5/F5.2-3.png and F5.2-4.png). Dark is covered by the builder shots, which were verified. Clicking the logo on /image-upscaler goes to `/`. Nav height is 76px whether the mark is hidden or show",
      "lastFailure": null,
@@ -1453,12 +1566,12 @@ window.DASHBOARD = {
    ],
    "designQa": null,
    "commit": {
-    "sha": "063c976632e30ffa3ad5fc82db5e3585f02c8bbe",
-    "short": "063c976",
+    "sha": "5aad4ca88d6d726002573cac4b075624ac8df9e4",
+    "short": "5aad4ca",
     "branch": "fix/misc-issues",
     "pushed": "yes",
     "subject": "fix(web): tool empty-state examples and product-page nav (F2, F5)",
-    "at": "2026-12-06T10:16:00.752Z",
+    "at": "2026-12-06T10:16:12.112Z",
     "issues": [
      "F2",
      "F5"
@@ -1466,7 +1579,13 @@ window.DASHBOARD = {
     "batch": "B2"
    },
    "costUsd": 1.3382,
-   "elapsedMs": null
+   "elapsedMs": null,
+   "summary": {
+    "parts": [],
+    "whole": false,
+    "verified": 2,
+    "total": 2
+   }
   },
   {
    "id": "F6",
@@ -1477,7 +1596,7 @@ window.DASHBOARD = {
    "area": "feature-landing",
    "round": 1,
    "batch": "B3",
-   "status": "queued",
+   "status": "committed",
    "needsYou": false,
    "decisions": [
     {
@@ -1525,9 +1644,10 @@ window.DASHBOARD = {
      "id": "F6.1",
      "title": "Shared per-tool sample data and new copy fields",
      "kind": "implementation",
-     "status": "todo",
-     "attempts": 0,
-     "model": "sonnet",
+     "status": "done",
+     "since": null,
+     "attempts": 1,
+     "model": null,
      "agent": "phase-builder",
      "risk": "low",
      "surfaces": [
@@ -1543,15 +1663,15 @@ window.DASHBOARD = {
      "acceptance": [
       {
        "text": "Every landing has at least 3 samples, and every path resolves to a file in `public/landing`",
-       "done": false
+       "done": true
       },
       {
        "text": "Examples.vue renders the same pairs as before",
-       "done": false
+       "done": true
       },
       {
        "text": "h1, title, description and definition are byte-identical",
-       "done": false
+       "done": true
       }
      ],
      "verify": [
@@ -1562,34 +1682,35 @@ window.DASHBOARD = {
       {
        "kind": "code",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-code-sonnet-b3-a3-f61.md"
       },
       {
        "kind": "ux",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-ux-sonnet-b3-a3.md"
       }
      ],
      "verifier": {
       "routed": true,
-      "verdict": "pending",
-      "report": null
+      "verdict": "PASS",
+      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-b3-a3.md"
      },
-     "evidence": null,
+     "evidence": "`bunx vitest run src/utils/featureLandings.test.ts src/utils/featureSamples.test.ts src/pages/FeatureLanding.test.ts src/components/Landing` 12 files 89/89; `git diff -U0 featureLandings.ts | rg \"^-.*(h1|title|description|definition):\"` prints nothing; 1 H1 per page on all 5 routes (live + prerendered); framing data added in featureSamples.ts changes no sample paths",
      "lastFailure": null,
      "proof": [],
-     "costUsd": null,
-     "elapsedMs": null
+     "costUsd": 0.9614,
+     "elapsedMs": 23737751
     },
     {
      "id": "F6.2",
      "title": "Hero rebuild, stage-first, with the signature compare slider",
      "kind": "implementation",
-     "status": "todo",
-     "attempts": 0,
-     "model": "sonnet",
+     "status": "done",
+     "since": null,
+     "attempts": 2,
+     "model": null,
      "agent": "ui-builder",
      "risk": "medium",
      "surfaces": [
@@ -1600,26 +1721,30 @@ window.DASHBOARD = {
       "apps/web/src/components/Landing/FeatureStage.vue",
       "apps/web/src/components/Landing/BeforeAfter.vue",
       "apps/web/src/components/Landing/LandingToolMedia.vue",
+      "apps/web/src/components/Landing/LandingToolMedia.test.ts",
       "apps/web/src/pages/FeatureLanding.vue",
       "apps/web/src/components/Landing/FeatureLandingHero.test.ts",
-      "apps/web/src/components/Landing/BeforeAfter.test.ts"
+      "apps/web/src/components/Landing/BeforeAfter.test.ts",
+      "apps/web/src/components/Landing/AmbientCanvas.vue",
+      "apps/web/src/style.scss",
+      "apps/web/src/components.d.ts"
      ],
      "acceptance": [
       {
        "text": "At 1280x800 the H1, lede, primary CTA and at least 80% of the stage are visible without scrolling on all 5 pages",
-       "done": false
+       "done": true
       },
       {
        "text": "At 375 there is no empty band over 48px between the stage and the next section",
-       "done": false
+       "done": true
       },
       {
        "text": "Picking a sample thumbnail swaps the stage; arrow keys move the slider and the radiogroup selection",
-       "done": false
+       "done": true
       },
       {
        "text": "The first stage image has no `loading=\"lazy\"`, and each page has one H1",
-       "done": false
+       "done": true
       }
      ],
      "verify": [
@@ -1630,34 +1755,86 @@ window.DASHBOARD = {
       {
        "kind": "code",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-code-sonnet-b3-a3.md"
       },
       {
        "kind": "ux",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-ux-sonnet-b3-a3.md"
       }
      ],
      "verifier": {
       "routed": true,
-      "verdict": "pending",
-      "report": null
+      "verdict": "PASS",
+      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-b3-a3.md"
      },
-     "evidence": null,
+     "evidence": "slider focus ring now visible and instant: `.ba::after` inset 3px rgb(201,138,90) box-shadow, transition-duration 0s, `:focus-visible` true; focused vs unfocused frame differs only in edge pixels (1440 dark 6322 px, 1440 light 6317, 375 dark 3128, 375 light 3123, all on the 8px border band); light theme has no grey band: viewport edge pixels at 99% height = canvas (luminance 246 at 1440, 237-243 a",
      "lastFailure": null,
-     "proof": [],
-     "costUsd": null,
-     "elapsedMs": null
+     "proof": [
+      {
+       "href": "shots/F6/F6.2-1.png",
+       "caption": "Photo restorer hero, 1440 dark: stage-first compare slider on a visibly damaged print, sample strip below",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.2-2.png",
+       "caption": "Photo restorer hero, 1440 light",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.2-3.png",
+       "caption": "Background remover hero, 375 dark: copy then cutout stage",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.2-4.png",
+       "caption": "Colorize stage, 375 light: BEFORE and AFTER chips both legible over the slider",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.2-5.png",
+       "caption": "Focused slider, 1440 dark: full copper inset ring",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.2-6.png",
+       "caption": "Focused slider, 1440 light: full copper inset ring",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.2-7.png",
+       "caption": "Page bottom, 1440 light: no grey band",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.2-8.png",
+       "caption": "Focused slider, 375 light",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.2-9.png",
+       "caption": "Photo restorer hero, 1440 dark, current build: H1, lede, CTAs and the whole compare stage (current hero sample, faded family print) above the fold",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.2-10.png",
+       "caption": "Photo restorer hero, 1440 light, current build: canvas stays clean cream to the bottom edge, no grey band",
+       "kind": "proof"
+      }
+     ],
+     "costUsd": 0.7534,
+     "elapsedMs": 23593829
     },
     {
      "id": "F6.3",
      "title": "Body sections: In short, steps rail, results wall, closing CTA, image-led more tools",
      "kind": "implementation",
-     "status": "todo",
-     "attempts": 0,
-     "model": "sonnet",
+     "status": "done",
+     "since": null,
+     "attempts": 2,
+     "model": null,
      "agent": "ui-builder",
      "risk": "medium",
      "surfaces": [
@@ -1672,24 +1849,26 @@ window.DASHBOARD = {
       "apps/web/src/components/Landing/FeatureClosingCta.vue",
       "apps/web/src/components/Landing/FeatureLandingSteps.test.ts",
       "apps/web/src/components/Landing/FeatureLandingMore.test.ts",
-      "apps/web/src/pages/FeatureLanding.test.ts"
+      "apps/web/src/pages/FeatureLanding.test.ts",
+      "apps/web/src/composables/useLenis.ts",
+      "apps/web/src/components/Landing/LandingNav.vue"
      ],
      "acceptance": [
       {
        "text": "Section order is hero, In short, How it works, Results, FAQ, closing CTA, Also in the studio, and each page shows only real sample images",
-       "done": false
+       "done": true
       },
       {
        "text": "More-tools tiles show an image and a label and link to the four other pages",
-       "done": false
+       "done": true
       },
       {
        "text": "The closing CTA goes to `createPath` and uses the same `ctaLabel`",
-       "done": false
+       "done": true
       },
       {
        "text": "The \"How it works\" title wraps to at most 2 lines at 1440",
-       "done": false
+       "done": true
       }
      ],
      "verify": [
@@ -1700,34 +1879,71 @@ window.DASHBOARD = {
       {
        "kind": "code",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-code-sonnet-b3-a3.md"
       },
       {
        "kind": "ux",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-ux-sonnet-b3-a3.md"
       }
      ],
      "verifier": {
       "routed": true,
-      "verdict": "pending",
-      "report": null
+      "verdict": "PASS",
+      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-b3-a3.md"
      },
-     "evidence": null,
+     "evidence": "results-wall tile click lands the stage fully below the nav: image-upscaler and photo-restorer, 1440 motion dark/light stage top 156 vs nav bottom 79, 1440 reduced dark/light 86 vs 70, 375 motion dark 164 vs 66, 375 reduced dark/light 82 vs 66; BEFORE/AFTER tag top always below the nav; clicked tile becomes the checked radio; marketing e2e \"results wall tile loads that sample into the stage\" passe",
      "lastFailure": null,
-     "proof": [],
-     "costUsd": null,
-     "elapsedMs": null
+     "proof": [
+      {
+       "href": "shots/F6/F6.3-1.png",
+       "caption": "Colorize full page, 1440 light: In short, What it handles, steps, results wall, FAQ, closing CTA, image-led more tools",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.3-2.png",
+       "caption": "Photo restorer full page, 375 light",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.3-3.png",
+       "caption": "Image upscaler after choosing a results tile by keyboard: focus ring on the stage's selected thumb, 1440 wide, light theme",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.3-4.png",
+       "caption": "Image upscaler after choosing a results tile by keyboard: focus ring on the stage's selected thumb, 375 wide, light theme",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.3-5.png",
+       "caption": "Results tile clicked, 1440 wide, dark: the stage with BEFORE/AFTER tags sits fully below the nav.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.3-6.png",
+       "caption": "Results tile clicked, 375 wide, dark: stage and BEFORE/AFTER tags clear the nav.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.3-7.png",
+       "caption": "Enter on a tile, 1440 wide, light, reduced motion: stage below nav, focus ring on the checked radio.",
+       "kind": "proof"
+      }
+     ],
+     "costUsd": 1.2094,
+     "elapsedMs": 23593830
     },
     {
      "id": "F6.4",
      "title": "Motion: hero entrance, slider hint, reveals, rail draw, prerender-safe",
      "kind": "implementation",
-     "status": "todo",
-     "attempts": 0,
-     "model": "sonnet",
+     "status": "done",
+     "since": null,
+     "attempts": 2,
+     "model": null,
      "agent": "ui-builder",
      "risk": "medium",
      "surfaces": [
@@ -1744,19 +1960,19 @@ window.DASHBOARD = {
      "acceptance": [
       {
        "text": "On first scroll into view the slider nudges once and rests at 50, and does not replay after a sample switch or on revisit within the session",
-       "done": false
+       "done": true
       },
       {
        "text": "With reduced motion there is no nudge, reveal or rail draw, and all content is visible immediately",
-       "done": false
+       "done": true
       },
       {
        "text": "Prerendered HTML for all 5 routes contains no inline `opacity: 0`",
-       "done": false
+       "done": true
       },
       {
        "text": "Hover, press and focus states respond within 150-200ms, with an instant focus ring",
-       "done": false
+       "done": true
       }
      ],
      "verify": [
@@ -1768,34 +1984,51 @@ window.DASHBOARD = {
       {
        "kind": "code",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-code-sonnet-b3-a3.md"
       },
       {
        "kind": "ux",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-ux-sonnet-b3-a3.md"
       }
      ],
      "verifier": {
       "routed": true,
-      "verdict": "pending",
-      "report": null
+      "verdict": "PASS",
+      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-b3-a3.md"
      },
-     "evidence": null,
+     "evidence": "tile focus ring `.tile::after` inset 3px accent, 0s, visible in 1440/375 light/dark; hint first visit 38.0..62.0 settling at 50, after sample switch and on reload only [50]; reduced motion (dark + light): handle only [50], no content left under opacity 0.99 after jumping to the bottom (only the intentionally dimmed 0.72 unselected thumbs), rail `.how__list::after` transform none and no `is-armed`;",
      "lastFailure": null,
-     "proof": [],
-     "costUsd": null,
-     "elapsedMs": null
+     "proof": [
+      {
+       "href": "shots/F6/F6.4-1.png",
+       "caption": "Compare slider focused via keyboard, reduced motion, 1440 dark: 3px copper inset ring fully visible, appears instantly",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.4-2.png",
+       "caption": "Results-wall tile focused via keyboard, reduced motion, 1440 dark: copper inset ring now drawn above the images (was hidden)",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.4-3.png",
+       "caption": "Sample thumb focused via keyboard, reduced motion, 375 dark: outline ring unclipped in the strip",
+       "kind": "proof"
+      }
+     ],
+     "costUsd": 0.7534,
+     "elapsedMs": 23593830
     },
     {
      "id": "F6.5",
      "title": "Per-page content and art direction pass",
      "kind": "implementation",
-     "status": "todo",
-     "attempts": 0,
-     "model": "sonnet",
+     "status": "done",
+     "since": null,
+     "attempts": 2,
+     "model": null,
      "agent": "ui-builder",
      "risk": "low",
      "surfaces": [
@@ -1808,15 +2041,15 @@ window.DASHBOARD = {
      "acceptance": [
       {
        "text": "On each page's hero sample the before/after difference is obvious at 375 width",
-       "done": false
+       "done": true
       },
       {
        "text": "Every sample image has specific alt text, not \"example 1\"",
-       "done": false
+       "done": true
       },
       {
        "text": "The copy contains no banned words (seamless, supercharge, unlock, world-class)",
-       "done": false
+       "done": true
       }
      ],
      "verify": [
@@ -1827,34 +2060,101 @@ window.DASHBOARD = {
       {
        "kind": "code",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-code-sonnet-b3-a3.md"
       },
       {
        "kind": "ux",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-ux-sonnet-b3-a3.md"
       }
      ],
      "verifier": {
       "routed": true,
-      "verdict": "pending",
-      "report": null
+      "verdict": "PASS",
+      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-b3-a3.md"
      },
-     "evidence": null,
+     "evidence": "upscaler hero at 375, handle 50: 2.3x detail crop, the head on the before half is visibly blocky and the beak on the after half is clean (DPR 1 and DPR 3 seam crops; handle 100 vs 0 of the same region confirms blocky vs sharp feathers); colorize (grey vs colour, man straddles seam) and restorer (grainy teal print vs clean, 1.8x on the girl) also obvious, same in light; alt text specific per sample",
      "lastFailure": null,
-     "proof": [],
-     "costUsd": null,
-     "elapsedMs": null
+     "proof": [
+      {
+       "href": "shots/F6/F6.5-1.png",
+       "caption": "Photo restorer hero: faded blue-green print against the restored result, 375 wide, dark theme, handle at 50",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.5-2.png",
+       "caption": "Colorize hero: grey scan against the colourised result, 375 wide, dark theme, handle at 50",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.5-3.png",
+       "caption": "Upscaler hero: soft hummingbird against the sharp 4K result, 375 wide, dark theme, handle at 50",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.5-4.png",
+       "caption": "Remove background hero: cutout on transparent grid with original inset, 375 wide, dark theme, handle at 50",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.5-5.png",
+       "caption": "Text to image hero: sample with its real prompt, 375 wide, dark theme, handle at 50",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.5-6.png",
+       "caption": "image-upscaler hero stage, handle at 50, 375px, dark",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.5-7.png",
+       "caption": "colorize-photo hero stage, handle at 50, 375px, dark",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.5-8.png",
+       "caption": "photo-restorer hero stage, handle at 50, 375px, dark",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.5-9.png",
+       "caption": "remove-background hero stage, handle at 50, 375px, dark",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.5-10.png",
+       "caption": "text-to-image hero stage, handle at 50, 375px, dark",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.5-11.png",
+       "caption": "image-upscaler hero stage, handle at 50, 1440px, dark",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.5-12.png",
+       "caption": "Upscaler hero stage, 375 dark, handle at 50: 2.3x detail crop, blocky low-res feathers on the left against the crisp beak and petals on the right",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F6/F6.5-13.png",
+       "caption": "Upscaler hero stage, 375 wide (3x pixel density), dark, handle at 50: the head on the left half is the blocky low-res input; the beak on the right half is the clean upscale (the pink petals are out-of-focus bokeh in both)",
+       "kind": "proof"
+      }
+     ],
+     "costUsd": 0.9082,
+     "elapsedMs": 22843076
     },
     {
      "id": "F6.6",
      "title": "Unit: featureSamples covers every landing with existing assets",
      "kind": "unit",
-     "status": "todo",
-     "attempts": 0,
-     "model": "sonnet",
+     "status": "done",
+     "since": null,
+     "attempts": 1,
+     "model": null,
      "agent": "unit-test-engineer",
      "risk": "low",
      "surfaces": [],
@@ -1864,7 +2164,7 @@ window.DASHBOARD = {
      "acceptance": [
       {
        "text": "Coverage target met for `featureSamples.ts`",
-       "done": false
+       "done": true
       }
      ],
      "verify": [
@@ -1873,22 +2173,23 @@ window.DASHBOARD = {
      "reviewers": [],
      "verifier": {
       "routed": true,
-      "verdict": "pending",
-      "report": null
+      "verdict": "PASS",
+      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-b3-a1.md"
      },
-     "evidence": null,
+     "evidence": "`bunx vitest run src/utils/featureSamples.test.ts --coverage` 33/33, featureSamples.ts 100% stmts/branches/funcs/lines; tests assert at least 3 samples, files exist, no duplicate URLs, lede of 20 words or fewer; no skip markers",
      "lastFailure": null,
      "proof": [],
-     "costUsd": null,
-     "elapsedMs": null
+     "costUsd": 0.5172,
+     "elapsedMs": 18356255
     },
     {
      "id": "F6.7",
      "title": "E2E: product page stage responds to sample choice and keyboard",
      "kind": "e2e",
-     "status": "todo",
-     "attempts": 0,
-     "model": "sonnet",
+     "status": "done",
+     "since": null,
+     "attempts": 2,
+     "model": null,
      "agent": "e2e-engineer",
      "risk": "low",
      "surfaces": [],
@@ -1898,7 +2199,7 @@ window.DASHBOARD = {
      "acceptance": [
       {
        "text": "All new and existing marketing e2e checks pass",
-       "done": false
+       "done": true
       }
      ],
      "verify": [
@@ -1907,20 +2208,31 @@ window.DASHBOARD = {
      "reviewers": [],
      "verifier": {
       "routed": true,
-      "verdict": "pending",
-      "report": null
+      "verdict": "PASS",
+      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-b3-a2.md"
      },
-     "evidence": null,
+     "evidence": "`E2E_SERVER=dev npx playwright test e2e/marketing.spec.ts` 24/24; `--repeat-each=5 --workers=1` 116/116 (incl. setup), 0 failures; arrow-key test alone `--repeat-each=20 --workers=1` 21/21; the slider test now presets the hint as played, asserts 50 at rest, holds ArrowRight and asserts aria-valuenow > 50; non-vacuity probe: no key for 2.5s stays 50, ArrowRight held 400ms -> 73, ArrowLeft held 800m",
      "lastFailure": null,
      "proof": [],
-     "costUsd": null,
-     "elapsedMs": null
+     "costUsd": 0.5414,
+     "elapsedMs": 19154110
     }
    ],
-   "designQa": null,
+   "designQa": {
+    "status": "PASS",
+    "round": 2,
+    "maxChangesRounds": 2,
+    "report": "reports/design-qa/fixes-2026-12-06-coming-soon-product-pages-designqa-r2-20261206-222157.md"
+   },
    "commit": null,
-   "costUsd": null,
-   "elapsedMs": null
+   "costUsd": 5.6444,
+   "elapsedMs": 154872681,
+   "summary": {
+    "parts": [],
+    "whole": false,
+    "verified": 7,
+    "total": 7
+   }
   }
  ],
  "questions": [
@@ -1936,6 +2248,19 @@ window.DASHBOARD = {
  ],
  "stuck": [],
  "commits": [
+  {
+   "sha": "5aad4ca88d6d726002573cac4b075624ac8df9e4",
+   "short": "5aad4ca",
+   "branch": "fix/misc-issues",
+   "pushed": "yes",
+   "subject": "fix(web): tool empty-state examples and product-page nav (F2, F5)",
+   "at": "2026-12-06T10:16:12.112Z",
+   "issues": [
+    "F2",
+    "F5"
+   ],
+   "batch": "B2"
+  },
   {
    "sha": "063c976632e30ffa3ad5fc82db5e3585f02c8bbe",
    "short": "063c976",
@@ -1963,6 +2288,24 @@ window.DASHBOARD = {
   }
  ],
  "advisories": [
+  {
+   "at": "2026-12-06T16:51:31.122Z",
+   "task": "F6.5",
+   "text": "Upscaler hero at handle 50: the head sits entirely on the before half and only the beak crosses the seam; shift framing focusX so the seam crosses the eye for a same-feature comparison",
+   "category": null
+  },
+  {
+   "at": "2026-12-06T16:47:39.616Z",
+   "task": "F6.3",
+   "text": "Tile scroll-back at 375 with motion lands the stage 98px below the nav vs 16px under reduced motion; both clear the nav",
+   "category": null
+  },
+  {
+   "at": "2026-12-06T16:47:39.534Z",
+   "task": "F6.2",
+   "text": "Older proof shots F6.2-1 and F6.5-1..5 show superseded states; current shots are F6.2-9, F6.2-10, F6.5-12",
+   "category": null
+  },
   {
    "at": "2026-12-06T10:12:48.013Z",
    "task": "F2.2",
@@ -2020,494 +2363,491 @@ window.DASHBOARD = {
  ],
  "activity": [
   {
-   "at": "2026-12-06T10:16:00.752Z",
-   "type": "commit",
-   "tasks": [
-    "F2.1",
-    "F2.2",
-    "F5.1",
-    "F5.2"
-   ],
-   "text": "fix(web): tool empty-state examples and product-page nav (F2, F5)",
-   "batch": "B2"
-  },
-  {
-   "at": "2026-12-06T10:15:57.904Z",
+   "at": "2026-12-06T16:57:53.697Z",
    "type": "deliverable",
    "tasks": [
-    "F2.1",
-    "F2.2",
-    "F5.1",
-    "F5.2"
+    "F6.1",
+    "F6.2",
+    "F6.3",
+    "F6.4",
+    "F6.5",
+    "F6.6",
+    "F6.7"
    ],
-   "text": "Per-tool example empty state for image tools; product-page nav shows only working anchors with logo mark"
+   "text": "Five product pages redesigned around a hands-on compare stage, results wall, steps rail and closing CTA"
   },
   {
-   "at": "2026-12-06T10:15:46.848Z",
+   "at": "2026-12-06T16:57:34.706Z",
    "type": "reviewer_verdict",
    "tasks": [
-    "F2.2"
+    "F6.5"
    ],
    "text": ""
   },
   {
-   "at": "2026-12-06T10:13:16.268Z",
+   "at": "2026-12-06T16:57:34.706Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F6.4"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T16:57:34.706Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F6.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T16:57:34.705Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F6.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T16:51:59.804Z",
    "type": "review_started",
    "tasks": [
-    "F2.2"
+    "F6.2",
+    "F6.3",
+    "F6.4",
+    "F6.5"
    ],
    "text": ""
   },
   {
-   "at": "2026-12-06T10:13:12.707Z",
+   "at": "2026-12-06T16:51:57.313Z",
    "type": "verify_passed",
    "tasks": [
-    "F2.2"
+    "F6.5"
    ],
    "text": ""
   },
   {
-   "at": "2026-12-06T10:13:12.706Z",
+   "at": "2026-12-06T16:51:57.313Z",
    "type": "verify_passed",
    "tasks": [
-    "F2.1"
+    "F6.4"
    ],
    "text": ""
   },
   {
-   "at": "2026-12-06T10:12:48.013Z",
+   "at": "2026-12-06T16:51:57.313Z",
+   "type": "verify_passed",
+   "tasks": [
+    "F6.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T16:51:57.312Z",
+   "type": "verify_passed",
+   "tasks": [
+    "F6.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T16:51:57.312Z",
+   "type": "verify_passed",
+   "tasks": [
+    "F6.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T16:51:31.122Z",
    "type": "advisory",
    "tasks": [
-    "F2.2"
+    "F6.5"
    ],
-   "text": "Slider keyboard: an instant CDP ArrowRight press (keydown+keyup) does not move the divider (stays 45); holding the key moves it (45->60 in 300ms). Library behaviour; consider a discrete step per tap."
+   "text": "Upscaler hero at handle 50: the head sits entirely on the before half and only the beak crosses the seam; shift framing focusX so the seam crosses the eye for a same-feature comparison"
   },
   {
-   "at": "2026-12-06T10:05:09.555Z",
+   "at": "2026-12-06T16:47:39.616Z",
+   "type": "advisory",
+   "tasks": [
+    "F6.3"
+   ],
+   "text": "Tile scroll-back at 375 with motion lands the stage 98px below the nav vs 16px under reduced motion; both clear the nav"
+  },
+  {
+   "at": "2026-12-06T16:47:39.534Z",
+   "type": "advisory",
+   "tasks": [
+    "F6.2"
+   ],
+   "text": "Older proof shots F6.2-1 and F6.5-1..5 show superseded states; current shots are F6.2-9, F6.2-10, F6.5-12"
+  },
+  {
+   "at": "2026-12-06T16:25:16.151Z",
    "type": "verify_started",
    "tasks": [
-    "F2.1",
-    "F2.2"
+    "F6.1",
+    "F6.2",
+    "F6.3",
+    "F6.4",
+    "F6.5"
    ],
    "text": ""
   },
   {
-   "at": "2026-12-06T10:05:07.166Z",
+   "at": "2026-12-06T16:25:13.356Z",
    "type": "reviewer_verdict",
    "tasks": [
-    "F2.2"
+    "F6.1"
    ],
    "text": ""
   },
   {
-   "at": "2026-12-06T10:05:07.165Z",
-   "type": "reviewer_verdict",
-   "tasks": [
-    "F2.1"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T10:04:45.523Z",
-   "type": "reviewer_verdict",
-   "tasks": [
-    "F2.2"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T10:04:45.522Z",
-   "type": "reviewer_verdict",
-   "tasks": [
-    "F2.1"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T10:03:57.694Z",
-   "type": "dirty_snapshot",
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T10:03:57.657Z",
-   "type": "preflight_passed",
-   "tasks": [
-    "F2.2"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T10:03:57.657Z",
-   "type": "preflight_passed",
-   "tasks": [
-    "F2.1"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T10:03:56.718Z",
-   "type": "task_built",
-   "tasks": [
-    "F2.2"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T10:00:40.173Z",
-   "type": "task_started",
-   "tasks": [
-    "F2.2"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T10:00:40.077Z",
-   "type": "build_started",
-   "tasks": [
-    "F2.2"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T10:00:39.915Z",
-   "type": "run_started",
-   "tasks": [
-    "F2.1",
-    "F2.2",
-    "F5.1",
-    "F5.2"
-   ],
-   "text": "",
-   "batch": "B2"
-  },
-  {
-   "at": "2026-12-06T10:00:34.481Z",
-   "type": "commit",
-   "tasks": [
-    "F1.1",
-    "F1.2",
-    "F1.3",
-    "F1.4",
-    "F1.5"
-   ],
-   "text": "fix(coming-soon): show coming soon for flagged studio surfaces (F1)",
-   "batch": "B1"
-  },
-  {
-   "at": "2026-12-06T10:00:15.815Z",
-   "type": "deliverable",
-   "tasks": [
-    "F1.1",
-    "F1.2",
-    "F1.3",
-    "F1.4",
-    "F1.5"
-   ],
-   "text": "Coming soon pages, nav Coming soon state, What's new Coming soon slides with compact rows that fit at 1440x900"
-  },
-  {
-   "at": "2026-12-06T09:59:52.736Z",
-   "type": "reviewer_verdict",
-   "tasks": [
-    "F1.3"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T09:57:01.186Z",
+   "at": "2026-12-06T16:24:31.744Z",
    "type": "review_started",
    "tasks": [
-    "F1.3"
+    "F6.1"
    ],
    "text": ""
   },
   {
-   "at": "2026-12-06T09:56:58.169Z",
-   "type": "verify_passed",
+   "at": "2026-12-06T16:24:27.949Z",
+   "type": "verify_inconclusive",
    "tasks": [
-    "F1.3"
+    "F6.1"
    ],
-   "text": ""
+   "text": "missing-from-report"
   },
   {
-   "at": "2026-12-06T09:49:30.889Z",
-   "type": "verify_started",
-   "tasks": [
-    "F1.3"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T09:49:28.189Z",
+   "at": "2026-12-06T16:24:27.949Z",
    "type": "reviewer_verdict",
    "tasks": [
-    "F1.3"
+    "F6.5"
    ],
    "text": ""
   },
   {
-   "at": "2026-12-06T09:49:25.237Z",
+   "at": "2026-12-06T16:24:27.949Z",
    "type": "reviewer_verdict",
    "tasks": [
-    "F1.3"
+    "F6.4"
    ],
    "text": ""
   },
   {
-   "at": "2026-12-06T09:48:47.103Z",
+   "at": "2026-12-06T16:24:27.949Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F6.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T16:24:27.948Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F6.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T16:24:19.884Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F6.5"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T16:24:19.884Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F6.4"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T16:24:19.884Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F6.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T16:24:19.884Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F6.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T16:24:19.883Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F6.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T16:23:20.199Z",
+   "type": "review_started",
+   "tasks": [
+    "F6.1",
+    "F6.2",
+    "F6.3",
+    "F6.4",
+    "F6.5"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T16:23:20.120Z",
+   "type": "review_started",
+   "tasks": [
+    "F6.1",
+    "F6.2",
+    "F6.3",
+    "F6.4",
+    "F6.5"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T16:23:13.061Z",
    "type": "dirty_snapshot",
    "text": ""
   },
   {
-   "at": "2026-12-06T09:48:47.064Z",
+   "at": "2026-12-06T16:23:13.001Z",
    "type": "preflight_passed",
    "tasks": [
-    "F1.3"
+    "F6.5"
    ],
    "text": ""
   },
   {
-   "at": "2026-12-06T09:48:46.471Z",
-   "type": "task_built",
+   "at": "2026-12-06T16:23:13.001Z",
+   "type": "preflight_passed",
    "tasks": [
-    "F1.3"
+    "F6.4"
    ],
    "text": ""
   },
   {
-   "at": "2026-12-06T09:48:36.303Z",
-   "type": "task_built",
+   "at": "2026-12-06T16:23:13.001Z",
+   "type": "preflight_passed",
    "tasks": [
-    "F1.3"
+    "F6.3"
    ],
-   "text": "nowrap scoped to Soon title row; live titles wrap; 383/383 on all 18 slides at 1440x900; 375 controls on screen"
+   "text": ""
   },
   {
-   "at": "2026-12-06T09:47:31.971Z",
+   "at": "2026-12-06T16:23:13.001Z",
+   "type": "preflight_passed",
+   "tasks": [
+    "F6.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T16:23:13.001Z",
+   "type": "preflight_passed",
+   "tasks": [
+    "F6.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T16:23:10.654Z",
+   "type": "task_built",
+   "tasks": [
+    "F6.5"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T16:22:53.919Z",
+   "type": "task_built",
+   "tasks": [
+    "F6.5"
+   ],
+   "text": "sample framing (zoom/focus) crops compare stage to a detail so low-res before reads soft; upscaler, colorize, restorer hero framed"
+  },
+  {
+   "at": "2026-12-06T16:19:38.612Z",
    "type": "task_started",
    "tasks": [
-    "F1.3"
+    "F6.5"
    ],
    "text": ""
   },
   {
-   "at": "2026-12-06T09:47:31.877Z",
+   "at": "2026-12-06T16:19:38.543Z",
    "type": "build_started",
    "tasks": [
-    "F1.3"
+    "F6.5"
    ],
    "text": ""
   },
   {
-   "at": "2026-12-06T09:47:29.117Z",
-   "type": "verify_failed",
-   "tasks": [
-    "F1.3"
-   ],
-   "text": "[code-bug] · AC \"At 1440x900 ... slide-18 title is on one line\" plus \"375px and 1440px ... no layout shift\"; WhatsNewModal.vue:204 (`tw-whitespace-nowrap tw-flex-nowrap` on the slide title for every slide) · The no-wrap rule now applies to live slides too. Slide 6 \"Improve, generate and save prompts\" at 28px measures scrollWidth 506 against clientWidth 328 at 1440x900, so the text runs to x=1521 a"
-  },
-  {
-   "at": "2026-12-06T09:42:47.924Z",
-   "type": "verify_started",
-   "tasks": [
-    "F1.3"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T09:42:44.961Z",
-   "type": "reviewer_verdict",
-   "tasks": [
-    "F1.3"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T09:42:25.501Z",
-   "type": "reviewer_verdict",
-   "tasks": [
-    "F1.3"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T09:41:42.471Z",
+   "at": "2026-12-06T16:19:34.903Z",
    "type": "dirty_snapshot",
    "text": ""
   },
   {
-   "at": "2026-12-06T09:41:42.433Z",
+   "at": "2026-12-06T16:19:34.858Z",
    "type": "preflight_passed",
    "tasks": [
-    "F1.3"
+    "F6.4"
    ],
    "text": ""
   },
   {
-   "at": "2026-12-06T09:41:41.844Z",
+   "at": "2026-12-06T16:19:34.341Z",
+   "type": "note",
+   "tasks": [
+    "F6.4"
+   ],
+   "text": "advisory: LandingButton.vue focus outline uses literal #c98a5a (shared component, out of scope)"
+  },
+  {
+   "at": "2026-12-06T16:19:34.265Z",
    "type": "task_built",
    "tasks": [
-    "F1.3"
+    "F6.4"
    ],
    "text": ""
   },
   {
-   "at": "2026-12-06T09:41:22.018Z",
+   "at": "2026-12-06T16:19:22.068Z",
    "type": "task_built",
    "tasks": [
-    "F1.3"
+    "F6.4"
    ],
-   "text": "FeatureList rows h-6 (24px); slide-18 title nowrap one line (body-lg/leading-6 for soon); list scroller 383/383 on slides 10 and 18 at 1440x900"
+   "text": "Focus ring audit on 5 routes 1440/375: only results-wall tile ring was hidden under images; now instant inset ring; tests 49 pass"
   },
   {
-   "at": "2026-12-06T09:36:51.183Z",
+   "at": "2026-12-06T16:15:48.186Z",
    "type": "task_started",
    "tasks": [
-    "F1.3"
+    "F6.4"
    ],
    "text": ""
   },
   {
-   "at": "2026-12-06T09:36:51.119Z",
+   "at": "2026-12-06T16:15:48.110Z",
    "type": "build_started",
    "tasks": [
-    "F1.3"
+    "F6.4"
    ],
    "text": ""
   },
   {
-   "at": "2026-12-06T09:36:43.029Z",
-   "type": "run_started",
+   "at": "2026-12-06T16:15:44.385Z",
+   "type": "dirty_snapshot",
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T16:15:44.336Z",
+   "type": "preflight_passed",
    "tasks": [
-    "F1.1",
-    "F1.2",
-    "F1.3",
-    "F1.4",
-    "F1.5"
-   ],
-   "text": "",
-   "batch": "B1"
-  },
-  {
-   "at": "2026-12-06T09:36:38.526Z",
-   "type": "run_started",
-   "tasks": [
-    "F2.1",
-    "F2.2",
-    "F5.1",
-    "F5.2"
-   ],
-   "text": "",
-   "batch": "B2"
-  },
-  {
-   "at": "2026-12-06T09:36:12.161Z",
-   "type": "answered",
-   "text": "Compact rows: shrink live rows to 24px and keep the slide-18 title on one line so the list fits without clipping at 1440x900."
-  },
-  {
-   "at": "2026-12-06T09:34:21.750Z",
-   "type": "run_started",
-   "text": "build-fixes"
-  },
-  {
-   "at": "2026-12-06T06:26:20.377Z",
-   "type": "run_stopped",
-   "text": "usage limit reached; B2 design-qa r1 CHANGES on F2.2 pending fix, F1.3 parked (Q1)"
-  },
-  {
-   "at": "2026-12-06T06:26:20.296Z",
-   "type": "reviewer_verdict",
-   "tasks": [
-    "F2.2"
-   ],
-   "text": "[design] · apps/web/src/components/Dashboard/Canvas/ToolFeedEmpty.vue:121-129 (/create/colorize, 1440 dark, slider focused by keyboard) · The `img-comparison-slider` takes focus (tabIndex 0, `:focus-visible` true, ArrowRight moves the divider), but its only focus indicator is the browser's default 2px blue outline on the host. The host fills `.tool-feed-empty__frame`, and `overflow: hidden` on the"
-  },
-  {
-   "at": "2026-12-06T06:18:27.395Z",
-   "type": "verify_passed",
-   "tasks": [
-    "F5.2"
+    "F6.3"
    ],
    "text": ""
   },
   {
-   "at": "2026-12-06T06:18:27.395Z",
-   "type": "verify_passed",
+   "at": "2026-12-06T16:15:43.222Z",
+   "type": "task_built",
    "tasks": [
-    "F5.1"
+    "F6.3"
    ],
    "text": ""
   },
   {
-   "at": "2026-12-06T06:18:27.395Z",
-   "type": "verify_passed",
+   "at": "2026-12-06T16:15:43.137Z",
+   "type": "note",
    "tasks": [
-    "F2.2"
+    "F6.3"
+   ],
+   "text": "advisory: Files list extended for design-qa r1 scroll-offset fix (useLenis.ts, LandingNav.vue)"
+  },
+  {
+   "at": "2026-12-06T16:15:31.320Z",
+   "type": "task_built",
+   "tasks": [
+    "F6.3"
+   ],
+   "text": "Tile click scrolls stage below nav via scroll-margin-top + --app-header-h; 1440/375 verified"
+  },
+  {
+   "at": "2026-12-06T16:13:15.749Z",
+   "type": "task_started",
+   "tasks": [
+    "F6.3"
    ],
    "text": ""
   },
   {
-   "at": "2026-12-06T06:18:27.395Z",
-   "type": "verify_passed",
+   "at": "2026-12-06T16:13:15.681Z",
+   "type": "build_started",
    "tasks": [
-    "F2.1"
+    "F6.3"
    ],
    "text": ""
   },
   {
-   "at": "2026-12-06T06:08:02.173Z",
-   "type": "reviewer_verdict",
+   "at": "2026-12-06T16:13:10.929Z",
+   "type": "dirty_snapshot",
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T16:13:10.885Z",
+   "type": "preflight_passed",
    "tasks": [
-    "F5.2"
+    "F6.2"
    ],
    "text": ""
   },
   {
-   "at": "2026-12-06T06:08:02.173Z",
-   "type": "reviewer_verdict",
+   "at": "2026-12-06T16:13:10.079Z",
+   "type": "note",
    "tasks": [
-    "F5.1"
+    "F6.2"
+   ],
+   "text": "advisory: Files list extended for design-qa r1 fixes (AmbientCanvas.vue, style.scss scrim tokens, components.d.ts, LandingToolMedia delete)"
+  },
+  {
+   "at": "2026-12-06T16:12:56.814Z",
+   "type": "task_built",
+   "tasks": [
+    "F6.2"
    ],
    "text": ""
   },
   {
-   "at": "2026-12-06T06:08:02.173Z",
-   "type": "reviewer_verdict",
+   "at": "2026-12-06T16:12:39.923Z",
+   "type": "task_built",
    "tasks": [
-    "F2.2"
+    "F6.2"
+   ],
+   "text": "focus ring inset overlay, light vignette, scrim tokens, dead LandingToolMedia removed"
+  },
+  {
+   "at": "2026-12-06T16:10:49.588Z",
+   "type": "task_started",
+   "tasks": [
+    "F6.2"
    ],
    "text": ""
   },
   {
-   "at": "2026-12-06T06:08:02.172Z",
-   "type": "reviewer_verdict",
+   "at": "2026-12-06T16:10:49.512Z",
+   "type": "build_started",
    "tasks": [
-    "F2.1"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T06:07:41.542Z",
-   "type": "reviewer_verdict",
-   "tasks": [
-    "F5.2"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T06:07:41.541Z",
-   "type": "reviewer_verdict",
-   "tasks": [
-    "F5.1"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T06:07:41.541Z",
-   "type": "reviewer_verdict",
-   "tasks": [
-    "F2.2"
+    "F6.2"
    ],
    "text": ""
   }

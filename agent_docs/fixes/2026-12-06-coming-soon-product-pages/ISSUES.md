@@ -252,7 +252,7 @@
 **Screenshots:** shots/F5-1.png
 **Try in UI:** Open /photo-restorer (shots/F5-1.png shows the current page) ; the slider nudges once to show it can be dragged, then drag it ; pick another sample thumbnail and the stage cross-fades to it ; scroll and the sections arrive in order ; turn on reduced motion and everything is static and fully visible
 
-### F6.1 Shared per-tool sample data and new copy fields ☐
+### ✅ F6.1 Shared per-tool sample data and new copy fields
 - **Kind:** implementation
 - **Files:** `apps/web/src/utils/featureSamples.ts` (new), `apps/web/src/utils/featureLandings.ts` (edit), `apps/web/src/utils/landing.ts` (edit), `apps/web/src/pages/Examples.vue` (edit), `apps/web/src/utils/featureLandings.test.ts` (edit)
 - **Risk:** low
@@ -266,9 +266,9 @@
   - `cd apps/web && bunx vitest run src/utils/featureLandings.test.ts`
   - `git diff -U0 apps/web/src/utils/featureLandings.ts | rg "^-.*(h1|title|description|definition):"` prints nothing
 
-### F6.2 Hero rebuild, stage-first, with the signature compare slider ☐
+### ✅ F6.2 Hero rebuild, stage-first, with the signature compare slider
 - **Kind:** implementation
-- **Files:** `apps/web/src/components/Landing/FeatureLandingHero.vue` (edit), `apps/web/src/components/Landing/FeatureStage.vue` (new), `apps/web/src/components/Landing/BeforeAfter.vue` (edit), `apps/web/src/components/Landing/LandingToolMedia.vue` (edit), `apps/web/src/pages/FeatureLanding.vue` (edit), `apps/web/src/components/Landing/FeatureLandingHero.test.ts` (edit), `apps/web/src/components/Landing/BeforeAfter.test.ts` (edit)
+- **Files:** `apps/web/src/components/Landing/FeatureLandingHero.vue` (edit), `apps/web/src/components/Landing/FeatureStage.vue` (new), `apps/web/src/components/Landing/BeforeAfter.vue` (edit), `apps/web/src/components/Landing/LandingToolMedia.vue` (delete), `apps/web/src/components/Landing/LandingToolMedia.test.ts` (delete), `apps/web/src/pages/FeatureLanding.vue` (edit), `apps/web/src/components/Landing/FeatureLandingHero.test.ts` (edit), `apps/web/src/components/Landing/BeforeAfter.test.ts` (edit), `apps/web/src/components/Landing/AmbientCanvas.vue` (edit), `apps/web/src/style.scss` (edit), `apps/web/src/components.d.ts` (edit)
 - **Risk:** medium
 - **Surfaces:** ui
 - **Depends on:** F6.1
@@ -282,9 +282,9 @@
   - `agent-browser:` open /photo-restorer, /remove-background and /text-to-image at 1440x900 and 375x812, light and dark, and screenshot the hero
   - `agent-browser:` focus the slider, press ArrowRight 5 times, screenshot; click the 2nd sample thumb, screenshot
 
-### F6.3 Body sections: In short, steps rail, results wall, closing CTA, image-led more tools ☐
+### ✅ F6.3 Body sections: In short, steps rail, results wall, closing CTA, image-led more tools
 - **Kind:** implementation
-- **Files:** `apps/web/src/pages/FeatureLanding.vue` (edit), `apps/web/src/components/Landing/FeatureLandingSteps.vue` (edit), `apps/web/src/components/Landing/FeatureLandingMore.vue` (edit), `apps/web/src/components/Landing/FeatureLandingIntro.vue` (new), `apps/web/src/components/Landing/FeatureResultsWall.vue` (new), `apps/web/src/components/Landing/FeatureClosingCta.vue` (new), `apps/web/src/components/Landing/FeatureLandingSteps.test.ts` (edit), `apps/web/src/components/Landing/FeatureLandingMore.test.ts` (edit), `apps/web/src/pages/FeatureLanding.test.ts` (edit)
+- **Files:** `apps/web/src/pages/FeatureLanding.vue` (edit), `apps/web/src/components/Landing/FeatureLandingSteps.vue` (edit), `apps/web/src/components/Landing/FeatureLandingMore.vue` (edit), `apps/web/src/components/Landing/FeatureLandingIntro.vue` (new), `apps/web/src/components/Landing/FeatureResultsWall.vue` (new), `apps/web/src/components/Landing/FeatureClosingCta.vue` (new), `apps/web/src/components/Landing/FeatureLandingSteps.test.ts` (edit), `apps/web/src/components/Landing/FeatureLandingMore.test.ts` (edit), `apps/web/src/pages/FeatureLanding.test.ts` (edit), `apps/web/src/composables/useLenis.ts` (edit), `apps/web/src/components/Landing/LandingNav.vue` (edit)
 - **Risk:** medium
 - **Surfaces:** ui
 - **Depends on:** F6.2
@@ -298,7 +298,7 @@
   - `cd apps/web && bunx vitest run src/pages/FeatureLanding.test.ts src/components/Landing`
   - `agent-browser:` full-page screenshot of all 5 pages at 1440 and 375, light and dark
 
-### F6.4 Motion: hero entrance, slider hint, reveals, rail draw, prerender-safe ☐
+### ✅ F6.4 Motion: hero entrance, slider hint, reveals, rail draw, prerender-safe
 - **Kind:** implementation
 - **Files:** `apps/web/src/components/Landing/FeatureStage.vue` (edit), `apps/web/src/components/Landing/FeatureLandingHero.vue` (edit), `apps/web/src/components/Landing/FeatureLandingSteps.vue` (edit), `apps/web/src/composables/useSliderHint.ts` (new), `apps/web/scripts/prerender.mjs` (edit), `apps/web/src/directives/reveal.ts` (edit)
 - **Risk:** medium
@@ -315,7 +315,7 @@
   - `agent-browser:` open /colorize-photo, scroll the stage into view, screenshot at 0ms and 700ms to catch the nudge mid-travel; repeat with reduced motion emulated and confirm the handle is static
   - `rg -n "transition-all|transition: all" apps/web/src/components/Landing` prints nothing
 
-### F6.5 Per-page content and art direction pass ☐
+### ✅ F6.5 Per-page content and art direction pass
 - **Kind:** implementation
 - **Files:** `apps/web/src/utils/featureLandings.ts` (edit), `apps/web/src/utils/featureSamples.ts` (edit)
 - **Risk:** low
@@ -330,7 +330,7 @@
   - `agent-browser:` screenshot the hero stage of each page at 375 with the handle at 50
   - `rg -ni "seamless|supercharge|unlock|world-class" apps/web/src/utils/featureLandings.ts` prints nothing
 
-### F6.6 Unit: featureSamples covers every landing with existing assets ☐
+### ✅ F6.6 Unit: featureSamples covers every landing with existing assets
 - **Kind:** unit
 - **Files:** `apps/web/src/utils/featureSamples.test.ts` (new)
 - **Risk:** low
@@ -342,7 +342,7 @@
 - **Verify:**
   - `cd apps/web && bunx vitest run src/utils/featureSamples.test.ts --coverage`
 
-### F6.7 E2E: product page stage responds to sample choice and keyboard ☐
+### ✅ F6.7 E2E: product page stage responds to sample choice and keyboard
 - **Kind:** e2e
 - **Files:** `apps/web/e2e/marketing.spec.ts` (edit)
 - **Risk:** low

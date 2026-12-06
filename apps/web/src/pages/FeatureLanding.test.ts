@@ -23,12 +23,28 @@ vi.mock('@/composables/useLenis', () => ({
   scrollToSection: vi.fn(),
 }));
 
+import { scrollToSection } from '@/composables/useLenis';
 import FeatureLanding from '@/pages/FeatureLanding.vue';
 
 const stubs = {
   AmbientCanvas: { template: '<div class="ambient-stub" />' },
   LandingNav: { template: '<nav class="nav-stub" />' },
-  FeatureLandingHero: { template: '<section class="hero-stub" />', props: ['landing', 'tool'] },
+  FeatureLandingHero: {
+    template: '<section class="hero-stub" />',
+    props: ['landing', 'samples', 'costLabel', 'selected'],
+  },
+  FeatureLandingIntro: {
+    template: '<section class="intro-stub" />',
+    props: ['definition', 'handles'],
+  },
+  FeatureResultsWall: {
+    template: '<section class="wall-stub" />',
+    props: ['samples', 'selected'],
+  },
+  FeatureClosingCta: {
+    template: '<section class="close-stub" />',
+    props: ['ctaLabel', 'createPath', 'costLine', 'imageSrc'],
+  },
   FeatureLandingSteps: {
     template: '<section class="steps-stub" />',
     props: ['sectionId', 'heading', 'headingId', 'steps'],
@@ -48,6 +64,12 @@ describe('FeatureLanding', () => {
     expect(wrapper.find('.hero-stub').exists()).toBe(true);
     expect(wrapper.find('.steps-stub').exists()).toBe(true);
     expect(wrapper.find('.faq-stub').exists()).toBe(true);
+
+    const order = ['hero', 'intro', 'steps', 'wall', 'faq', 'close', 'more'].map((name) =>
+      wrapper.html().indexOf(`${name}-stub`),
+    );
+    expect(order.every((at) => at >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
 
     const seo = usePageSeo.mock.results.at(-1)?.value as { title: string; jsonLd: unknown[] };
     expect(seo.title).toBeTruthy();
@@ -101,5 +123,34 @@ describe('FeatureLanding nav anchors', () => {
     expect(links.length).toBeGreaterThan(0);
     for (const { href } of links) expect(document.querySelector(href)).not.toBeNull();
     wrapper.unmount();
+  });
+
+  it('moves focus to the stage once a results tile has scrolled it into view', async () => {
+    route.path = '/remove-background';
+    const focusSelected = vi.fn();
+    const wrapper = mount(FeatureLanding, {
+      global: {
+        stubs: {
+          ...stubs,
+          FeatureLandingHero: {
+            template: '<section class="hero-stub" />',
+            props: ['landing', 'samples', 'costLabel', 'selected'],
+            setup: (_: unknown, { expose }: { expose: (api: object) => void }) =>
+              expose({ focusSelected }),
+          },
+          FeatureResultsWall: {
+            emits: ['select'],
+            template: '<button class="wall-tile" @click="$emit(\'select\', 2)" />',
+          },
+        },
+      },
+    });
+
+    await wrapper.get('.wall-tile').trigger('click');
+    const [target, options] = vi.mocked(scrollToSection).mock.calls.at(-1)!;
+    expect(target).toBe('#feature-stage');
+    expect(focusSelected).not.toHaveBeenCalled();
+    options?.onComplete?.();
+    expect(focusSelected).toHaveBeenCalledTimes(1);
   });
 });

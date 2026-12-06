@@ -146,6 +146,8 @@ export async function prerenderMarketingRoutes(distDir) {
       viewport: { width: 1280, height: 720 },
     });
     const page = await context.newPage();
+    // vReveal returns early under reduced motion, so the static HTML is not baked with opacity: 0.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
 
     for (const route of MARKETING_PRERENDER_ROUTES) {
       await page.goto(`${origin}${route}`, { waitUntil: 'domcontentloaded' });
