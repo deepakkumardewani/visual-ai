@@ -10,28 +10,29 @@ SH=$H/design/shots
 
 ## What the screenshots are
 
-| File | Shows |
-|---|---|
-| `$SS/visualai-1.png` | Current Sketch tool |
-| `$SS/visualai-2.png` | Current Autocaption tool |
-| `$SS/visualai-3.png` | Current Video watermark tool |
-| `$SS/visualai-4.png` | Current Image watermark tool |
-| `$SS/visualai-5.png` | Current Speech studio |
-| `$SS/visualai-6.png` | Current Video studio |
-| `$SS/visualai-7.png` | Current Song studio |
-| `$SS/visualai-8.png` | Current Music studio |
+| File                 | Shows                                                                                                                                   |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `$SS/visualai-1.png` | Current Sketch tool                                                                                                                     |
+| `$SS/visualai-2.png` | Current Autocaption tool                                                                                                                |
+| `$SS/visualai-3.png` | Current Video watermark tool                                                                                                            |
+| `$SS/visualai-4.png` | Current Image watermark tool                                                                                                            |
+| `$SS/visualai-5.png` | Current Speech studio                                                                                                                   |
+| `$SS/visualai-6.png` | Current Video studio                                                                                                                    |
+| `$SS/visualai-7.png` | Current Song studio                                                                                                                     |
+| `$SS/visualai-8.png` | Current Music studio                                                                                                                    |
 | `$SS/visualai-9.png` | **Not a Visual AI screen:** the Artlist "Lyria 3 Pro" model sheet (list left, settings right, "Use model"). Its file name is misleading |
-| `$SS/other-1.png` | Artlist: centred hero composer and the duration popover |
-| `$SS/other-2.png` | Artlist: the "Auto …" pill row |
-| `$SS/other-3.png` | Suno: create left, generations right; "My songs" list |
-| `$SS/other-4.png` | Suno: grouped track action menu |
-| `$SS/other-5.png` | Suno: lyrics with [Verse]/[Chorus] tags |
+| `$SS/other-1.png`    | Artlist: centred hero composer and the duration popover                                                                                 |
+| `$SS/other-2.png`    | Artlist: the "Auto …" pill row                                                                                                          |
+| `$SS/other-3.png`    | Suno: create left, generations right; "My songs" list                                                                                   |
+| `$SS/other-4.png`    | Suno: grouped track action menu                                                                                                         |
+| `$SS/other-5.png`    | Suno: lyrics with [Verse]/[Chorus] tags                                                                                                 |
 
 There is no screenshot of the current Assets/Library page.
 
 The `$SH/*.png` files are our first-pass mockups at 1440×900. They are attached only for the one idea named beside each. **They contain known defects** (see brief.md §6), so add this line to the message when you attach them: "Mockup PNGs are for the named idea only; brief.md §6 overrides anything they show."
 
 ## Prompt 0: system and frame
+
 1. `$H/claude-design/design-system.md` (also used to create the design system itself; see README)
 2. `$H/claude-design/brief.md`
 3. `$SS/other-3.png`: the split layout
@@ -41,6 +42,7 @@ The `$SH/*.png` files are our first-pass mockups at 1440×900. They are attached
 7. `$SH/studio-frame--settling--1440--dark.png`: the idea of the hero docking left
 
 ## Prompt 1: music-studio
+
 1. `$H/claude-design/brief.md` (re-attach if the project doesn't keep it)
 2. `$SS/other-2.png`: the Auto pills
 3. `$SS/visualai-8.png`: the current screen
@@ -48,6 +50,7 @@ The `$SH/*.png` files are our first-pass mockups at 1440×900. They are attached
 5. `$SH/music-studio--genre-popover--1440--dark.png`: the drill-in popover
 
 ## Prompt 2: song-studio
+
 1. `$H/claude-design/brief.md`
 2. `$SS/other-5.png`: inline section tags
 3. `$SS/other-4.png`: the grouped action menu
@@ -56,18 +59,21 @@ The `$SH/*.png` files are our first-pass mockups at 1440×900. They are attached
 6. `$SH/song-studio--default--1440--dark.png`: the structure strip idea (**it clips "Ou"; the fix is in the prompt**)
 
 ## Prompt 3: speech-studio
+
 1. `$H/claude-design/brief.md`
 2. `$SS/visualai-5.png`: the current screen
 3. `$SH/speech-studio--audition--1440--dark.png`: voice cards with audition and the "Cast" label
 4. `$SH/speech-studio--default--1440--dark.png`: the manuscript with inline cues (**the cards are clipped by the Generate bar; the fix is in the prompt**)
 
 ## Prompt 4: video-studio
+
 1. `$H/claude-design/brief.md`
 2. `$SS/visualai-6.png`: the current screen
 3. `$SH/video-studio--success--1440--dark.png`: the stage plus the reel
 4. `$SH/video-studio--default--1440--dark.png`: the director's-slate composer (**460px column; it must be 520**)
 
 ## Prompt 5: image and video watermark
+
 1. `$H/claude-design/brief.md`
 2. `$SS/visualai-4.png`: the current Image watermark
 3. `$SS/visualai-3.png`: the current Video watermark
@@ -76,6 +82,7 @@ The `$SH/*.png` files are our first-pass mockups at 1440×900. They are attached
 Do **not** attach any `tool-video-watermark--*` shot. That design was rejected as an Autocaption clone, and attaching it would anchor the model on it.
 
 ## Prompt 6: autocaption and sketch
+
 1. `$H/claude-design/brief.md`
 2. `$SS/visualai-2.png`: the current Autocaption
 3. `$SS/visualai-1.png`: the current Sketch
@@ -83,6 +90,7 @@ Do **not** attach any `tool-video-watermark--*` shot. That design was rejected a
 5. `$SH/tool-sketch--success--1440--dark.png`: the before/after divider (**its prompt and pane content are mismatched; follow the brief**)
 
 ## Prompt 7: library
+
 1. `$H/claude-design/brief.md`
 2. `$SS/other-3.png`: the Suno "My songs" list
 3. `$SS/other-4.png`: the action menu

@@ -486,7 +486,7 @@
 - **Risk:** high
 - **Surfaces:** logic
 - **Spec:** R54
-- **Do:** Add optional validated query params to GET /media/assets: feature (a media FeatureType), q (case-insensitive over title, prompt and lyrics, 1-100 chars, regex-escaped), sort (newest, oldest, title, longest, favorites where favorites = favorite desc then newest) and favorite=true. Bad values return 400 like parseListQuery. Cursors are compound (sort key plus _id) so ties never skip or repeat; longest handles null durationSec. Results stay owner-scoped.
+- **Do:** Add optional validated query params to GET /media/assets: feature (a media FeatureType), q (case-insensitive over title, prompt and lyrics, 1-100 chars, regex-escaped), sort (newest, oldest, title, longest, favorites where favorites = favorite desc then newest) and favorite=true. Bad values return 400 like parseListQuery. Cursors are compound (sort key plus \_id) so ties never skip or repeat; longest handles null durationSec. Results stay owner-scoped.
 - **Acceptance:**
   - AC1: Paging across ties returns every item exactly once for each sort.
   - AC2: GET /media/assets?feature=song&q=lofi&sort=title&favorite=true returns only matching owned assets with a valid cursor.
@@ -1115,7 +1115,7 @@
 - **Risk:** low
 - **Surfaces:** none
 - **Acceptance:**
-  - AC1: The manifest is stubbed and /voice-samples/* is intercepted with a tiny fixture clip; no real clips are required.
+  - AC1: The manifest is stubbed and /voice-samples/\* is intercepted with a tiny fixture clip; no real clips are required.
   - AC2: Mock-only: Replicate, Dodo live and email are never called; every paid POST (generate audio, video, image and tools, and the lyrics prompt) is intercepted by the existing stubs, the e2e user gets the fake Replicate client, and paidCallGuard stays on and is never bypassed or narrowed. The dev server is never started (it already runs at https://visual-ai.localhost).
   - AC3: Mock-only: the spec uses the seeded QA harness and MediaGenerationStub or GenerationStub for every paid POST itself, not only progress and result URLs.
 - **Verify:**

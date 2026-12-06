@@ -11,6 +11,7 @@ Side effect: Clerk and Dodo webhooks to staging get a 302 too. (The Cloudflare M
 complete, so the exact rule wasn't read. Check both places below.)
 
 Two likely reasons your bypass doesn't work:
+
 1. **A redirect can't be bypassed by a WAF skip or IP Access "Allow" rule**, because redirects run
    in an earlier phase. The IP exclusion has to be inside the redirect rule itself.
 2. **IPv6.** Open https://www.cloudflare.com/cdn-cgi/trace in the same browser. If `ip=` shows an
@@ -46,6 +47,7 @@ Verify: `curl -sI https://staging.visual-ai.app | head -1` should **not** be a 3
 
 Webhook signing secrets are **per endpoint**. `infra/.env.staging` currently carries your
 **local** Dodo webhook key, which won't verify staging deliveries, so credits would never land.
+
 - **Dodo (test mode) → Webhooks → Add endpoint** `https://api-staging.visual-ai.app/webhooks/payments`,
   events `payment.succeeded` and `payment.failed`. Paste its secret into `DODO_PAYMENTS_WEBHOOK_KEY` in
   `infra/.env.staging`.
@@ -90,6 +92,7 @@ amd64 image tagged `:staging` and `:<sha>`, ships `infra/docker-compose.yml`, pu
 on failure), then builds the web app in `staging` mode and rsyncs `dist/` to `/var/www/staging`.
 
 Verify (no generations: they bill Replicate):
+
 - `curl -s https://api-staging.visual-ai.app/healthcheck` returns OK
 - https://staging.visual-ai.app loads, sign-in works (Clerk **test** instance)
 - Credits page opens the Dodo **test** checkout; `/admin/flags` opens for your user
@@ -145,12 +148,12 @@ cutover, so prod doesn't silently switch databases or folders.
 
 ## Daily workflow after this
 
-| You want to…                  | Do                                                           |
-| ----------------------------- | ------------------------------------------------------------ |
-| Ship to staging               | merge/push to `staging`                                      |
-| Ship to prod                  | Actions → Deploy → `prod` (later: merge to `main`)           |
-| Change a server secret        | edit `infra/.env.<env>` → `scripts/env.sh <env> push`        |
-| Change a web build value      | edit `apps/web/.env.<env>` → `scripts/env.sh <env> gh`       |
-| See local vs droplet drift    | `scripts/env.sh <env> diff`                                  |
-| Deploy by hand (CI down)      | `scripts/deploy.sh <web\|api\|all> <env>`                    |
-| Roll back the API             | on droplet: `GHCR_STAGING_TAG=<sha>` (or `GHCR_TAG` for prod) in `/opt/visual-ai/.env`, then `docker compose up -d --no-deps api-<env>` |
+| You want to…               | Do                                                                                                                                      |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Ship to staging            | merge/push to `staging`                                                                                                                 |
+| Ship to prod               | Actions → Deploy → `prod` (later: merge to `main`)                                                                                      |
+| Change a server secret     | edit `infra/.env.<env>` → `scripts/env.sh <env> push`                                                                                   |
+| Change a web build value   | edit `apps/web/.env.<env>` → `scripts/env.sh <env> gh`                                                                                  |
+| See local vs droplet drift | `scripts/env.sh <env> diff`                                                                                                             |
+| Deploy by hand (CI down)   | `scripts/deploy.sh <web\|api\|all> <env>`                                                                                               |
+| Roll back the API          | on droplet: `GHCR_STAGING_TAG=<sha>` (or `GHCR_TAG` for prod) in `/opt/visual-ai/.env`, then `docker compose up -d --no-deps api-<env>` |

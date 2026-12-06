@@ -5,6 +5,7 @@ Attach this brief together with `design-system.md`. Every colour, font, radius, 
 ## 1. Outcome
 
 Visual AI's Song, Music, Speech and Video studios, its four tools and its Assets page all use one generic template today: a stacked form on the left, a dashed "Your first X" box on the right, tall full-width model cards and a full-width voice list. The result reads as generic AI output. Redesign the **9 studio screens** and turn Assets into a **Library**. Two goals:
+
 - Each studio is recognisable from its layout alone, even with labels masked.
 - The composer **and** the collection both reach a "joy" bar.
 
@@ -28,19 +29,19 @@ No new AI capabilities are added.
 
 The same asset must look identical everywhere: in studio panes, the Library, track detail and the player. Draw each sleeve from the recipe below. Do not improvise sleeves.
 
-| Asset | Studio · model | Length | Prompt | Sleeve recipe (copper/gold/umber only) |
-|---|---|---|---|---|
-| Porch light loop | Music · Stable Audio 2.5 | 2:00 | Warm lo-fi hip hop, dusty Rhodes | Low gold sun disc on an umber ground, one copper horizon line |
-| Monsoon over Pune | Music · Stable Audio 2.5 | 3:00 | Ambient sitar drone with rain texture | Vertical rain hairlines in ink-muted over a copper-to-umber field |
-| Arcade after dark | Music · Stable Audio 2.5 | 3:10 | Synthwave arcade, 100 BPM | Three stacked copper chevrons on near-black, gold top chevron |
-| Windows down to Lonavala | Song · Minimax Music 2.6 | 2:58 | Indie road-trip pop, hand claps | Diagonal gold band across an ember square, small umber circle |
-| Letters I never sent | Song · Minimax Music 2.6 | 3:24 | Soft piano ballad, female vocal | Off-centre gold.muted ring on a surface-3 ground |
-| Small Rooms, ep. 14 intro | Speech · Inworld TTS 2.0 | 0:42 | Podcast intro, warm host | Concentric gold rings, centred, on umber |
-| Product tour voice-over | Speech · Inworld TTS 2.0 | 1:15 | Calm explainer | Two overlapping copper quarter-circles, bottom-left |
-| Saffron Skyline | Video · Wan 3 · 720p | 0:08 | Dusk timelapse over a city skyline | Real poster: dusk skyline (photographic) |
-| Last train to Dadar | Video (Autocaption source) | 0:48 | Commuter talking on a platform | Real poster |
-| Kites over Ahmedabad | Video (Video watermark source) | 0:24 | Rooftop kite festival | Real poster |
-| Paper boats | Image (Image watermark source) | - | Children's paper boats in a rain puddle | Real photo |
+| Asset                     | Studio · model                 | Length | Prompt                                  | Sleeve recipe (copper/gold/umber only)                            |
+| ------------------------- | ------------------------------ | ------ | --------------------------------------- | ----------------------------------------------------------------- |
+| Porch light loop          | Music · Stable Audio 2.5       | 2:00   | Warm lo-fi hip hop, dusty Rhodes        | Low gold sun disc on an umber ground, one copper horizon line     |
+| Monsoon over Pune         | Music · Stable Audio 2.5       | 3:00   | Ambient sitar drone with rain texture   | Vertical rain hairlines in ink-muted over a copper-to-umber field |
+| Arcade after dark         | Music · Stable Audio 2.5       | 3:10   | Synthwave arcade, 100 BPM               | Three stacked copper chevrons on near-black, gold top chevron     |
+| Windows down to Lonavala  | Song · Minimax Music 2.6       | 2:58   | Indie road-trip pop, hand claps         | Diagonal gold band across an ember square, small umber circle     |
+| Letters I never sent      | Song · Minimax Music 2.6       | 3:24   | Soft piano ballad, female vocal         | Off-centre gold.muted ring on a surface-3 ground                  |
+| Small Rooms, ep. 14 intro | Speech · Inworld TTS 2.0       | 0:42   | Podcast intro, warm host                | Concentric gold rings, centred, on umber                          |
+| Product tour voice-over   | Speech · Inworld TTS 2.0       | 1:15   | Calm explainer                          | Two overlapping copper quarter-circles, bottom-left               |
+| Saffron Skyline           | Video · Wan 3 · 720p           | 0:08   | Dusk timelapse over a city skyline      | Real poster: dusk skyline (photographic)                          |
+| Last train to Dadar       | Video (Autocaption source)     | 0:48   | Commuter talking on a platform          | Real poster                                                       |
+| Kites over Ahmedabad      | Video (Video watermark source) | 0:24   | Rooftop kite festival                   | Real poster                                                       |
+| Paper boats               | Image (Image watermark source) | -      | Children's paper boats in a rain puddle | Real photo                                                        |
 
 - **Counts:** Music 24, Songs 12, Speech 9, Videos 16, Images 186, All 247. A success state adds exactly 1 (Music 24 becomes 25).
 - **Now playing:** the bottom player and the row marked playing are **always the same track**: the same sleeve, title, studio label and elapsed time. Music and frame use Porch light loop at 0:46 / 2:00. Song uses Windows down to Lonavala at 1:12 / 2:58. Speech uses Small Rooms, ep. 14 intro at 0:09 / 0:42. On Video and the tools, the player shows Porch light loop **paused** and no row is marked playing. A success state shows the new take with a ready Play button and is never auto-playing.

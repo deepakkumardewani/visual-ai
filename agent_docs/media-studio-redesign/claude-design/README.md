@@ -1,6 +1,7 @@
 # Claude Design hand-off: media-studio-redesign
 
 The files in this folder:
+
 - `design-system.md`: the tokens and components, all traced to code.
 - `brief.md`: the product brief, content roster, exact strings and the "Do not" list.
 - `prompts.md`: Prompts 0 to 7.
@@ -31,16 +32,16 @@ cp -R design design-v1
 
 One prompt covering all 10 screens would drift: sleeves, player tracks and column widths would stop matching, which is exactly what the last review blocked. Run the prompts in `prompts.md` in order, **in the same project**:
 
-| # | Covers | Gate before the next prompt |
-|---|---|---|
-| 0 | Design system, component sheet, studio-frame | The component sheet is right: sleeves, track row states, player, picker. Everything after this reuses it |
-| 1 | music-studio | |
-| 2 | song-studio | |
-| 3 | speech-studio | |
-| 4 | video-studio | The composer column is 520px |
-| 5 | tool-image-watermark, tool-video-watermark | Video watermark uses the contact-sheet idea, not an Autocaption look-alike |
-| 6 | tool-autocaption, tool-sketch | |
-| 7 | library | Sleeves match screens 0 to 6 |
+| #   | Covers                                       | Gate before the next prompt                                                                              |
+| --- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| 0   | Design system, component sheet, studio-frame | The component sheet is right: sleeves, track row states, player, picker. Everything after this reuses it |
+| 1   | music-studio                                 |                                                                                                          |
+| 2   | song-studio                                  |                                                                                                          |
+| 3   | speech-studio                                |                                                                                                          |
+| 4   | video-studio                                 | The composer column is 520px                                                                             |
+| 5   | tool-image-watermark, tool-video-watermark   | Video watermark uses the contact-sheet idea, not an Autocaption look-alike                               |
+| 6   | tool-autocaption, tool-sketch                |                                                                                                          |
+| 7   | library                                      | Sleeves match screens 0 to 6                                                                             |
 
 For each prompt, attach the files listed in `attachments.md` with "+" (text files first), then paste the prompt text from the `>` block.
 
@@ -56,6 +57,7 @@ For each prompt, attach the files listed in `attachments.md` with "+" (text file
 ## 4. Export back into the repo
 
 Claude Design's own export (HTML/code, or its hand-off to Claude Code if offered) will **not** meet the mockup contract that the later steps rely on. The pipeline needs these things:
+
 - Each state is a `<section id="…">` with `default`, `empty`, `loading`, `error` and `success`, plus `controls` and the extra ids, switched by `:target`.
 - `<meta name="distinctive-idea">` sits in `<head>`.
 - The `tw-dark` matchMedia script is present.
@@ -64,6 +66,7 @@ Claude Design's own export (HTML/code, or its hand-off to Claude Code if offered
 - Screenshots are saved as `design/shots/<screen>--<state>--<1440|375>--<light|dark>.png`.
 
 Bring it back in four steps:
+
 1. **Export raw.** For each screen, save the export as `design/claude-design-export/<screen>.html`, using the repo's screen names (`studio-frame`, `music-studio`, `song-studio`, `speech-studio`, `video-studio`, `tool-image-watermark`, `tool-video-watermark`, `tool-autocaption`, `tool-sketch`, `library`). Paste each screen's motion table into `design/<screen>.motion.md`, under a `# <Screen>: motion spec` heading.
 2. **Port into the contract.** Ask Claude Code to run `ui-designer` in **REVISE** mode, telling it to "port `design/claude-design-export/<screen>.html` into `design/<screen>.html` under the mockup contract. Do not redesign. Replace literal colours with `--tw-*` tokens and bind every motion row to CSS." It writes `design/<screen>.html` and re-shoots `design/shots/`.
 3. **Check.** Run `design-qa` in MODE MOCKUP. It runs the raw-colour grep, `~/.claude/scripts/vendor/hallmark/run-slop.mjs`, the state-id and meta checks, motion-spec validation and live checks at 1440 and 375. It rewrites `design/DESIGN-REVIEW.md`.

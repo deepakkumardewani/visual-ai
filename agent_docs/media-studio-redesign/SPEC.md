@@ -12,6 +12,7 @@ The media-studio phases 1-5 shipped working Song, Music, Speech, Video and Tools
 - **Design rules:** `.impeccable.md` (warm atelier palette, copper/gold rare, `--tw-*` tokens only, hairline borders, ease `cubic-bezier(0.16,1,0.3,1)`, 150-400 ms, opacity/transform only, `prefers-reduced-motion`). Use the impeccable skill family plus `layout`; never `frontend-design`.
 
 ### Current behaviour that must be preserved (verified)
+
 - `components/Studio/StudioShell.vue` (exports `StudioAccent`, `StudioShell`), `StudioEmptyState.vue` (the dashed "Your first X" box, `tw-border-dashed`, used by `Music.vue`, `SongStudio.vue`, `Speech.vue`, `Video.vue`, `ToolSketchToImage.vue` and `Tools/ToolResultPanel.vue`), `StudioPlaceholder.vue` (already unused by any page; only its own test and `components.d.ts` reference it), `StudioErrorState.vue`, `JobProgress.vue`, `ResultCard.vue`, `StudioActionBar.vue`, `HandoffMenu.vue`, `ShortcutsPopover.vue` are the current frame pieces.
 - A persistent player already exists: `stores/player.ts` (`usePlayerStore`, `PlayerTrack` with `artworkUrl` and `peaks`) and `components/Audio/MiniPlayer.vue` mounted in `App.vue`. This feature evolves it into the bottom player; it is not built from scratch.
 - Waveform editing and export: `components/Audio/WaveformEditor.vue`, `EditorToolbar.vue`, `ExportDialog.vue`, `composables/useAudioEditor.ts`, `useAudioExport.ts`, `utils/audioEditMath.ts`, `workers/mp3-encoder.worker.ts`.
@@ -26,6 +27,7 @@ The media-studio phases 1-5 shipped working Song, Music, Speech, Video and Tools
 Each requirement is one testable line. "Studio" means any of the 9 screens unless named.
 
 ### 2.1 Shared studio frame
+
 - **R1:** Replace the current template with ONE shared frame component (new, e.g. `components/Studio/StudioFrame.vue` **(new)**, built on or replacing `StudioShell.vue`) used by all 9 screens: composer column on the left, "this studio's generations" on the right, bottom player slot below.
 - **R2:** The frame exposes named slots for the composer and the result stage so each studio supplies a purpose-built interior; no studio renders the dashed "Your first X" box after the redesign: `StudioEmptyState.vue` is no longer imported by any studio page or `ToolResultPanel.vue` (deleted or restyled with no dashed border), and the unused `StudioPlaceholder.vue` and its test are deleted.
 - **R3:** Desktop (>= 1024 px): two columns, composer column fixed-width (about 480-560 px) and the result column filling the rest; the result column scrolls independently of the composer. Mobile (375 px): single column with a Create / Library segmented switch at the top, composer first; sticky Generate bar stays above the bottom player; no horizontal page scroll.
@@ -37,6 +39,7 @@ Each requirement is one testable line. "Studio" means any of the 9 screens unles
 - **R9:** Existing behaviours stay in the frame: credits cost badge beside Generate (`components/primitives/CreditCostBadge.vue`), insufficient-credits handling via `canAffordGeneration` (`utils/generationCredits.ts`), `JobProgress.vue` stage text ("Queued", "Composing", ...) with "you can leave this page", `StudioErrorState.vue` copy including "No credits were used.", `HandoffMenu.vue`, and `ShortcutsPopover.vue` (global shortcuts in `composables/useGlobalShortcuts.ts`).
 
 ### 2.2 Persistent bottom player
+
 - **R10:** The existing `MiniPlayer.vue` becomes the bottom player: fixed to the bottom of the viewport on every route (mounted once in `App.vue`), keeps playing across navigation between studios, Library and Create, and never remounts its `<audio>` element on route change (the single element owned by `stores/player.ts`).
 - **R11:** Player shows cover art, title, studio/type label, play/pause, previous/next within the current list, scrubber with waveform, elapsed/total time, volume, close; on 375 px a compact two-row layout with cover, title, play/pause, scrubber.
 - **R12:** Clicking Play on any track row (Library or a studio result) starts playback instantly (the bottom player appears and starts in the same user gesture) and highlights that row as "now playing" in every list that shows it.
@@ -47,6 +50,7 @@ Each requirement is one testable line. "Studio" means any of the 9 screens unles
 - **R17:** Keyboard: Space toggles play/pause (when focus is not in an input/textarea/contenteditable/modal), ArrowLeft/ArrowRight seek, existing `MEDIA_SHORTCUTS` list is unchanged; player controls are reachable by Tab in logical order.
 
 ### 2.3 Settings pills, popovers and model picker sheet
+
 - **R18:** Each composer has a bottom row of compact pills inside the composer container (model ▾, then studio-specific pills such as lyrics mode ▾, duration/genre/mood ▾, voice ▾, resolution/duration ▾). Each pill shows its current value and opens a popover built on `components/primitives/Popover.vue`.
 - **R19:** A pill whose value is automatic reads "Auto <thing>" (for example "Auto duration", "Auto genre", "Auto mood") and the popover offers Auto plus explicit choices (segmented control for duration using `SegmentedControl.vue`, drill-in rows for genre/mood).
 - **R20:** Popovers open and close with opacity/transform only, close on Escape and outside click, return focus to the pill, and trap nothing (non-modal) except the model picker (R21).
@@ -55,6 +59,7 @@ Each requirement is one testable line. "Studio" means any of the 9 screens unles
 - **R23:** Changing any pill value updates the cost badge within the same frame and never silently changes another pill; disabled options explain why (title/tooltip text), consistent with existing `songDisabledReason`.
 
 ### 2.4 Per-studio composers and result panes
+
 - **R24 (Song composer):** Lyrics-first. The composer's primary surface is the section-aware lyrics editor: section headers (Verse, Chorus, Bridge, Intro, Outro, etc.) rendered as distinct labelled blocks with a copper/gold rule per type (accent used sparingly), editable inline, with add/reorder/delete section. Extends `components/Song/LyricsEditor.vue`; existing section parsing and `LyricsAiMenu.vue` generate/condense actions and character budget ("420 / 600" counter, over-budget message) remain.
 - **R25 (Song lyrics panel controls):** The lyrics panel has collapse/expand, fullscreen-expand, undo and redo (keyboard Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z inside the editor; history depth at least 50), plus a "lyrics mode ▾" pill (Write myself / Auto lyrics / Instrumental) matching today's lyrics options. A separate collapsible "Styles" panel holds the style tag chips (`SONG_STYLE_CHIPS`, `StylePresets.vue`) with search and a "Your sound" summary; both panels remember collapsed state per session.
 - **R26 (Song result):** `SongResult.vue` is replaced inside the frame by track rows in the right-pane Library (cover art, waveform, play). Activating a row's title (click or Enter) opens a track detail panel (desktop: inline expansion in the pane; 375 px: bottom sheet) with large cover art, prompt, style tags, lyrics view, the waveform editor entry (R30) and the overflow actions (R49). The same detail panel is used for Music and Speech rows and in Library.
@@ -76,6 +81,7 @@ Each requirement is one testable line. "Studio" means any of the 9 screens unles
 - **R38 (Tools outputs):** Tool outputs are saved as before (image output = image type, video output = video type; sketch results remain normal image history items, never typed `SKETCH`) and appear in each tool's right pane (filtered by that tool's feature) and in Library under Images or Videos.
 
 ### 2.5 Library (replaces Assets)
+
 - **R39:** Rename Assets to **Library** in the UI: header label in `NavTabs.vue` (`ASSETS_TAB.name` becomes "Library"), page title, empty/error copy, and any visible "Assets" string. Keep the `testId` values stable unless a test is updated in the same change.
 - **R40:** Build one reusable Library component (new, e.g. `components/Library/LibraryView.vue` **(new)**) that accepts a preset filter (`all | image | video | music | song | speech`, or a feature list for tools), a layout mode, and a "compact" flag for use as a studio right pane. `History.vue` is refactored into or replaced by it; behaviours covered by existing History tests are preserved or the tests are migrated in the same change.
 - **R41:** Route: add `/library` (route name `library`, component `Dashboard`) and make `/assets` a redirect to `/library` preserving query and hash. Update `APP_SURFACE`, `APP_SURFACE_TAB`, `ROUTE_TAB_BY_NAME`, nav, and every internal link to `/assets`. `/assets` must keep working for bookmarks.
@@ -93,12 +99,14 @@ Each requirement is one testable line. "Studio" means any of the 9 screens unles
 - **R53:** Library deep links: `/library?tab=<all|images|videos|music|songs|speech>&q=...&sort=...` restores tab, search and sort (tab/sort changes use `router.replace`, so back/forward move between pages, not every keystroke); an unknown `tab` or `sort` value falls back to the default without error.
 
 ### 2.6 API additions (library management only)
+
 - **R54:** `GET /media/assets` (new query params, all optional, validated, bad values return 400 like `parseListQuery`): `feature` (one of media `FeatureType`s), `q` (case-insensitive match on title, prompt, lyrics; min 1, max 100 chars), `sort` (`newest|oldest|title|longest|favorites`; `favorites` = favorite desc then newest), `favorite=true`. Cursor semantics stay correct for each sort (compound cursor of sort key plus `_id`, so ties never skip or repeat items). Add the matching Mongo index in `models/media-asset.ts`.
 - **R55:** `MediaAsset` gains `favorite: Boolean` (default false, existing documents read as false, no migration required) **(new field)**; `MediaAssetDto` gains `favorite?: boolean` (and shared type updated in `packages/shared/src/types/domain.ts`); `toMediaAssetDto` maps it. New endpoints in `routes/media.ts` behind `requireAuth` and owner checks: `PATCH /media/assets/:id` **(new)** accepting `{ title?: string (trimmed, 1-120 chars), favorite?: boolean }` with at least one field (Zod schema in `packages/shared/src/schemas/media.ts`), returning the updated DTO, and `POST /media/assets/delete` **(new)** accepting `{ ids: string[] }` (max 100) that deletes owned assets (and their Cloudinary files via `deleteMediaAsset`) and returns per-id results.
 - **R56:** None of these endpoints call Replicate or charge credits; they are covered by `routes/media.test.ts` and `services/media-asset-service.test.ts` (extended) including ownership, validation and not-found cases.
 - **R57:** Title of auto-named generations stays what it is today; renaming never changes `prompt`, `lyrics` or `params`.
 
 ### 2.7 Cover art and waveforms
+
 - **R58:** Procedural cover art: a pure function (new, e.g. `utils/coverArt.ts` **(new)**, `coverArtFor(seed: string, kind)`) deterministically maps a seed (asset id plus prompt) to an abstract warm gradient/shape composition using only `--tw-*` token-derived hues (copper/gold/ember/umber family, with a limited hue offset per seed). Same seed always yields the same art; different seeds yield visibly different art; no network, no API cost.
 - **R59:** Cover art renders as inline SVG or CSS gradient (new `components/Audio/CoverArt.vue` **(new)**) at 3 sizes (list 40 px, card 160 px, player 48 px), is purely decorative (`aria-hidden`, alt via the row title), and works in light and dark themes with sufficient contrast for overlaid controls (play button on hover).
 - **R60:** Cover art feeds `PlayerTrack.artworkUrl` and Media Session artwork (a generated data URL or canvas blob URL), and Video/Image items keep their real poster/thumbnail instead.
@@ -106,6 +114,7 @@ Each requirement is one testable line. "Studio" means any of the 9 screens unles
 - **R62:** The played portion of a waveform is tinted by progress; clicking/dragging a list waveform seeks, only for the currently loaded track; keyboard seek via the player.
 
 ### 2.8 Motion and micro-interactions
+
 - **R63:** All motion follows `.impeccable.md`: easing `cubic-bezier(0.16,1,0.3,1)` defined once as a token/utility; durations 150-200 ms for hover/press/focus, 250-300 ms for select/toggle/popover, 350-400 ms for state changes and arrivals; properties limited to opacity and transform; no `transition-all`, no width/height/margin/top/left animation, no looping or shimmer.
 - **R64:** Interactions with feedback: pill hover/press/open, chip select/deselect, card and row hover, play button press and now-playing indicator, favorite toggle, tab change, popover open, picker open, select-mode entry, hero-to-split settle (R6).
 - **R65:** Arrival: a finished generation reveals as a gently staggered sequence (cover/stage first, then title and waveform, then actions, 40-80 ms stagger, total <= 400 ms of transform/opacity) in the right pane; it plays once per new asset and not when the list is merely revisited or filtered.
@@ -114,6 +123,7 @@ Each requirement is one testable line. "Studio" means any of the 9 screens unles
 - **R68:** Focus ring appears instantly (no delay); focus may additionally ease transform/opacity.
 
 ### 2.9 Accessibility
+
 - **R69:** Every interactive element is keyboard reachable with a visible focus style using tokens; popovers/pills expose `aria-haspopup`, `aria-expanded`, `aria-controls`; the model picker modal traps focus (`composables/useFocusTrap.ts`), closes on Escape and restores focus.
 - **R70:** Library tabs use `role="tablist"` with roving tabindex and arrow keys; the track list uses list semantics with row actions reachable by Tab, and a live region announces "N items selected", rename commit, favorite toggled and delete results.
 - **R71:** The bottom player is a labelled region (`role="region"`, `aria-label="Audio player"`), play/pause has a state-dependent accessible name, the scrubber is a slider with `aria-valuetext` ("1:02 of 3:10"), and "now playing" is exposed via `aria-current`.
@@ -121,15 +131,18 @@ Each requirement is one testable line. "Studio" means any of the 9 screens unles
 - **R73:** Section-aware lyrics blocks have programmatic labels (section name) and undo/redo buttons have accessible names and disabled states.
 
 ### 2.10 Responsive and theming
+
 - **R74:** All 9 screens, Library and the player are usable at 375 px (no horizontal scroll, touch targets >= 44 px for primary actions, pills wrap or scroll horizontally, popovers become bottom sheets on touch widths) and at 1440 px (no excessive stretch: composer column capped, grid uses available width).
 - **R75:** Light and dark themes both render correctly using only `--tw-*` channels from `style.scss`; no arbitrary hex or px values in components; new tokens, if needed (for cover art hues, player height, easing), are added to `style.scss`/the tailwind semantic plugin once and referenced everywhere.
 
 ### 2.11 No regressions
+
 - **R76:** Every existing generation request path (`/generate/audio/song|music|speech`, `/generate/video`, `/generate/tools/*`), request payload, validation message, credit calculation, job progress polling, error and no-charge copy, handoff menu action, draft persistence (`composables/useComposerPersistence.ts`), and prompt safety handling behaves as before.
 - **R77:** Existing unit and e2e tests either keep passing unchanged or are updated in the same change with equivalent assertions (no weakened or deleted assertions); the image Create page (`/create`) and Explore are untouched.
 - **R78:** No new paid or outbound calls: all tests and agent runs use mocks/fakes (existing `E2E_USER_IDS` fake Replicate, `apps/web/e2e/support/paidCallGuard.ts`); procedural art, waveforms and Library operations make no third-party calls.
 
 ### 2.12 Edge cases (added in audit)
+
 - **R79:** Deleting (single or bulk) the track that is loaded in the player stops playback and closes the player; deleting another track in the source list removes it from prev/next order without interrupting playback.
 - **R80:** Renaming or favoriting the playing track updates the player title and Media Session metadata immediately; cover art stays the same (seed is `id + prompt`, not title).
 - **R81:** A job still running when the user leaves a studio shows its pending row again on return (from the existing job/progress state) and arrives with the R65 reveal when it completes, whether or not the user is on that studio; it also appears in Library on completion without reload.

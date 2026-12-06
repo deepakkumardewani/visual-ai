@@ -195,15 +195,15 @@ Legend: 🔑 = needs credentials only you have · ⚠️ = touches live prod, do
 
 ## G. Recurring manual actions (post-project — the short list)
 
-| Action              | How                                                          | Frequency           |
-| ------------------- | ------------------------------------------------------------ | ------------------- |
-| Deploy              | `git push` to `staging` (auto); prod via Actions → Deploy    | — automatic         |
+| Action              | How                                                          | Frequency             |
+| ------------------- | ------------------------------------------------------------ | --------------------- |
+| Deploy              | `git push` to `staging` (auto); prod via Actions → Deploy    | — automatic           |
 | Sync env vars       | edit `infra/.env.<env>` → `scripts/env.sh <env> push`        | When a secret changes |
-| Maintenance mode    | Cloudflare → toggle `maintenance` rule                       | When needed         |
-| Rotate/add a secret | Edit `/opt/visual-ai/.env.*`, `docker compose up -d`         | Rare                |
-| nginx config change | Edit in repo → scp + `nginx -t && nginx -s reload` (runbook) | Rare                |
-| OS updates          | `apt update && apt upgrade` over SSH                         | Monthly             |
-| Droplet resize      | DO dashboard, inside a maintenance toggle                    | When metrics say so |
+| Maintenance mode    | Cloudflare → toggle `maintenance` rule                       | When needed           |
+| Rotate/add a secret | Edit `/opt/visual-ai/.env.*`, `docker compose up -d`         | Rare                  |
+| nginx config change | Edit in repo → scp + `nginx -t && nginx -s reload` (runbook) | Rare                  |
+| OS updates          | `apt update && apt upgrade` over SSH                         | Monthly               |
+| Droplet resize      | DO dashboard, inside a maintenance toggle                    | When metrics say so   |
 
 ---
 

@@ -3,6 +3,7 @@
 Run these in order, in one Claude Design project, so later prompts can reuse the system and frame from Prompt 0. `attachments.md` lists what to attach for each prompt. Every prompt relies on `brief.md` and `design-system.md`, so the prompts stay short.
 
 The same rules apply to every prompt, and Prompt 0 states them once:
+
 - **Artboards:** for every state, draw dark at 1440×900 and at 375×812. Draw light at both widths for the states marked (L).
 - **Name artboards** `<screen>--<state>--<width>--<theme>`, for example `music-studio--default--1440--dark`, so they map onto `design/shots/` later.
 - **Motion table:** each screen ends with one markdown table with exactly this header:
@@ -24,6 +25,7 @@ The same rules apply to every prompt, and Prompt 0 states them once:
 > For every interaction (hover, press, selection, arrival, the hero-to-dock settle, popover/picker open), add a row to a motion table with exactly this header: `| ID | Element | Trigger | Property | Duration | Easing | Reduced-motion fallback |`.
 >
 > **Self-check before you finish:**
+>
 > - The player track equals the row marked playing in every artboard.
 > - No label wraps ("Generate" stays one line in every state).
 > - The composer is the same height idle and generating.
@@ -44,6 +46,7 @@ The same rules apply to every prompt, and Prompt 0 states them once:
 > Add the motion table (same header) with a hover, press, selection and arrival row for each interactive element, including chip select, sleeve tint change, popover open, row hover/press and the arrival stagger.
 >
 > Self-check: the same as Prompt 0. In addition:
+>
 > - The sleeves match the component sheet exactly.
 > - No pill or chip label wraps at 375; the chip rows scroll horizontally.
 
@@ -58,6 +61,7 @@ The same rules apply to every prompt, and Prompt 0 states them once:
 > Add the motion table (same header) with a hover, press, selection and arrival row for each interactive element, including section add/reorder, strip jump, collapse/expand, undo/redo press, and the arrival.
 >
 > Self-check (Prompt 0 list), plus:
+>
 > - The strip never clips mid-word.
 > - The "+" is visible.
 > - Undo and redo show their disabled states.
@@ -73,6 +77,7 @@ The same rules apply to every prompt, and Prompt 0 states them once:
 > Add the motion table (same header) with a hover, press, selection and arrival row for each interactive element, including card hover, select, audition press, the now-playing indicator, cue insert, and the arrival.
 >
 > Self-check (Prompt 0 list), plus:
+>
 > - At 1440×900 the whole voice-card row (name, traits, play, "Cast") sits above the Generate bar.
 > - "Use model" is on one line.
 
@@ -87,6 +92,7 @@ The same rules apply to every prompt, and Prompt 0 states them once:
 > Add the motion table (same header) with a hover, press, selection and arrival row for each interactive element, including reel select, the poster to video cross-fade, mode-tab change, pill open, and the arrival on stage.
 >
 > Self-check (Prompt 0 list), plus:
+>
 > - The column is 520px.
 > - "Generate" stays one line, with the same geometry idle and generating.
 
@@ -103,6 +109,7 @@ The same rules apply to every prompt, and Prompt 0 states them once:
 > Artboards: every state at 1440 and 375 in dark, plus light for (L). Add one motion table per tool (same header) with a hover, press, selection and arrival row for each interactive element, including drag/snap, slider thumb, sheet rise, toggle, filmstrip update on size change, and the arrival.
 >
 > Self-check (Prompt 0 list), plus:
+>
 > - No settings sit inline at 375.
 > - The mark is never covered.
 > - The success counts match the tiles.
@@ -120,6 +127,7 @@ The same rules apply to every prompt, and Prompt 0 states them once:
 > Artboards: every state at 1440 and 375 in dark, plus light for (L). Add the motion tables (same header) with a hover, press, selection and arrival row for each interactive element, including line highlight, seek, divider drag, Draw/Upload switch, sheet rise, and the arrival.
 >
 > Self-check (Prompt 0 list), plus:
+>
 > - The two tools look nothing like each other or like the video watermark tool.
 > - The before/after divider shows a focus state.
 
@@ -134,6 +142,7 @@ The same rules apply to every prompt, and Prompt 0 states them once:
 > Add the motion table (same header) with a hover, press, selection and arrival row for each interactive element, including tab change, row and card hover, favourite toggle, select-mode entry, the rising bar, rename commit, and toast.
 >
 > Self-check (Prompt 0 list), plus:
+>
 > - Each asset's sleeve is identical to the earlier screens.
 > - Empty tabs show no number.
 > - Long titles end in an ellipsis without growing the row.
