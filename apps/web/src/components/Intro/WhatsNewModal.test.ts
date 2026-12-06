@@ -6,6 +6,11 @@ const isOpen = ref(false);
 const dismiss = vi.fn().mockResolvedValue(undefined);
 const useAutoShow = vi.fn();
 const startTour = vi.fn().mockResolvedValue(true);
+// Flags default to all on, so the carousel holds only the live slides unless a test turns some off.
+const enabledFlags = ref<'all' | string[]>('all');
+const isEnabled = (key: string) => enabledFlags.value === 'all' || enabledFlags.value.includes(key);
+
+vi.mock('@/stores/flags', () => ({ useFlagsStore: () => ({ isEnabled }) }));
 
 vi.mock('@/composables/useIntro', () => ({
   useIntro: () => ({ isOpen, dismiss, useAutoShow, open: vi.fn() }),
@@ -38,6 +43,7 @@ async function openModal() {
 
 beforeEach(() => {
   isOpen.value = false;
+  enabledFlags.value = 'all';
   dismiss.mockClear();
   useAutoShow.mockClear();
   startTour.mockClear();
@@ -242,5 +248,52 @@ describe('WhatsNewModal', () => {
     expect(event.defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(focusable[0]);
     Reflect.deleteProperty(HTMLElement.prototype, 'offsetParent');
+  });
+
+  describe('coming-soon slides', () => {
+    const SOON_COUNT = 8;
+    const TOTAL = INTRO_SLIDES.length + SOON_COUNT;
+
+    beforeEach(() => {
+      enabledFlags.value = [];
+    });
+
+    it('appends a Soon slide per flagged tool after the live ones', async () => {
+      await openModal();
+      expect(q('whats-new-counter')?.textContent).toBe(`1 / ${TOTAL}`);
+      expect(q('whats-new-progress')?.querySelectorAll('li')).toHaveLength(TOTAL);
+      expect(q('intro-feature-soon-label')?.textContent?.trim()).toBe('Coming soon');
+      expect(
+        document.body.querySelectorAll('[data-testid="intro-feature-list"] li[data-soon]'),
+      ).toHaveLength(SOON_COUNT);
+    });
+
+    it('announces a Soon slide with its position and offers no tour', async () => {
+      await openModal();
+      await click(`intro-feature-${INTRO_SLIDES.length + 1}`);
+      expect(q('whats-new-live')?.textContent).toMatch(
+        new RegExp(`^Feature ${INTRO_SLIDES.length + 1} of ${TOTAL}: .+, coming soon$`),
+      );
+      expect(q('whats-new-soon-chip')).not.toBeNull();
+      expect(q('intro-coming-soon-chip')).not.toBeNull();
+      expect(q('whats-new-tour')).toBeNull();
+    });
+
+    it('shows the tour on the last live slide and only Done on the last slide', async () => {
+      await openModal();
+      await click(`intro-feature-${INTRO_SLIDES.length}`);
+      expect(q('whats-new-tour')).not.toBeNull();
+      await click(`intro-feature-${TOTAL}`);
+      expect(q('whats-new-final-actions')).not.toBeNull();
+      expect(q('whats-new-tour')).toBeNull();
+      expect(q('whats-new-done')).not.toBeNull();
+      expect((q('whats-new-next') as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it('drops the slide of a tool whose flag is on', async () => {
+      enabledFlags.value = ['video'];
+      await openModal();
+      expect(q('whats-new-counter')?.textContent).toBe(`1 / ${TOTAL - 1}`);
+    });
   });
 });

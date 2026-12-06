@@ -6,7 +6,11 @@ import Home from '@/pages/Home.vue';
 
 import { ADMIN_FEEDBACK_ROUTE, ADMIN_FLAGS_ROUTE, adminGuardForRoute } from '@/router/adminGuard';
 import { clerkHandshakeGuard } from '@/router/clerkHandshakeGuard';
-import { flagGuardForRoute } from '@/router/flagGuard';
+import {
+  COMING_SOON_ROUTE,
+  comingSoonPageGuardForRoute,
+  flagGuardForRoute,
+} from '@/router/flagGuard';
 
 import {
   APP_SURFACE,
@@ -18,6 +22,7 @@ import { toSafeInternalPath } from '@/utils/safeRedirect';
 
 const AdminFeedback = () => import('@/pages/AdminFeedback.vue');
 const AdminFlags = () => import('@/pages/AdminFlags.vue');
+const ComingSoon = () => import('@/pages/ComingSoon.vue');
 const Compare = () => import('@/pages/Compare.vue');
 const Contact = () => import('@/pages/Contact.vue');
 const Dashboard = () => import('@/pages/Dashboard.vue');
@@ -100,6 +105,12 @@ const routes: RouteRecordRaw[] = [
     name: APP_SURFACE.VIDEO,
     component: Video,
     meta: { requiresAuth: true, flag: SURFACE_FLAG[APP_SURFACE.VIDEO] },
+  },
+  {
+    path: '/coming-soon/:flag',
+    name: COMING_SOON_ROUTE,
+    component: ComingSoon,
+    beforeEnter: comingSoonPageGuardForRoute,
   },
   {
     path: '/audio/song',

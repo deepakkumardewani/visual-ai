@@ -44,7 +44,7 @@ export const FEATURE_FLAGS = [
   {
     key: 'image-watermark',
     label: 'Image watermark tool',
-    description: 'Watermark removal for images.',
+    description: 'Add a logo or text watermark to images.',
     group: 'tool',
     path: '/tools/image-watermark',
     default: false,
@@ -52,7 +52,7 @@ export const FEATURE_FLAGS = [
   {
     key: 'video-watermark',
     label: 'Video watermark tool',
-    description: 'Watermark removal for videos.',
+    description: 'Add a logo watermark to videos.',
     group: 'tool',
     path: '/tools/video-watermark',
     default: false,

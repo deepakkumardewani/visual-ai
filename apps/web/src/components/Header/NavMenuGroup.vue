@@ -68,6 +68,9 @@ function navigate(item: NavMenuItem) {
         type="button"
         :data-testid="`nav-menu-item-${item.routeName}`"
         :aria-current="route.name === item.routeName ? 'page' : undefined"
+        :aria-disabled="item.soon ? 'true' : undefined"
+        :aria-label="item.soon ? `${item.label}, coming soon` : undefined"
+        :data-soon="item.soon ? 'true' : undefined"
         class="tw-flex tw-min-h-11 tw-w-full tw-items-start tw-gap-3 tw-rounded-chip tw-border-0 tw-bg-transparent tw-px-2 tw-py-2 tw-text-left tw-transition-colors tw-duration-fast hover:tw-bg-surface-2 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-accent motion-reduce:tw-transition-none"
         @click="navigate(item)"
       >
@@ -86,13 +89,25 @@ function navigate(item: NavMenuItem) {
           <path :d="item.iconPath" />
         </svg>
         <span class="tw-flex tw-min-w-0 tw-flex-col">
-          <span class="tw-text-sm tw-font-medium tw-text-ink-primary">{{ item.label }}</span>
+          <span
+            class="tw-text-sm tw-font-medium"
+            :class="item.soon ? 'tw-text-ink-muted' : 'tw-text-ink-primary'"
+          >
+            {{ item.label }}
+          </span>
           <span
             :data-testid="`nav-menu-item-desc-${item.routeName}`"
-            class="tw-truncate tw-text-xs tw-text-ink-muted"
+            class="tw-text-xs tw-text-ink-muted"
           >
             {{ item.description }}
           </span>
+        </span>
+        <span
+          v-if="item.soon"
+          aria-hidden="true"
+          class="tw-ml-auto tw-mt-0.5 tw-shrink-0 tw-rounded-full tw-border tw-border-border tw-bg-surface-2 tw-px-2 tw-py-0.5 tw-text-[0.6875rem] tw-font-semibold tw-uppercase tw-tracking-wider tw-text-ink-muted"
+        >
+          Soon
         </span>
       </button>
     </div>

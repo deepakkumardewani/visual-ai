@@ -1,13 +1,13 @@
 window.DASHBOARD = {
  "kind": "fixes",
  "schema": 1,
- "generatedAt": "2026-12-06T04:15:27.861Z",
+ "generatedAt": "2026-12-06T10:00:25.829Z",
  "maxAttempts": 5,
  "list": {
   "slug": "fixes-2026-12-06-coming-soon-product-pages",
   "title": "Coming-soon surfaces, tool empty states, picker scroll, landing FAQ and nav, product pages",
   "state": "open",
-  "runState": "idle",
+  "runState": "running",
   "rounds": [
    {
     "n": 1,
@@ -24,27 +24,118 @@ window.DASHBOARD = {
   "items": 20,
   "byStatus": {
    "dropped": 0,
-   "committed": 0,
+   "committed": 1,
    "needs-you": 0,
    "building": 0,
    "reviewing": 0,
    "design-qa": 0,
    "verifying": 0,
-   "failed": 0,
-   "passed": 0,
-   "queued": 0,
-   "todo": 6
+   "failed": 1,
+   "passed": 1,
+   "queued": 3,
+   "todo": 0
   }
  },
- "costUsd": 2.806,
- "elapsedMs": null,
+ "costUsd": 20.5986,
+ "elapsedMs": 20210478,
  "costByRole": {
-  "scout": 2.36,
-  "issue-writer": 0.4459
+  "ui-builder": 3.0619,
+  "design-qa": 5.19,
+  "builder": 1.6938,
+  "reviewer-ux": 0.5972,
+  "reviewer-code": 0.945,
+  "verifier": 5.763,
+  "unit": 0.3922,
+  "issue-writer": 0.5956,
+  "scout": 2.36
  },
- "current": null,
+ "current": {
+  "batch": "B1",
+  "issues": [
+   "F1"
+  ],
+  "stage": "",
+  "since": "2026-12-06T04:19:55.856Z",
+  "tasks": [
+   {
+    "id": "F1.1",
+    "status": "done"
+   },
+   {
+    "id": "F1.2",
+    "status": "done"
+   },
+   {
+    "id": "F1.3",
+    "status": "done"
+   },
+   {
+    "id": "F1.4",
+    "status": "done"
+   },
+   {
+    "id": "F1.5",
+    "status": "done"
+   }
+  ]
+ },
  "nextCommand": "/build-fixes agent_docs/fixes/2026-12-06-coming-soon-product-pages/ISSUES.md",
- "batches": [],
+ "batches": [
+  {
+   "id": "B1",
+   "issues": [
+    "F1"
+   ],
+   "status": "active",
+   "stage": "",
+   "commit": null,
+   "costUsd": 13.136799999999997,
+   "elapsedMs": 35415587,
+   "startedAt": "2026-12-06T04:19:55.856Z",
+   "endedAt": null
+  },
+  {
+   "id": "B2",
+   "issues": [
+    "F2",
+    "F5"
+   ],
+   "status": "queued",
+   "stage": null,
+   "commit": null,
+   "costUsd": 4.655900000000001,
+   "elapsedMs": null,
+   "startedAt": "2026-12-06T05:57:40.135Z",
+   "endedAt": null
+  },
+  {
+   "id": "B3",
+   "issues": [
+    "F6"
+   ],
+   "status": "queued",
+   "stage": null,
+   "commit": null,
+   "costUsd": null,
+   "elapsedMs": null,
+   "startedAt": null,
+   "endedAt": null
+  },
+  {
+   "id": "B4",
+   "issues": [
+    "F3",
+    "F4"
+   ],
+   "status": "queued",
+   "stage": null,
+   "commit": null,
+   "costUsd": null,
+   "elapsedMs": null,
+   "startedAt": null,
+   "endedAt": null
+  }
+ ],
  "issues": [
   {
    "id": "F1",
@@ -54,8 +145,8 @@ window.DASHBOARD = {
    "tier": "design",
    "area": "coming-soon",
    "round": 1,
-   "batch": null,
-   "status": "todo",
+   "batch": "B1",
+   "status": "committed",
    "needsYou": false,
    "decisions": [
     {
@@ -92,9 +183,9 @@ window.DASHBOARD = {
      "id": "F1.1",
      "title": "Coming-soon data source tied to the flag registry",
      "kind": "implementation",
-     "status": "todo",
-     "attempts": 0,
-     "model": "sonnet",
+     "status": "done",
+     "attempts": 2,
+     "model": null,
      "agent": "phase-builder",
      "risk": "low",
      "surfaces": [
@@ -107,11 +198,11 @@ window.DASHBOARD = {
      "acceptance": [
       {
        "text": "Flag off lists the surface as coming soon; flag on does not list it",
-       "done": false
+       "done": true
       },
       {
        "text": "A flag without a tagline entry is skipped, never rendered blank",
-       "done": false
+       "done": true
       }
      ],
      "verify": [
@@ -121,44 +212,45 @@ window.DASHBOARD = {
       {
        "kind": "code",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-code-sonnet-a3-F1.1.md"
       },
       {
        "kind": "ux",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-ux-sonnet-a4.md"
       }
      ],
      "verifier": {
       "routed": true,
-      "verdict": "pending",
-      "report": null
+      "verdict": "PASS",
+      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-a3.md"
      },
-     "evidence": null,
+     "evidence": "Both ACs hold. comingSoonEntries() keeps registry order, lists only the off flags and skips any flag without a tagline (comingSoon.ts:27-39). The watermark taglines now read \"Stamp your logo or text on any photo.\" and \"Add your logo to a video clip.\". In the browser, the modal slide 15 and /coming-soon/image-watermark both show the new copy. No old \"removal\" copy is left in the source; only gitign",
      "lastFailure": null,
      "proof": [],
-     "costUsd": null,
-     "elapsedMs": null
+     "costUsd": 0.7837,
+     "elapsedMs": 4401765
     },
     {
      "id": "F1.2",
      "title": "Unit: coming-soon helper tests",
      "kind": "unit",
-     "status": "todo",
-     "attempts": 0,
-     "model": "sonnet",
+     "status": "done",
+     "attempts": 2,
+     "model": null,
      "agent": "unit-test-engineer",
      "risk": "low",
      "surfaces": [],
      "files": [
-      "apps/web/src/utils/comingSoon.test.ts"
+      "apps/web/src/utils/comingSoon.test.ts",
+      "apps/web/src/utils/dashboardRoutes.comingSoon.test.ts"
      ],
      "acceptance": [
       {
        "text": "Coverage target met for `comingSoon.ts`",
-       "done": false
+       "done": true
       }
      ],
      "verify": [
@@ -167,22 +259,22 @@ window.DASHBOARD = {
      "reviewers": [],
      "verifier": {
       "routed": true,
-      "verdict": "pending",
-      "report": null
+      "verdict": "PASS",
+      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-a5.md"
      },
-     "evidence": null,
+     "evidence": "`vitest run src/utils/comingSoon.test.ts --coverage` (scoped include) gave comingSoon.ts 100% lines 7/7, branches 4/4, functions 4/4, statements 9/9. comingSoon.test.ts plus dashboardRoutes.comingSoon.test.ts: 16/16 tests. dashboardRoutes.ts with both its test files (32/32): 100% lines/stmts/funcs, 97.05% branches (only line 208 uncovered). No skip, only, todo, fails or v8-ignore markers. `vp chec",
      "lastFailure": null,
      "proof": [],
-     "costUsd": null,
-     "elapsedMs": null
+     "costUsd": 0.7876,
+     "elapsedMs": 4793011
     },
     {
      "id": "F1.3",
      "title": "Coming-soon slides in the What's new modal",
      "kind": "implementation",
-     "status": "todo",
-     "attempts": 0,
-     "model": "sonnet",
+     "status": "done",
+     "attempts": 5,
+     "model": null,
      "agent": "ui-builder",
      "risk": "medium",
      "surfaces": [
@@ -198,57 +290,198 @@ window.DASHBOARD = {
      "acceptance": [
       {
        "text": "With all flags off the modal shows the 10 live slides then the coming-soon slides, labelled \"Soon\" in the list",
-       "done": false
+       "done": true
       },
       {
        "text": "Turning a flag on removes its slide; with all on, the section is absent",
-       "done": false
+       "done": true
       },
       {
        "text": "Arrow keys, swipe, focus trap and \"Slide N of M\" announcements still correct",
-       "done": false
+       "done": true
       },
       {
        "text": "375px and 1440px, light and dark, no layout shift",
-       "done": false
+       "done": true
+      },
+      {
+       "text": "At 1440x900 every slide's feature-list content fits its scroller with no clipped rows, live rows are 24px tall, and the slide-18 title is on one line",
+       "done": true
       }
      ],
      "verify": [
       "npx vitest run apps/web/src/components/Intro",
+      "`agent-browser:` at 1440x900 on slides 10 and 18, measure the feature-list scroller: scrollHeight <= clientHeight, live row height 24px, slide-18 title on one line",
       "`agent-browser:` open What's new from the user menu at 1440 and 375, step to the last slides, screenshot light and dark"
      ],
      "reviewers": [
       {
        "kind": "code",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-code-sonnet-a9.md"
       },
       {
        "kind": "ux",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-ux-sonnet-a9.md"
       }
      ],
      "verifier": {
       "routed": true,
-      "verdict": "pending",
-      "report": null
+      "verdict": "PASS",
+      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-a9.md"
      },
-     "evidence": null,
+     "evidence": "the a8 blocker is fixed. `tw-flex-nowrap tw-whitespace-nowrap` is now applied only when `activeSlide.soon` (WhatsNewModal.vue:205-208); live titles use `tw-flex-wrap` again. Results at 1440x900 in light and dark: the list scroller measures 383/383 on all 18 slides, 0 rows sit outside it, and every row is 24px. The slide-18 title text is one 28px line box (top 581) with the Soon chip on the same ro",
      "lastFailure": null,
-     "proof": [],
-     "costUsd": null,
-     "elapsedMs": null
+     "proof": [
+      {
+       "href": "shots/F1/F1.3-1.png",
+       "caption": "What's new in V2 modal, 1440 wide, light theme, slide 1: the slide list ends with a COMING SOON eyebrow and a Song studio row with a SOON pill.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-2.png",
+       "caption": "What's new in V2 modal, 1440 wide, light theme, slide 11 of 18: Song studio Soon slide with SOON chip, static poster and value line.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-3.png",
+       "caption": "What's new in V2 modal, 1440 wide, dark theme, slide 1: the slide list ends with a COMING SOON eyebrow and a Song studio row.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-4.png",
+       "caption": "What's new in V2 modal, 1440 wide, dark theme, slide 11 of 18: Song studio Soon slide.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-5.png",
+       "caption": "What's new in V2 modal, 375 wide, dark theme, slide 11 of 18: Song studio Soon slide stacked above the title with a SOON chip and pill (mobile uses progress dots, not the list).",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-6.png",
+       "caption": "What's new in V2 modal, 375 wide, light theme, slide 11 of 18: Song studio Soon slide.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-7.png",
+       "caption": "What's new in V2 modal, 1440x900, light theme, slide 1: the Coming soon 2-column grid shows 6 of 8 entries; Autocaption and Sketch rows are clipped by the list's scroll window (about 13px short), Image watermark label truncates. Honest capture of the current build.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-8.png",
+       "caption": "What's new in V2 modal, 1440x900, dark theme, slide 1: the Coming soon 2-column grid shows 6 of 8 entries; last row clipped by the scroll window. Honest capture of the current build.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-9.png",
+       "caption": "What's new in V2 modal, 1440 wide, light theme, slide 11 of 18 (Song studio): SOON chip over the poster, title with SOON pill, and the full 8-entry Coming soon grid scrolled into view.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-10.png",
+       "caption": "What's new in V2 modal, 1440 wide, dark theme, slide 11 of 18 (Song studio): SOON chip, title with SOON pill, full 8-entry Coming soon grid.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-11.png",
+       "caption": "What's new in V2 modal, 375 wide, light theme, slide 11 of 18 (Song studio): SOON chip over poster and title with SOON pill; a tall empty band sits between the progress dots and the title.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-12.png",
+       "caption": "What's new in V2 modal, 375 wide, dark theme, slide 11 of 18 (Song studio): SOON chip and title pill; empty band between the progress dots and the title.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-13.png",
+       "caption": "What's new slide 1 at 1440x900, light: all 8 Coming soon entries visible, no clipping, no truncated label, no scroll (scrollHeight 407 = clientHeight 407)",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-14.png",
+       "caption": "Soon slide (Speech studio) at 375 wide, light: title sits directly under the progress dots, spare space moved above the footer",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-15.png",
+       "caption": "What's new slide 1 at 1440x900, dark: all 8 Coming soon entries visible, no clipping, no truncated label, no scroll (scrollHeight 407 = clientHeight 407)",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-16.png",
+       "caption": "Soon slide (Speech studio) at 375 wide, dark: title sits directly under the progress dots, spare space moved above the footer",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-17.png",
+       "caption": "What's new slide 1, 1440x900, light: Coming soon label and all 8 entries at ink contrast (15.4:1), list 407/407, no truncation",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-18.png",
+       "caption": "Soon slide (Image watermark tool), 1440x900, light: SOON chip 10.5:1 or better, title pill 15.4:1, active row label not clipped",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-19.png",
+       "caption": "What's new slide 1, 1440x900, light: Coming soon label at ink 15.4:1, 8 Soon rows, list 407/407, no truncation",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-20.png",
+       "caption": "What's new slide 1, 1440x900, dark: Coming soon label at ink-muted rgb(186,170,154) 8.6:1, list 407/407",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-21.png",
+       "caption": "Soon slide (Song studio), 1440x900, light: chip 16.3:1 on canvas/80, title pill 15.4:1",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-22.png",
+       "caption": "Soon slide (Song studio), 1440x900, dark: chip and pill ink-muted 8.2:1, chip background transparent",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-23.png",
+       "caption": "Slide 10 at 1440x900, light: 24px live rows, Coming soon list below, nothing clipped.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-24.png",
+       "caption": "Slide 18 at 1440x900, dark: Sketch to image tool title on one line with Soon chip, list fully visible.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-25.png",
+       "caption": "Slide 6 at 1440x900, dark: long live title wraps again, list fits (383/383), nothing clipped.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-26.png",
+       "caption": "Slide 18 at 1440x900, dark: Soon title and chip on one line, list fits (383/383).",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.3-27.png",
+       "caption": "Slide 6 at 375px, dark: title wraps, Close and Next stay on screen (right edge 359px).",
+       "kind": "proof"
+      }
+     ],
+     "costUsd": 6.9825,
+     "elapsedMs": 20142776
     },
     {
      "id": "F1.4",
      "title": "Soon entries in header nav menus",
      "kind": "implementation",
-     "status": "todo",
-     "attempts": 0,
-     "model": "sonnet",
+     "status": "done",
+     "attempts": 1,
+     "model": null,
      "agent": "ui-builder",
      "risk": "medium",
      "surfaces": [
@@ -264,11 +497,11 @@ window.DASHBOARD = {
      "acceptance": [
       {
        "text": "Off-flag items render with a Soon badge, are reachable by keyboard, and have an accessible name that says \"coming soon\"",
-       "done": false
+       "done": true
       },
       {
        "text": "Flag on gives a normal item; the mobile accordion matches desktop",
-       "done": false
+       "done": true
       }
      ],
      "verify": [
@@ -279,34 +512,75 @@ window.DASHBOARD = {
       {
        "kind": "code",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-code-sonnet-a1.md"
       },
       {
        "kind": "ux",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-ux-sonnet-a1.md"
       }
      ],
      "verifier": {
       "routed": true,
-      "verdict": "pending",
-      "report": null
+      "verdict": "PASS",
+      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-a1.md"
      },
-     "evidence": null,
+     "evidence": "`vitest src/components/Header` passes 144/144 across 12 files. In the browser at 1440 (Tools) and 375 (Audio and Tools accordions), every off item has aria-disabled=true, tabIndex 0, an aria-label ending \", coming soon\" and a SOON badge. Enter on a focused \"Sketch to image, coming soon\" (1440) goes to /coming-soon/sketch, and \"Autocaption\" (375) goes to /coming-soon/autocaption. Flag-on gives a no",
      "lastFailure": null,
-     "proof": [],
-     "costUsd": null,
-     "elapsedMs": null
+     "proof": [
+      {
+       "href": "shots/F1/F1.4-1.png",
+       "caption": "Header Audio menu, 1440 wide, light theme: Song, Music and Speech each carry a SOON badge.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.4-2.png",
+       "caption": "Header Tools menu, 1440 wide, light theme: Image watermark, Video watermark, Autocaption and Sketch to image each carry a SOON badge.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.4-3.png",
+       "caption": "Header Audio menu, 1440 wide, dark theme: Song, Music and Speech each carry a SOON badge.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.4-4.png",
+       "caption": "Header Tools menu, 1440 wide, dark theme: four tools each carry a SOON badge.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.4-5.png",
+       "caption": "Mobile header Audio accordion, 375 wide, dark theme: Song, Music and Speech each carry a SOON badge.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.4-6.png",
+       "caption": "Mobile header Tools accordion, 375 wide, dark theme: four tools each carry a SOON badge.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.4-7.png",
+       "caption": "Mobile header Audio accordion, 375 wide, light theme: Song, Music and Speech each carry a SOON badge.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.4-8.png",
+       "caption": "Mobile header Tools accordion, 375 wide, light theme: four tools each carry a SOON badge.",
+       "kind": "proof"
+      }
+     ],
+     "costUsd": 2.2915,
+     "elapsedMs": 1743972
     },
     {
      "id": "F1.5",
      "title": "Coming-soon destination page instead of silent redirect",
      "kind": "implementation",
-     "status": "todo",
-     "attempts": 0,
-     "model": "sonnet",
+     "status": "done",
+     "attempts": 2,
+     "model": null,
      "agent": "ui-builder",
      "risk": "medium",
      "surfaces": [
@@ -322,15 +596,15 @@ window.DASHBOARD = {
      "acceptance": [
       {
        "text": "/video, /audio/* and /tools/* with the flag off render the coming-soon page, not the live surface and not a blank",
-       "done": false
+       "done": true
       },
       {
        "text": "Flag on shows the real surface; an unknown path still 404s",
-       "done": false
+       "done": true
       },
       {
        "text": "Page has an h1 and a focus-visible CTA, in light and dark at 375 and 1440",
-       "done": false
+       "done": true
       }
      ],
      "verify": [
@@ -341,32 +615,133 @@ window.DASHBOARD = {
       {
        "kind": "code",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-code-sonnet-a3.md"
       },
       {
        "kind": "ux",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-ux-sonnet-a4.md"
       }
      ],
      "verifier": {
       "routed": true,
-      "verdict": "pending",
-      "report": null
+      "verdict": "PASS",
+      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-a3.md"
      },
-     "evidence": null,
+     "evidence": "/video, /audio/song and /tools/image-watermark with flags faked off redirect to /coming-soon/<flag> and render the page: h1 \"<Tool> is coming soon\", the value line, and \"Back to Image\" (href /create). /definitely-not-a-route still renders the 404. The CTA shows a solid 2px rgb(201,138,90) focus-visible outline, and the 375 dark screenshot confirms it. The CTA has active:tw-scale-[0.97] and the til",
      "lastFailure": null,
-     "proof": [],
-     "costUsd": null,
-     "elapsedMs": null
+     "proof": [
+      {
+       "href": "shots/F1/F1.5-1.png",
+       "caption": "Coming-soon page reached by clicking the Autocaption Soon entry in the Tools menu, 1440 wide, light theme: eyebrow, headline, value line, poster and the other upcoming tools.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.5-2.png",
+       "caption": "Deep link /audio/music with the flag off lands on the Music coming-soon page instead of bouncing to /create, 1440 wide, light theme.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.5-3.png",
+       "caption": "Coming-soon page reached from the Sketch to image Soon entry, 1440 wide, dark theme.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.5-4.png",
+       "caption": "Deep link /audio/music with the flag off lands on the Music coming-soon page, 1440 wide, dark theme.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.5-5.png",
+       "caption": "Coming-soon page reached from the Speech Soon entry, 375 wide full page, dark theme: single-column hero, poster, then the poster grid.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.5-6.png",
+       "caption": "Deep link /tools/video-watermark with the flag off lands on the Video watermark coming-soon page, 375 wide full page, dark theme.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.5-7.png",
+       "caption": "Coming-soon page reached from the Image watermark Soon entry, 375 wide full page, light theme.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.5-8.png",
+       "caption": "Deep link /audio/song with the flag off lands on the Song coming-soon page, 375 wide full page, light theme.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.5-9.png",
+       "caption": "Signed-out deep link /video with the video flag off lands on the Video studio coming-soon page (URL /coming-soon/video), 1440 wide, dark theme.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.5-10.png",
+       "caption": "Deep link /video with the flag off at 375 wide, dark theme: coming-soon hero stacks above the poster with no horizontal scroll.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.5-11.png",
+       "caption": "Image watermark tool coming-soon page, 1440 wide, light theme: new tagline 'Stamp your logo or text on any photo.' and Back to Image CTA.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.5-12.png",
+       "caption": "Image watermark tool coming-soon page, 1440 wide, dark theme: new tagline and Back to Image CTA.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.5-13.png",
+       "caption": "Image watermark tool coming-soon page, 375 wide, light theme.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.5-14.png",
+       "caption": "Image watermark tool coming-soon page, 375 wide, dark theme: new tagline, Back to Image CTA, poster below.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.5-15.png",
+       "caption": "Music studio coming-soon page, 1440 wide, light theme: tagline 'Compose instrumental tracks from a text prompt.'",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.5-16.png",
+       "caption": "Music studio coming-soon page, 1440 wide, dark theme.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.5-17.png",
+       "caption": "Music studio coming-soon page, 375 wide, light theme.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.5-18.png",
+       "caption": "Music studio coming-soon page, 375 wide, dark theme.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F1/F1.5-19.png",
+       "caption": "Back to Image CTA held mouse-down, 1440 wide, light theme: the button scales slightly in and darkens (pressed feedback).",
+       "kind": "proof"
+      }
+     ],
+     "costUsd": 2.2915,
+     "elapsedMs": 4334063
     }
    ],
-   "designQa": null,
+   "designQa": {
+    "status": "PASS",
+    "round": 1,
+    "maxChangesRounds": 2,
+    "report": "reports/design-qa/fixes-2026-12-06-coming-soon-product-pages-designqa-r1-20261206-152701.md"
+   },
    "commit": null,
-   "costUsd": null,
-   "elapsedMs": null
+   "costUsd": 13.136799999999997,
+   "elapsedMs": 35415587
   },
   {
    "id": "F2",
@@ -376,8 +751,8 @@ window.DASHBOARD = {
    "tier": "design",
    "area": "tool-empty-state",
    "round": 1,
-   "batch": null,
-   "status": "todo",
+   "batch": "B2",
+   "status": "failed",
    "needsYou": false,
    "decisions": [
     {
@@ -408,9 +783,9 @@ window.DASHBOARD = {
      "id": "F2.1",
      "title": "Per-tool example data from existing landing assets",
      "kind": "implementation",
-     "status": "todo",
-     "attempts": 0,
-     "model": "sonnet",
+     "status": "passed",
+     "attempts": 1,
+     "model": null,
      "agent": "phase-builder",
      "risk": "low",
      "surfaces": [
@@ -418,12 +793,13 @@ window.DASHBOARD = {
      ],
      "files": [
       "apps/web/src/utils/toolEmptyExamples.ts",
-      "apps/web/src/utils/landing.ts"
+      "apps/web/src/utils/landing.ts",
+      "apps/web/src/utils/toolEmptyExamples.test.ts"
      ],
      "acceptance": [
       {
        "text": "Every `TRANSFORM_FEATURES` entry has an example, and every referenced file exists in `apps/web/public/landing`",
-       "done": false
+       "done": true
       }
      ],
      "verify": [
@@ -433,33 +809,33 @@ window.DASHBOARD = {
       {
        "kind": "code",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-code-sonnet-b2-a1.md"
       },
       {
        "kind": "ux",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-ux-sonnet-b2-a1.md"
       }
      ],
      "verifier": {
       "routed": true,
-      "verdict": "pending",
-      "report": null
+      "verdict": "PASS",
+      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-b2-a1.md"
      },
-     "evidence": null,
+     "evidence": "`vitest run src/utils/toolEmptyExamples.test.ts` passes (part of 14 files / 162 tests green). The test iterates all 4 TRANSFORM_FEATURES and checks with existsSync that each before/after file is in public/. Pairs are imported from landing.ts (TOOLS compare media plus the REMOVE_BG_PAIRS export), with no duplicated hashed filenames. In the browser all 8 images load (naturalWidth > 0).",
      "lastFailure": null,
      "proof": [],
-     "costUsd": null,
+     "costUsd": 0.6691,
      "elapsedMs": null
     },
     {
      "id": "F2.2",
      "title": "Rebuild ToolFeedEmpty with example and steps",
      "kind": "implementation",
-     "status": "todo",
-     "attempts": 0,
+     "status": "failed",
+     "attempts": 1,
      "model": "sonnet",
      "agent": "ui-builder",
      "risk": "medium",
@@ -469,7 +845,8 @@ window.DASHBOARD = {
      "files": [
       "apps/web/src/components/Dashboard/Canvas/ToolFeedEmpty.vue",
       "apps/web/src/components/Dashboard/Canvas/ToolFeedEmpty.test.ts",
-      "apps/web/src/components/Dashboard/Canvas/ResultCanvas.vue"
+      "apps/web/src/components/Dashboard/Canvas/ResultCanvas.vue",
+      "apps/web/src/components/Dashboard/Canvas/ResultCanvas.test.ts"
      ],
      "acceptance": [
       {
@@ -493,31 +870,62 @@ window.DASHBOARD = {
       {
        "kind": "code",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-code-sonnet-b2-a1.md"
       },
       {
        "kind": "ux",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-ux-sonnet-b2-a1.md"
       }
      ],
      "verifier": {
       "routed": true,
-      "verdict": "pending",
-      "report": null
+      "verdict": "PASS",
+      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-b2-a1.md"
      },
-     "evidence": null,
-     "lastFailure": null,
-     "proof": [],
-     "costUsd": null,
+     "evidence": "`vitest run src/components/Dashboard/Canvas` is green: ToolFeedEmpty has per-tool example, steps, distinct headings and a reduced-motion static two-up. ResultCanvas hides the example when history exists, hides it while a job is pending, and never shows it on text-to-image. The browser check used the e2e user, which has 0 creations per tool. /create/{colorize,upscale,revive,remove_bg} at 1440 and 3",
+     "lastFailure": "[design] · apps/web/src/components/Dashboard/Canvas/ToolFeedEmpty.vue:121-129 (/create/colorize, 1440 dark, slider focused by keyboard) · The `img-comparison-slider` takes focus (tabIndex 0, `:focus-visible` true, ArrowRight moves the divider), but its only focus indicator is the browser's default 2px blue outline on the host. The host fills `.tool-feed-empty__frame`, and `overflow: hidden` on the",
+     "proof": [
+      {
+       "href": "shots/F2/F2.2-1.png",
+       "caption": "Colorize tool, 0 creations: example slider, 3-step strip and hint, 1440 dark",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F2/F2.2-2.png",
+       "caption": "Upscale tool empty state, 1440 dark",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F2/F2.2-3.png",
+       "caption": "Remove background empty state with checkerboard cutout, 1440 light",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F2/F2.2-4.png",
+       "caption": "Revive empty state, 375 light",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F2/F2.2-5.png",
+       "caption": "Remove background empty state, 375 dark",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F2/F2.2-6.png",
+       "caption": "Reduced-motion static before/after fallback, colorize, 1440 light",
+       "kind": "proof"
+      }
+     ],
+     "costUsd": 2.6486,
      "elapsedMs": null
     }
    ],
    "designQa": null,
    "commit": null,
-   "costUsd": null,
+   "costUsd": 3.3177000000000003,
    "elapsedMs": null
   },
   {
@@ -528,8 +936,8 @@ window.DASHBOARD = {
    "tier": "normal",
    "area": "model-picker",
    "round": 1,
-   "batch": null,
-   "status": "todo",
+   "batch": "B4",
+   "status": "queued",
    "needsYou": false,
    "decisions": [
     {
@@ -727,8 +1135,8 @@ window.DASHBOARD = {
    "tier": "design",
    "area": "landing-faq",
    "round": 1,
-   "batch": null,
-   "status": "todo",
+   "batch": "B4",
+   "status": "queued",
    "needsYou": false,
    "decisions": [
     {
@@ -829,8 +1237,8 @@ window.DASHBOARD = {
    "tier": "normal",
    "area": "landing-nav",
    "round": 1,
-   "batch": null,
-   "status": "todo",
+   "batch": "B2",
+   "status": "passed",
    "needsYou": false,
    "decisions": [
     {
@@ -856,9 +1264,9 @@ window.DASHBOARD = {
      "id": "F5.1",
      "title": "Per-page nav links in LandingNav",
      "kind": "implementation",
-     "status": "todo",
-     "attempts": 0,
-     "model": "sonnet",
+     "status": "passed",
+     "attempts": 1,
+     "model": null,
      "agent": "phase-builder",
      "risk": "low",
      "surfaces": [
@@ -871,16 +1279,18 @@ window.DASHBOARD = {
       "apps/web/src/pages/FeatureLanding.vue",
       "apps/web/src/components/Landing/FeatureLandingSteps.vue",
       "apps/web/src/utils/landing.test.ts",
-      "apps/web/src/components/Landing/LandingNav.test.ts"
+      "apps/web/src/components/Landing/LandingNav.test.ts",
+      "apps/web/src/pages/FeatureLanding.test.ts",
+      "apps/web/src/components/Landing/FeatureLandingSteps.test.ts"
      ],
      "acceptance": [
       {
        "text": "On each of the 5 product pages every nav link scrolls to an existing section",
-       "done": false
+       "done": true
       },
       {
        "text": "No Tools, Showcase, Models or Pricing on those pages; the Home nav is unchanged; the mobile sheet matches",
-       "done": false
+       "done": true
       }
      ],
      "verify": [
@@ -891,34 +1301,40 @@ window.DASHBOARD = {
       {
        "kind": "code",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-code-sonnet-b2-a1.md"
       },
       {
        "kind": "ux",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-ux-sonnet-b2-a1.md"
       }
      ],
      "verifier": {
       "routed": true,
-      "verdict": "pending",
-      "report": null
+      "verdict": "PASS",
+      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-b2-a1.md"
      },
-     "evidence": null,
+     "evidence": "On all 5 product pages (photo-restorer, text-to-image, image-upscaler, colorize-photo, remove-background) the header lists only \"How it works\" (#how-<feature>) and \"FAQ\" (#faq). For every link, document.querySelector(href) exists and clicking it from scrollY 0 scrolls the target to top≈8px (scrollY 634–1313). The mobile sheet at 390 lists the same 2 links plus Start free, and its FAQ link scrolls ",
      "lastFailure": null,
-     "proof": [],
-     "costUsd": null,
+     "proof": [
+      {
+       "href": "shots/F5/F5.1-1.png",
+       "caption": "photo-restorer at 1440 dark: nav lists only How it works and FAQ; clicking How it works scrolled to the steps section.",
+       "kind": "proof"
+      }
+     ],
+     "costUsd": 0.6691,
      "elapsedMs": null
     },
     {
      "id": "F5.2",
      "title": "Show the V logo mark left of the wordmark",
      "kind": "implementation",
-     "status": "todo",
-     "attempts": 0,
-     "model": "sonnet",
+     "status": "passed",
+     "attempts": 1,
+     "model": null,
      "agent": "phase-builder",
      "risk": "low",
      "surfaces": [
@@ -931,11 +1347,11 @@ window.DASHBOARD = {
      "acceptance": [
       {
        "text": "The V mark is visible left of \"Visual AI\" on Home and all product pages, light and dark, desktop and 390px",
-       "done": false
+       "done": true
       },
       {
        "text": "Clicking the logo goes to `/`, and nav height does not shift",
-       "done": false
+       "done": true
       }
      ],
      "verify": [
@@ -945,31 +1361,52 @@ window.DASHBOARD = {
       {
        "kind": "code",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-code-sonnet-b2-a1.md"
       },
       {
        "kind": "ux",
        "model": "sonnet",
-       "verdict": "pending",
-       "report": null
+       "verdict": "PASS",
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-ux-sonnet-b2-a1.md"
       }
      ],
      "verifier": {
       "routed": true,
-      "verdict": "pending",
-      "report": null
+      "verdict": "PASS",
+      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-b2-a1.md"
      },
-     "evidence": null,
+     "evidence": "The V mark (34x34) sits left of the wordmark on Home and the product pages at 1440 and 390, and both are vertically centred on y≈38. The light theme was checked on /photo-restorer at 1440 and 390 (new shots F5/F5.2-3.png and F5.2-4.png). Dark is covered by the builder shots, which were verified. Clicking the logo on /image-upscaler goes to `/`. Nav height is 76px whether the mark is hidden or show",
      "lastFailure": null,
-     "proof": [],
-     "costUsd": null,
+     "proof": [
+      {
+       "href": "shots/F5/F5.2-1.png",
+       "caption": "Home at 1440 dark: V mark left of Visual AI, five links unchanged.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F5/F5.2-2.png",
+       "caption": "image-upscaler at 390 dark: V mark left of Visual AI.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F5/F5.2-3.png",
+       "caption": "photo-restorer at 1440 light: V mark left of Visual AI, nav shows only How it works and FAQ.",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F5/F5.2-4.png",
+       "caption": "photo-restorer at 390 light: V mark left of Visual AI.",
+       "kind": "proof"
+      }
+     ],
+     "costUsd": 0.6691,
      "elapsedMs": null
     }
    ],
    "designQa": null,
    "commit": null,
-   "costUsd": null,
+   "costUsd": 1.3382,
    "elapsedMs": null
   },
   {
@@ -980,8 +1417,8 @@ window.DASHBOARD = {
    "tier": "design",
    "area": "feature-landing",
    "round": 1,
-   "batch": null,
-   "status": "todo",
+   "batch": "B3",
+   "status": "queued",
    "needsYou": false,
    "decisions": [
     {
@@ -1427,15 +1864,555 @@ window.DASHBOARD = {
    "elapsedMs": null
   }
  ],
- "questions": [],
- "stuck": [],
+ "questions": [
+  {
+   "id": "Q1",
+   "issue": "F1",
+   "text": "Design-QA cap reached on attempt 5/5: the What's new list still clips rows on slides 10 and 18 at 1440x900 (the scroller is 396 and 342 px tall for 407 px of content). Fix options: compact the live rows to 24px and keep the slide-18 title on one line, add fade masks and scroll-snap, or accept as-is",
+   "default": null,
+   "alternatives": null,
+   "at": "2026-12-06T05:57:30.363Z",
+   "answer": "Compact rows: shrink live rows to 24px and keep the slide-18 title on one line so the list fits without clipping at 1440x900."
+  }
+ ],
+ "stuck": [
+  {
+   "id": "F2.2",
+   "issue": "F2",
+   "reason": "[design] · apps/web/src/components/Dashboard/Canvas/ToolFeedEmpty.vue:121-129 (/create/colorize, 1440 dark, slider focused by keyboard) · The `img-comparison-slider` takes focus (tabIndex 0, `:focus-visible` true, ArrowRight moves the divider), but its only focus indicator is the browser's default 2px blue outline on the host. The host fills `.tool-feed-empty__frame`, and `overflow: hidden` on the",
+   "since": "2026-12-06T06:26:20.296Z"
+  }
+ ],
  "commits": [],
- "advisories": [],
+ "advisories": [
+  {
+   "at": "2026-12-06T05:48:26.376Z",
+   "task": "F1.3",
+   "text": "Inactive list rows ink-muted on panel ~4.34:1 in light (pre-existing)",
+   "category": null
+  },
+  {
+   "at": "2026-12-06T05:48:26.314Z",
+   "task": "F1.3",
+   "text": "FeatureList index \"10\" span overflows tw-w-4 by 1px (not clipped, pre-existing)",
+   "category": null
+  },
+  {
+   "at": "2026-12-06T05:40:44.399Z",
+   "task": "F1.3",
+   "text": "Inactive intro list rows use ink-muted on panel surface (~4.34:1 light); pre-existing",
+   "category": null
+  },
+  {
+   "at": "2026-12-06T05:33:11.311Z",
+   "task": "F1.5",
+   "text": "Eyebrow COMING SOON repeats h1 \"<X> is coming soon\"",
+   "category": null
+  },
+  {
+   "at": "2026-12-06T05:33:11.256Z",
+   "task": "F1.1",
+   "text": "EXTRA packages/shared/src/models/flags.ts watermark descriptions (design-qa sanctioned)",
+   "category": null
+  },
+  {
+   "at": "2026-12-06T05:33:11.189Z",
+   "task": "F1.3",
+   "text": "Active Soon row label truncates at 1440 (Image watermark t...) in FeatureList",
+   "category": null
+  },
+  {
+   "at": "2026-12-06T04:49:37.283Z",
+   "task": "F1.4",
+   "text": "Soon entries render as aria-disabled <button>s that navigate, while Do asked for aria-disabled links; keyboard and accessible name are fine",
+   "category": null
+  },
+  {
+   "at": "2026-12-06T04:49:37.216Z",
+   "task": "F1.4",
+   "text": "NavMobileAccordion.vue Soon rendering (aria-disabled, \"coming soon\" name, badge) has no unit test; verified only in browser at 375",
+   "category": null
+  }
+ ],
  "activity": [
   {
-   "at": "2026-12-06T03:26:42.972Z",
-   "type": "round_added",
-   "text": "F1–F6"
+   "at": "2026-12-06T10:00:15.815Z",
+   "type": "deliverable",
+   "tasks": [
+    "F1.1",
+    "F1.2",
+    "F1.3",
+    "F1.4",
+    "F1.5"
+   ],
+   "text": "Coming soon pages, nav Coming soon state, What's new Coming soon slides with compact rows that fit at 1440x900"
+  },
+  {
+   "at": "2026-12-06T09:59:52.736Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T09:57:01.186Z",
+   "type": "review_started",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T09:56:58.169Z",
+   "type": "verify_passed",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T09:49:30.889Z",
+   "type": "verify_started",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T09:49:28.189Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T09:49:25.237Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T09:48:47.103Z",
+   "type": "dirty_snapshot",
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T09:48:47.064Z",
+   "type": "preflight_passed",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T09:48:46.471Z",
+   "type": "task_built",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T09:48:36.303Z",
+   "type": "task_built",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": "nowrap scoped to Soon title row; live titles wrap; 383/383 on all 18 slides at 1440x900; 375 controls on screen"
+  },
+  {
+   "at": "2026-12-06T09:47:31.971Z",
+   "type": "task_started",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T09:47:31.877Z",
+   "type": "build_started",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T09:47:29.117Z",
+   "type": "verify_failed",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": "[code-bug] · AC \"At 1440x900 ... slide-18 title is on one line\" plus \"375px and 1440px ... no layout shift\"; WhatsNewModal.vue:204 (`tw-whitespace-nowrap tw-flex-nowrap` on the slide title for every slide) · The no-wrap rule now applies to live slides too. Slide 6 \"Improve, generate and save prompts\" at 28px measures scrollWidth 506 against clientWidth 328 at 1440x900, so the text runs to x=1521 a"
+  },
+  {
+   "at": "2026-12-06T09:42:47.924Z",
+   "type": "verify_started",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T09:42:44.961Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T09:42:25.501Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T09:41:42.471Z",
+   "type": "dirty_snapshot",
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T09:41:42.433Z",
+   "type": "preflight_passed",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T09:41:41.844Z",
+   "type": "task_built",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T09:41:22.018Z",
+   "type": "task_built",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": "FeatureList rows h-6 (24px); slide-18 title nowrap one line (body-lg/leading-6 for soon); list scroller 383/383 on slides 10 and 18 at 1440x900"
+  },
+  {
+   "at": "2026-12-06T09:36:51.183Z",
+   "type": "task_started",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T09:36:51.119Z",
+   "type": "build_started",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T09:36:43.029Z",
+   "type": "run_started",
+   "tasks": [
+    "F1.1",
+    "F1.2",
+    "F1.3",
+    "F1.4",
+    "F1.5"
+   ],
+   "text": "",
+   "batch": "B1"
+  },
+  {
+   "at": "2026-12-06T09:36:38.526Z",
+   "type": "run_started",
+   "tasks": [
+    "F2.1",
+    "F2.2",
+    "F5.1",
+    "F5.2"
+   ],
+   "text": "",
+   "batch": "B2"
+  },
+  {
+   "at": "2026-12-06T09:36:12.161Z",
+   "type": "answered",
+   "text": "Compact rows: shrink live rows to 24px and keep the slide-18 title on one line so the list fits without clipping at 1440x900."
+  },
+  {
+   "at": "2026-12-06T09:34:21.750Z",
+   "type": "run_started",
+   "text": "build-fixes"
+  },
+  {
+   "at": "2026-12-06T06:26:20.377Z",
+   "type": "run_stopped",
+   "text": "usage limit reached; B2 design-qa r1 CHANGES on F2.2 pending fix, F1.3 parked (Q1)"
+  },
+  {
+   "at": "2026-12-06T06:26:20.296Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F2.2"
+   ],
+   "text": "[design] · apps/web/src/components/Dashboard/Canvas/ToolFeedEmpty.vue:121-129 (/create/colorize, 1440 dark, slider focused by keyboard) · The `img-comparison-slider` takes focus (tabIndex 0, `:focus-visible` true, ArrowRight moves the divider), but its only focus indicator is the browser's default 2px blue outline on the host. The host fills `.tool-feed-empty__frame`, and `overflow: hidden` on the"
+  },
+  {
+   "at": "2026-12-06T06:18:27.395Z",
+   "type": "verify_passed",
+   "tasks": [
+    "F5.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T06:18:27.395Z",
+   "type": "verify_passed",
+   "tasks": [
+    "F5.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T06:18:27.395Z",
+   "type": "verify_passed",
+   "tasks": [
+    "F2.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T06:18:27.395Z",
+   "type": "verify_passed",
+   "tasks": [
+    "F2.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T06:08:02.173Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F5.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T06:08:02.173Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F5.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T06:08:02.173Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F2.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T06:08:02.172Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F2.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T06:07:41.542Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F5.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T06:07:41.541Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F5.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T06:07:41.541Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F2.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T06:07:41.541Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F2.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T06:06:53.942Z",
+   "type": "dirty_snapshot",
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T06:06:53.888Z",
+   "type": "preflight_passed",
+   "tasks": [
+    "F5.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T06:06:53.888Z",
+   "type": "preflight_passed",
+   "tasks": [
+    "F5.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T06:06:53.888Z",
+   "type": "preflight_passed",
+   "tasks": [
+    "F2.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T06:06:53.888Z",
+   "type": "preflight_passed",
+   "tasks": [
+    "F2.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T06:06:20.261Z",
+   "type": "task_built",
+   "tasks": [
+    "F2.2"
+   ],
+   "text": "ToolFeedEmpty rebuilt: heading, BeforeAfter example, steps; 4 tools checked 1440/375 light/dark; reduced-motion static fallback"
+  },
+  {
+   "at": "2026-12-06T06:00:34.151Z",
+   "type": "task_built",
+   "tasks": [
+    "F5.2"
+   ],
+   "text": "removed show-mark=false; mark visible Home and product pages"
+  },
+  {
+   "at": "2026-12-06T06:00:34.095Z",
+   "type": "task_built",
+   "tasks": [
+    "F5.1"
+   ],
+   "text": "LandingNav links prop, featureNavLinks, section id how-<feature>; browser: only How it works + FAQ resolve"
+  },
+  {
+   "at": "2026-12-06T06:00:34.038Z",
+   "type": "task_built",
+   "tasks": [
+    "F2.1"
+   ],
+   "text": "toolEmptyExamples.ts maps 4 transform features to landing assets; test verifies files exist"
+  },
+  {
+   "at": "2026-12-06T05:57:40.135Z",
+   "type": "run_started",
+   "tasks": [
+    "F2.1",
+    "F2.2",
+    "F5.1",
+    "F5.2"
+   ],
+   "text": "",
+   "batch": "B2"
+  },
+  {
+   "at": "2026-12-06T05:57:30.427Z",
+   "type": "batch_parked",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T05:57:30.363Z",
+   "type": "question",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": "Design-QA cap reached on attempt 5/5: the What's new list still clips rows on slides 10 and 18 at 1440x900 (the scroller is 396 and 342 px tall for 407 px of content). Fix options: compact the live rows to 24px and keep the slide-18 title on one line, add fade masks and scroll-snap, or accept as-is"
+  },
+  {
+   "at": "2026-12-06T05:57:25.737Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F1.5"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T05:57:25.737Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": "[design] · What's new modal at 1440x900, light and dark, slides 10 and 18 (apps/web/src/components/Intro/FeatureList.vue:17-56, inside the `tw-overflow-y-auto` list scroller in WhatsNewModal.vue). Own captures: r2-wn-1440-light-s10.png, r2-wn-1440-light-s18-focus.png, r2-wn-1440-dark-s18.png. · The new 2-column grid fits only while the detail block below is short (407/407 on slides 1, 11, 13, 15, "
+  },
+  {
+   "at": "2026-12-06T05:50:12.297Z",
+   "type": "verify_passed",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T05:50:12.296Z",
+   "type": "verify_passed",
+   "tasks": [
+    "F1.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T05:48:26.376Z",
+   "type": "advisory",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": "Inactive list rows ink-muted on panel ~4.34:1 in light (pre-existing)"
+  },
+  {
+   "at": "2026-12-06T05:48:26.314Z",
+   "type": "advisory",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": "FeatureList index \"10\" span overflows tw-w-4 by 1px (not clipped, pre-existing)"
+  },
+  {
+   "at": "2026-12-06T05:45:18.822Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F1.3"
+   ],
+   "text": ""
   }
  ]
 };

@@ -201,14 +201,14 @@ describe('NavMenuGroup', () => {
     expect(trigger().getAttribute('tabindex')).toBe('0');
   });
 
-  it('keeps a one-line truncating description class and 16px icon', async () => {
+  it('renders a muted wrapping description and 16px icon', async () => {
     mountGroup();
     await openWithEnter();
     const entry = AUDIO_MENU_ITEMS[0]!;
 
     expect(
       document.querySelector(`[data-testid="nav-menu-item-desc-${entry.routeName}"]`)?.className,
-    ).toContain('tw-truncate');
+    ).toContain('tw-text-ink-muted');
     expect(item(entry.routeName).querySelector('svg')?.getAttribute('width')).toBe('16');
   });
 
@@ -218,5 +218,27 @@ describe('NavMenuGroup', () => {
     await wrapper!.vm.$nextTick();
 
     expect(document.querySelectorAll('[data-testid^="nav-menu-item-tools-"]')).toHaveLength(4);
+  });
+
+  it('renders Soon items dimmed, named "coming soon", reachable and still navigable', async () => {
+    const soonGroup = {
+      ...audioGroup,
+      items: [AUDIO_MENU_ITEMS[0]!, { ...AUDIO_MENU_ITEMS[1]!, soon: true }],
+    };
+    mountGroup({ group: soonGroup });
+    trigger().click();
+    await vi.waitFor(() => expect(panel()).not.toBeNull());
+
+    const live = item(AUDIO_MENU_ITEMS[0]!.routeName);
+    const soon = item(AUDIO_MENU_ITEMS[1]!.routeName);
+    expect(live.getAttribute('aria-disabled')).toBeNull();
+    expect(live.getAttribute('aria-label')).toBeNull();
+    expect(soon.getAttribute('aria-disabled')).toBe('true');
+    expect(soon.getAttribute('aria-label')).toBe(`${AUDIO_MENU_ITEMS[1]!.label}, coming soon`);
+    expect(soon.textContent).toContain('Soon');
+    expect(soon.tabIndex).not.toBe(-1);
+
+    soon.click();
+    expect(push).toHaveBeenCalledWith({ name: AUDIO_MENU_ITEMS[1]!.routeName });
   });
 });

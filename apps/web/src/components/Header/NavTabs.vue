@@ -14,7 +14,7 @@ import {
   createFeatureLocation,
   isSurfaceEnabled,
   tabFromRouteName,
-  visibleNavGroups,
+  navGroupsWithSoon,
   type NavMenuGroupDef,
 } from '@/utils/dashboardRoutes';
 import { FeatureType } from '@/types';
@@ -76,7 +76,7 @@ const ASSETS_TAB: LinkEntry = {
 };
 
 const menuEntries = computed<MenuEntry[]>(() =>
-  visibleNavGroups(flagsStore.isEnabled).map((group) => ({
+  navGroupsWithSoon(flagsStore.isEnabled).map((group) => ({
     kind: 'menu',
     id: group.tab,
     testId: `nav-menu-${group.id}`,
@@ -101,7 +101,9 @@ const entries = computed<NavEntry[]>(() =>
 
 const navEl = ref<HTMLElement | null>(null);
 
-const routeTabId = computed(() => tabFromRouteName(route.name) ?? APP_SURFACE_TAB.create);
+const routeTabId = computed(
+  () => tabFromRouteName(route.name, route.params) ?? APP_SURFACE_TAB.create,
+);
 const activeIndex = computed(() =>
   entries.value.findIndex((entry) => entry.id === routeTabId.value),
 );

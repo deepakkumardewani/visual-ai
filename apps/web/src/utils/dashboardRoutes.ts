@@ -3,6 +3,7 @@ import type { LocationQuery, RouteLocationNormalizedLoaded } from 'vue-router';
 
 import { FeatureType } from '@/types';
 
+import { comingSoonEntries } from '@/utils/comingSoon';
 import { FEATURES } from '@/utils/constants';
 
 /** Vue Router names for the main app shell surfaces. */
@@ -18,6 +19,8 @@ export const APP_SURFACE = {
   TOOLS_VIDEO_WATERMARK: 'tools-video-watermark',
   TOOLS_AUTOCAPTION: 'tools-autocaption',
   TOOLS_SKETCH: 'tools-sketch',
+  /** Destination of a flagged-off surface; lives in the app shell so the header stays. */
+  COMING_SOON: 'coming-soon',
 } as const;
 
 export type AppSurfaceName = (typeof APP_SURFACE)[keyof typeof APP_SURFACE];
@@ -52,6 +55,8 @@ export interface NavMenuItem {
   description: string;
   /** 24x24 stroke-icon path data, drawn at 16 px. */
   iconPath: string;
+  /** Flag is off: the item still shows, dimmed, and opens the coming-soon page. */
+  soon?: boolean;
 }
 
 export interface NavMenuGroupDef {
@@ -138,6 +143,34 @@ export function visibleNavGroups(isEnabled: (key: FeatureFlagKey) => boolean): N
   })).filter((group) => group.items.length > 0);
 }
 
+/** Nav groups holding only the items whose flag is OFF and that have coming-soon copy, so nav can render them as Soon. */
+export function comingSoonNavGroups(
+  isEnabled: (key: FeatureFlagKey) => boolean,
+): NavMenuGroupDef[] {
+  const soonKeys = new Set(comingSoonEntries(isEnabled).map((entry) => entry.flagKey));
+  return NAV_MENU_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => {
+      const flag = SURFACE_FLAG[item.routeName];
+      return flag !== undefined && soonKeys.has(flag);
+    }),
+  })).filter((group) => group.items.length > 0);
+}
+
+/** Nav groups for the header: live items first, then Soon items; a group stays while it has either. */
+export function navGroupsWithSoon(isEnabled: (key: FeatureFlagKey) => boolean): NavMenuGroupDef[] {
+  const live = visibleNavGroups(isEnabled);
+  const soon = comingSoonNavGroups(isEnabled);
+  return NAV_MENU_GROUPS.map((group) => {
+    const liveItems = live.find((g) => g.id === group.id)?.items ?? [];
+    const soonItems = (soon.find((g) => g.id === group.id)?.items ?? []).map((item) => ({
+      ...item,
+      soon: true,
+    }));
+    return { ...group, items: [...liveItems, ...soonItems] };
+  }).filter((group) => group.items.length > 0);
+}
+
 const APP_SURFACE_NAMES: ReadonlySet<unknown> = new Set(Object.values(APP_SURFACE));
 
 const ROUTE_TAB_BY_NAME: ReadonlyMap<unknown, number> = new Map<unknown, number>([
@@ -166,7 +199,14 @@ export function isAppShellRoute(
   return APP_SURFACE_NAMES.has(route.name);
 }
 
-export function tabFromRouteName(name: unknown): number | null {
+/** Nav tab for a route; a coming-soon page belongs to the tab of the surface its flag gates. */
+export function tabFromRouteName(name: unknown, params?: Record<string, unknown>): number | null {
+  if (name === APP_SURFACE.COMING_SOON) {
+    const surface = (Object.keys(SURFACE_FLAG) as AppSurfaceName[]).find(
+      (key) => SURFACE_FLAG[key] === params?.flag,
+    );
+    return surface ? (ROUTE_TAB_BY_NAME.get(surface) ?? null) : null;
+  }
   return ROUTE_TAB_BY_NAME.get(name) ?? null;
 }
 

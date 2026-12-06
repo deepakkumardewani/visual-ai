@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 
 import { useReducedMotion } from '@/composables/useReducedMotion';
 
+import ComingSoonSlide from './ComingSoonSlide.vue';
 import type { IntroSlideData } from './slides';
 
 const props = defineProps<{
@@ -15,7 +16,7 @@ const props = defineProps<{
 
 const reducedMotion = useReducedMotion();
 const videoRef = ref<HTMLVideoElement | null>(null);
-const showVideo = computed(() => props.load && !reducedMotion.value);
+const showVideo = computed(() => props.load && !props.slide.soon && !reducedMotion.value);
 
 watch(
   [() => props.playing, videoRef],
@@ -57,6 +58,7 @@ watch(
         :type="source.type"
       />
     </video>
+    <ComingSoonSlide v-else-if="load && slide.soon" :slide="slide" :playing="playing" />
     <img
       v-else-if="load"
       :src="slide.poster"

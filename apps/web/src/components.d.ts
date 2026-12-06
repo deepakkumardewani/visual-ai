@@ -28,6 +28,7 @@ declare module 'vue' {
     ChevronCaret: typeof import('./components/primitives/ChevronCaret.vue')['default']
     CollectionsStrip: typeof import('./components/History/CollectionsStrip.vue')['default']
     ColorizeImageAside: typeof import('./components/Dashboard/Sidebar/ColorizeImageAside.vue')['default']
+    ComingSoonSlide: typeof import('./components/Intro/ComingSoonSlide.vue')['default']
     CommunityCard: typeof import('./components/Dashboard/Canvas/CommunityCard.vue')['default']
     CommunityFeed: typeof import('./components/Dashboard/Canvas/CommunityFeed.vue')['default']
     ComparisonCard: typeof import('./components/Compare/ComparisonCard.vue')['default']

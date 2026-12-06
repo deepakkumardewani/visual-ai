@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { INTRO_SLIDES } from './slides';
+import { comingSoonEntries } from '@/utils/comingSoon';
+
+import { INTRO_SLIDES, comingSoonSlides } from './slides';
 
 /** Media file numbers are fixed per feature, independent of display order. */
 const MEDIA_ID_BY_SLIDE: Record<string, number> = {
@@ -54,4 +56,20 @@ describe('INTRO_SLIDES', () => {
       expect(s.height).toBe(600);
     },
   );
+});
+describe('comingSoonSlides', () => {
+  it('builds one still poster slide per entry', () => {
+    const slides = comingSoonSlides(comingSoonEntries(() => false));
+    expect(slides).toHaveLength(8);
+    for (const slide of slides) {
+      expect(slide.soon).toBe(true);
+      expect(slide.sources).toEqual([]);
+      expect(slide.poster).toMatch(/^\/intro\/coming-soon-[\w-]+\.webp$/);
+    }
+  });
+
+  it('drops the slide for a flag that is on and is empty when all are on', () => {
+    expect(comingSoonSlides(comingSoonEntries((key) => key === 'video'))).toHaveLength(7);
+    expect(comingSoonSlides(comingSoonEntries(() => true))).toEqual([]);
+  });
 });

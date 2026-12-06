@@ -16,7 +16,7 @@
 **Screenshots:** none
 **Try in UI:** Open user menu, then What's new ; step to the last slides and see the Coming soon tools ; open the header Tools and Audio menus and see Soon badges that open the coming-soon page ; flip a flag on in /admin/flags and the item becomes a normal link
 
-### F1.1 Coming-soon data source tied to the flag registry ☐
+### ✅ F1.1 Coming-soon data source tied to the flag registry
 - **Kind:** implementation
 - **Files:** `apps/web/src/utils/comingSoon.ts` (new), `apps/web/src/utils/dashboardRoutes.ts` (edit)
 - **Risk:** low
@@ -28,9 +28,9 @@
 - **Verify:**
   - `npx vitest run apps/web/src/utils/comingSoon.test.ts`
 
-### F1.2 Unit: coming-soon helper tests ☐
+### ✅ F1.2 Unit: coming-soon helper tests
 - **Kind:** unit
-- **Files:** `apps/web/src/utils/comingSoon.test.ts` (new)
+- **Files:** `apps/web/src/utils/comingSoon.test.ts` (new), `apps/web/src/utils/dashboardRoutes.comingSoon.test.ts` (new)
 - **Risk:** low
 - **Surfaces:** none
 - **Depends on:** F1.1
@@ -40,23 +40,26 @@
 - **Verify:**
   - `npx vitest run apps/web/src/utils/comingSoon.test.ts --coverage`
 
-### F1.3 Coming-soon slides in the What's new modal ☐
+### ✅ F1.3 Coming-soon slides in the What's new modal
 - **Kind:** implementation
 - **Files:** `apps/web/src/components/Intro/slides.ts` (edit), `apps/web/src/components/Intro/WhatsNewModal.vue` (edit), `apps/web/src/components/Intro/FeatureList.vue` (edit), `apps/web/src/components/Intro/IntroSlide.vue` (edit), `apps/web/src/components/Intro/ComingSoonSlide.vue` (new)
 - **Risk:** medium
 - **Surfaces:** ui
 - **Depends on:** F1.1
-- **Do:** Append a separated "Coming soon" section (eyebrow label in the list, slide with a "Soon" chip, no Show-me-around action) built from F1.1's list, so a tool disappears from it when its flag turns on. Poster art: one editorial still per tool in the warm dark style of `apps/web/DESIGN.md`, saved as `apps/web/public/intro/coming-soon-*.webp` (new); no video. Keep carousel counts and aria-live correct (`INTRO_SLIDE_COUNT` is static today, derive it from visible slides) and update `slides.test.ts`, `WhatsNewModal.test.ts` and the e2e `v2-intro.spec.ts` assumptions. Skills: impeccable, layout, polish, typeset, clarify, animate (reduced-motion safe).
+- **Do:** Append a separated "Coming soon" section (eyebrow label in the list, slide with a "Soon" chip, no Show-me-around action) built from F1.1's list, so a tool disappears from it when its flag turns on. Poster art: one editorial still per tool in the warm dark style of `apps/web/DESIGN.md`, saved as `apps/web/public/intro/coming-soon-*.webp` (new); no video. Keep carousel counts and aria-live correct (`INTRO_SLIDE_COUNT` is static today, derive it from visible slides) and update `slides.test.ts`, `WhatsNewModal.test.ts` and the e2e `v2-intro.spec.ts` assumptions. Skills: impeccable, layout, polish, typeset, clarify, animate (reduced-motion safe). Also fix the list clipping at 1440x900: shrink the live feature-list rows to 24px and keep the slide-18 title on one line so the list fits its scroller, with no fade masks or scroll-snap.
+- **Decision (user):** Compact rows: shrink the live rows to 24px and keep the slide-18 title on one line so the list fits without clipping at 1440x900 (no fade masks/scroll-snap; not accepted as-is).
 - **Acceptance:**
   - [ ] With all flags off the modal shows the 10 live slides then the coming-soon slides, labelled "Soon" in the list
   - [ ] Turning a flag on removes its slide; with all on, the section is absent
   - [ ] Arrow keys, swipe, focus trap and "Slide N of M" announcements still correct
   - [ ] 375px and 1440px, light and dark, no layout shift
+  - [ ] At 1440x900 every slide's feature-list content fits its scroller with no clipped rows, live rows are 24px tall, and the slide-18 title is on one line
 - **Verify:**
   - `npx vitest run apps/web/src/components/Intro`
+  - `agent-browser:` at 1440x900 on slides 10 and 18, measure the feature-list scroller: scrollHeight <= clientHeight, live row height 24px, slide-18 title on one line
   - `agent-browser:` open What's new from the user menu at 1440 and 375, step to the last slides, screenshot light and dark
 
-### F1.4 Soon entries in header nav menus ☐
+### ✅ F1.4 Soon entries in header nav menus
 - **Kind:** implementation
 - **Files:** `apps/web/src/components/Header/NavTabs.vue` (edit), `apps/web/src/components/Header/NavMenuGroup.vue` (edit), `apps/web/src/components/Header/NavMobileAccordion.vue` (edit), `apps/web/src/utils/dashboardRoutes.ts` (edit)
 - **Risk:** medium
@@ -70,7 +73,7 @@
   - `npx vitest run apps/web/src/components/Header`
   - `agent-browser:` open the Tools and Audio menus at 1440 and 375, screenshot
 
-### F1.5 Coming-soon destination page instead of silent redirect ☐
+### ✅ F1.5 Coming-soon destination page instead of silent redirect
 - **Kind:** implementation
 - **Files:** `apps/web/src/router/flagGuard.ts` (edit), `apps/web/src/router/index.ts` (edit), `apps/web/src/components/Studio/StudioPlaceholder.vue` (edit), `apps/web/src/pages/ComingSoon.vue` (new)
 - **Risk:** medium
@@ -98,7 +101,7 @@
 
 ### F2.1 Per-tool example data from existing landing assets ☐
 - **Kind:** implementation
-- **Files:** `apps/web/src/utils/toolEmptyExamples.ts` (new), `apps/web/src/utils/landing.ts` (edit)
+- **Files:** `apps/web/src/utils/toolEmptyExamples.ts` (new), `apps/web/src/utils/landing.ts` (edit), `apps/web/src/utils/toolEmptyExamples.test.ts` (new)
 - **Risk:** low
 - **Surfaces:** logic
 - **Do:** Const map `TransformFeature` to `{ before, after, beforeLabel, afterLabel, caption, steps }` pointing at the upscale-1, colorize-1, revive-1 and remove-bg person pair under `apps/web/public/landing/`. Import the pairs already exported from `landing.ts` rather than duplicating hashed filenames.
@@ -109,7 +112,7 @@
 
 ### F2.2 Rebuild ToolFeedEmpty with example and steps ☐
 - **Kind:** implementation
-- **Files:** `apps/web/src/components/Dashboard/Canvas/ToolFeedEmpty.vue` (edit), `apps/web/src/components/Dashboard/Canvas/ToolFeedEmpty.test.ts` (new), `apps/web/src/components/Dashboard/Canvas/ResultCanvas.vue` (edit)
+- **Files:** `apps/web/src/components/Dashboard/Canvas/ToolFeedEmpty.vue` (edit), `apps/web/src/components/Dashboard/Canvas/ToolFeedEmpty.test.ts` (new), `apps/web/src/components/Dashboard/Canvas/ResultCanvas.vue` (edit), `apps/web/src/components/Dashboard/Canvas/ResultCanvas.test.ts` (edit)
 - **Risk:** medium
 - **Surfaces:** ui
 - **Depends on:** F2.1
@@ -211,7 +214,7 @@
 
 ### F5.1 Per-page nav links in LandingNav ☐
 - **Kind:** implementation
-- **Files:** `apps/web/src/components/Landing/LandingNav.vue` (edit), `apps/web/src/utils/landing.ts` (edit), `apps/web/src/pages/FeatureLanding.vue` (edit), `apps/web/src/components/Landing/FeatureLandingSteps.vue` (edit), `apps/web/src/utils/landing.test.ts` (edit), `apps/web/src/components/Landing/LandingNav.test.ts` (edit)
+- **Files:** `apps/web/src/components/Landing/LandingNav.vue` (edit), `apps/web/src/utils/landing.ts` (edit), `apps/web/src/pages/FeatureLanding.vue` (edit), `apps/web/src/components/Landing/FeatureLandingSteps.vue` (edit), `apps/web/src/utils/landing.test.ts` (edit), `apps/web/src/components/Landing/LandingNav.test.ts` (edit), `apps/web/src/pages/FeatureLanding.test.ts` (edit), `apps/web/src/components/Landing/FeatureLandingSteps.test.ts` (edit)
 - **Risk:** low
 - **Surfaces:** ui, logic
 - **Do:** Root cause: `LandingNav` always renders the global `NAV_LINKS` (Tools, Showcase, Models, Pricing, FAQ) in the desktop list and the mobile sheet, and `go(href)` silently no-ops where the id is absent. Add an optional `links` prop (default `NAV_LINKS`) used in both places, export `FEATURE_NAV_LINKS` from `landing.ts` with only anchors present on feature pages, and pass it from `FeatureLanding.vue` (hide the list entirely if empty). `FeatureLandingSteps.vue` has the heading id `how-<feature>` on the h2 only; put the id on the section (F6.3 must keep it). Add a test that every `FEATURE_NAV_LINKS` href resolves to an id in a mounted FeatureLanding. Skills: layout, polish.
