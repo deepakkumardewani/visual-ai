@@ -33,12 +33,17 @@ export type CheckoutStatusResponse = {
   credits?: number;
 };
 
+/** The app path checkout should send the buyer back to; the API validates it. */
+function currentReturnPath(): string {
+  return window.location.pathname;
+}
+
 export async function createCheckoutSession(packId: string): Promise<CheckoutSessionResponse> {
-  // The server picks the currency from the buyer's country; the body carries only the pack.
+  // The server picks the currency from the buyer's country; the body carries the pack and return path.
   const { error, data, response } = await useFetch(withDevCountry('/payments/checkout'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ packId }),
+    body: JSON.stringify({ packId, returnPath: currentReturnPath() }),
   }).json<CheckoutSessionResponse>();
 
   if (error.value || !response.value?.ok) {
@@ -60,6 +65,8 @@ export async function createCheckoutSession(packId: string): Promise<CheckoutSes
 export async function createSubscriptionSession(): Promise<CheckoutSessionResponse> {
   const { error, data, response } = await useFetch('/payments/subscribe', {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ returnPath: currentReturnPath() }),
   }).json<CheckoutSessionResponse>();
 
   if (response.value?.status === HTTP_CONFLICT) {

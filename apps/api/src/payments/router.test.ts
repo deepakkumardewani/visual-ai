@@ -226,7 +226,9 @@ describe("paymentsApiRouter", () => {
                 sessionId: "cks_abc",
             })
             const app = createTestApp({ userId: "user_1", email: "buyer@example.com" })
-            const res = await request(app).post("/payments/checkout").send({ packId: "pack_300" })
+            const res = await request(app)
+                .post("/payments/checkout")
+                .send({ packId: "pack_300", returnPath: "/create/remove_bg" })
             expect(res.status).toBe(201)
             expect(res.body).toEqual({
                 checkoutUrl: "https://checkout.test/pay",
@@ -237,6 +239,7 @@ describe("paymentsApiRouter", () => {
                 packId: "pack_300",
                 currency: "USD",
                 email: "buyer@example.com",
+                returnPath: "/create/remove_bg",
             })
         })
 
@@ -338,16 +341,19 @@ describe("paymentsApiRouter", () => {
                 sessionId: "cks_sub",
             })
             const app = createTestApp({ userId: "user_1", email: "pro@example.com" })
-            const res = await request(app).post("/payments/subscribe")
+            const res = await request(app)
+                .post("/payments/subscribe")
+                .send({ returnPath: "/create/remove_bg" })
             expect(res.status).toBe(201)
             expect(res.body).toEqual({
                 checkoutUrl: "https://checkout.test/sub",
                 sessionId: "cks_sub",
             })
-            expect(service.createSubscriptionCheckout).toHaveBeenCalledWith(
-                "user_1",
-                "pro@example.com",
-            )
+            expect(service.createSubscriptionCheckout).toHaveBeenCalledWith({
+                userId: "user_1",
+                email: "pro@example.com",
+                returnPath: "/create/remove_bg",
+            })
         })
 
         it("returns 409 when the user is already subscribed", async () => {
@@ -505,7 +511,7 @@ describe("payments checkout service integration", () => {
             pack: expect.objectContaining({ id: "pack_1600", credits: 1600 }),
             currency: "INR",
             email: "a@b.com",
-            returnUrl: "https://visual-ai.app/checkout/return",
+            returnUrl: "https://visual-ai.app/create",
         })
         expect(integrationMocks.paymentCreate).toHaveBeenCalledWith(
             expect.objectContaining({

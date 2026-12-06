@@ -79,6 +79,7 @@ function baseEvent(overrides: Partial<ParsedWebhookEvent> = {}): ParsedWebhookEv
         occurredAt: new Date("2026-03-15T10:00:00.000Z"),
         providerSessionId: "cks_pending_1",
         paymentMethod: "card",
+        providerSubscriptionId: null,
         ...overrides,
     }
 }

@@ -16,6 +16,8 @@ import {
 export type ParsedWebhookEvent = NormalizedPaymentEvent & {
     providerSessionId: string | null
     paymentMethod: string | null
+    /** Set when the payment charges a subscription (first charge or renewal), not a credit pack. */
+    providerSubscriptionId: string | null
 }
 
 function readMetadataString(
@@ -74,6 +76,7 @@ export function mapDodoWebhookEvent(
     const checkoutSessionId =
         typeof data.checkout_session_id === "string" ? data.checkout_session_id : null
     const paymentMethod = typeof data.payment_method === "string" ? data.payment_method : null
+    const subscriptionId = typeof data.subscription_id === "string" ? data.subscription_id : null
 
     const occurredAt =
         typeof payload.timestamp === "string" ? new Date(payload.timestamp) : new Date()
@@ -91,6 +94,7 @@ export function mapDodoWebhookEvent(
         occurredAt,
         providerSessionId: checkoutSessionId,
         paymentMethod,
+        providerSubscriptionId: subscriptionId,
     }
 }
 

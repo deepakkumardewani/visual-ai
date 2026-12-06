@@ -81,16 +81,33 @@ describe("createCheckout", () => {
             email: "buyer@example.com",
         })
 
+        // No return path from the client: the buyer lands on the default page.
         expect(mockProvider.createCheckout).toHaveBeenCalledWith({
             userId: "user_1",
             pack: CREDIT_PACKS[0],
             currency: "USD",
             email: "buyer@example.com",
-            returnUrl: "https://visual-ai.app/checkout/return",
+            returnUrl: "https://visual-ai.app/create",
         })
         const callArg = mockProvider.createCheckout.mock.calls[0]![0]
         expect(callArg.pack.credits).toBe(300)
     })
+
+    it.each(["/profile", "//evil.com", "https://evil.com/create", "/\\evil.com"])(
+        "returns pack buyers only to a same-origin path (%s)",
+        async (returnPath) => {
+            await createCheckout({
+                userId: "user_1",
+                packId: "pack_300",
+                currency: "USD",
+                returnPath,
+            })
+
+            const { returnUrl } = mockProvider.createCheckout.mock.calls[0]![0]
+            const expected = returnPath === "/profile" ? "/profile" : "/create"
+            expect(returnUrl).toBe(`https://visual-ai.app${expected}`)
+        },
+    )
 
     it("persists a pending payment row and returns checkout details", async () => {
         const result = await createCheckout({
