@@ -1,13 +1,13 @@
 window.DASHBOARD = {
  "kind": "fixes",
  "schema": 1,
- "generatedAt": "2026-12-06T17:21:12.741Z",
+ "generatedAt": "2026-12-06T17:21:42.701Z",
  "maxAttempts": 5,
  "list": {
   "slug": "fixes-2026-12-06-coming-soon-product-pages",
   "title": "Coming-soon surfaces, tool empty states, picker scroll, landing FAQ and nav, product pages",
-  "state": "open",
-  "runState": "running",
+  "state": "closed",
+  "runState": "idle",
   "rounds": [
    {
     "n": 1,
@@ -24,15 +24,15 @@ window.DASHBOARD = {
   "items": 20,
   "byStatus": {
    "dropped": 0,
-   "committed": 4,
+   "committed": 6,
    "needs-you": 0,
    "design-qa": 0,
    "verifying": 0,
    "reviewing": 0,
    "building": 0,
    "failed": 0,
-   "waiting": 1,
-   "passed": 1,
+   "waiting": 0,
+   "passed": 0,
    "queued": 0,
    "todo": 0
   }
@@ -53,40 +53,8 @@ window.DASHBOARD = {
   "phase-verifier": 2.4869,
   "scout": 2.36
  },
- "current": {
-  "batch": "B4",
-  "issues": [
-   "F3",
-   "F4"
-  ],
-  "stage": "verified, waiting for design QA F4.1",
-  "headline": "waiting",
-  "headlineSince": "2026-12-06T17:21:06.132Z",
-  "since": "2026-12-06T16:58:26.960Z",
-  "tasks": [
-   {
-    "id": "F3.1",
-    "status": "passed",
-    "since": null
-   },
-   {
-    "id": "F3.2",
-    "status": "passed",
-    "since": null
-   },
-   {
-    "id": "F3.3",
-    "status": "passed",
-    "since": null
-   },
-   {
-    "id": "F4.1",
-    "status": "qa-wait",
-    "since": "2026-12-06T17:21:06.132Z"
-   }
-  ]
- },
- "nextCommand": "/build-fixes agent_docs/fixes/2026-12-06-coming-soon-product-pages/ISSUES.md",
+ "current": null,
+ "nextCommand": null,
  "batches": [
   {
    "id": "B1",
@@ -186,24 +154,17 @@ window.DASHBOARD = {
     "F3",
     "F4"
    ],
-   "status": "active",
-   "stage": "verified, waiting for design QA F4.1",
-   "headline": "waiting",
-   "headlineSince": "2026-12-06T17:21:06.132Z",
+   "status": "queued",
+   "stage": null,
    "commit": null,
    "costUsd": null,
    "elapsedMs": 4694049,
    "startedAt": "2026-12-06T16:58:26.960Z",
    "endedAt": null,
    "summary": {
-    "parts": [
-     {
-      "status": "qa-wait",
-      "n": 1
-     }
-    ],
-    "whole": true,
-    "verified": 3,
+    "parts": [],
+    "whole": false,
+    "verified": 4,
     "total": 4
    }
   }
@@ -1081,7 +1042,7 @@ window.DASHBOARD = {
    "area": "model-picker",
    "round": 1,
    "batch": "B4",
-   "status": "passed",
+   "status": "committed",
    "needsYou": false,
    "decisions": [
     {
@@ -1109,7 +1070,7 @@ window.DASHBOARD = {
      "id": "F3.1",
      "title": "Stop scroll chaining and repositioning from the panel's own scroll",
      "kind": "implementation",
-     "status": "passed",
+     "status": "done",
      "since": null,
      "attempts": 1,
      "model": null,
@@ -1176,7 +1137,7 @@ window.DASHBOARD = {
      "id": "F3.2",
      "title": "Reposition on content resize and keep keyboard focus visible",
      "kind": "implementation",
-     "status": "passed",
+     "status": "done",
      "since": null,
      "attempts": 1,
      "model": null,
@@ -1258,7 +1219,7 @@ window.DASHBOARD = {
      "id": "F3.3",
      "title": "Unit: regression coverage for picker scroll",
      "kind": "unit",
-     "status": "passed",
+     "status": "done",
      "since": null,
      "attempts": 1,
      "model": null,
@@ -1292,7 +1253,19 @@ window.DASHBOARD = {
     }
    ],
    "designQa": null,
-   "commit": null,
+   "commit": {
+    "sha": "5ee9cf2",
+    "short": "5ee9cf2",
+    "branch": "",
+    "pushed": "no",
+    "subject": "",
+    "at": "2026-12-06T17:21:30.276Z",
+    "issues": [
+     "F3",
+     "F4"
+    ],
+    "batch": null
+   },
    "costUsd": null,
    "elapsedMs": 3582776,
    "summary": {
@@ -1311,7 +1284,7 @@ window.DASHBOARD = {
    "area": "landing-faq",
    "round": 1,
    "batch": "B4",
-   "status": "waiting",
+   "status": "committed",
    "needsYou": false,
    "decisions": [
     {
@@ -1338,8 +1311,8 @@ window.DASHBOARD = {
      "id": "F4.1",
      "title": "Widen FAQ to the shared container with a two-column desktop layout",
      "kind": "implementation",
-     "status": "qa-wait",
-     "since": "2026-12-06T17:21:06.132Z",
+     "status": "done",
+     "since": null,
      "attempts": 1,
      "model": null,
      "agent": "ui-builder",
@@ -1355,19 +1328,19 @@ window.DASHBOARD = {
      "acceptance": [
       {
        "text": "FAQ left and right edges align with the Tools and Pricing section edges at 1440 and 1920",
-       "done": false
+       "done": true
       },
       {
        "text": "Heading left and accordion right at 900px and wider; stacked at 390 and 768 with no horizontal scroll",
-       "done": false
+       "done": true
       },
       {
        "text": "Accordion open/close and keyboard focus ring unchanged",
-       "done": false
+       "done": true
       },
       {
        "text": "The Pricing page and feature-lander FAQ look unchanged",
-       "done": false
+       "done": true
       }
      ],
      "verify": [
@@ -1436,24 +1409,26 @@ window.DASHBOARD = {
      "elapsedMs": 1111273
     }
    ],
-   "designQa": {
-    "status": "pending",
-    "round": 1,
-    "maxChangesRounds": 2,
-    "report": null
+   "designQa": null,
+   "commit": {
+    "sha": "5ee9cf2",
+    "short": "5ee9cf2",
+    "branch": "",
+    "pushed": "no",
+    "subject": "",
+    "at": "2026-12-06T17:21:30.276Z",
+    "issues": [
+     "F3",
+     "F4"
+    ],
+    "batch": null
    },
-   "commit": null,
    "costUsd": null,
    "elapsedMs": 1111273,
    "summary": {
-    "parts": [
-     {
-      "status": "qa-wait",
-      "n": 1
-     }
-    ],
-    "whole": true,
-    "verified": 0,
+    "parts": [],
+    "whole": false,
+    "verified": 1,
     "total": 1
    }
   },
@@ -2330,6 +2305,19 @@ window.DASHBOARD = {
  "stuck": [],
  "commits": [
   {
+   "sha": "5ee9cf2",
+   "short": "5ee9cf2",
+   "branch": "",
+   "pushed": "no",
+   "subject": "",
+   "at": "2026-12-06T17:21:30.276Z",
+   "issues": [
+    "F3",
+    "F4"
+   ],
+   "batch": null
+  },
+  {
    "sha": "c96752c5d0986f19de50ca29f87c5bfe477edc94",
    "short": "c96752c",
    "branch": "fix/misc-issues",
@@ -2503,6 +2491,17 @@ window.DASHBOARD = {
   }
  ],
  "activity": [
+  {
+   "at": "2026-12-06T17:21:30.276Z",
+   "type": "commit",
+   "tasks": [
+    "F3.1",
+    "F3.2",
+    "F3.3",
+    "F4.1"
+   ],
+   "text": ""
+  },
   {
    "at": "2026-12-06T17:21:12.707Z",
    "type": "deliverable",
@@ -2999,14 +2998,6 @@ window.DASHBOARD = {
     "F6.1"
    ],
    "text": "missing-from-report"
-  },
-  {
-   "at": "2026-12-06T16:24:27.949Z",
-   "type": "reviewer_verdict",
-   "tasks": [
-    "F6.5"
-   ],
-   "text": ""
   }
  ]
 };

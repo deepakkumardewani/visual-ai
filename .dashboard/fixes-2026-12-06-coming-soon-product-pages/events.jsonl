@@ -379,3 +379,4 @@
 {"at":"2026-12-06T17:21:12.557Z","type":"advisory","tasks":["F3.2"],"text":"Upscale model picker at 1440x700 overflows available height by 2px (pre-existing)"}
 {"at":"2026-12-06T17:21:12.633Z","type":"advisory","tasks":["F3.1"],"text":"ModelPickerPanel 1.625rem offset is a magic number; ResizeObserver watches only the panel's first child"}
 {"at":"2026-12-06T17:21:12.707Z","type":"deliverable","tasks":["F3.1","F3.2","F3.3","F4.1"],"text":"Model picker stays anchored while scrolling (Popover scoped listeners, ResizeObserver, overscroll-contain); 13 regression tests; Home FAQ widened to shared container with 2-column desktop layout"}
+{"at":"2026-12-06T17:21:30.276Z","type":"commit","tasks":["F3.1","F3.2","F3.3","F4.1"],"sha":"5ee9cf2"}

@@ -135,7 +135,7 @@
 **Screenshots:** shots/F3-1.png
 **Try in UI:** Open the Model picker in the sidebar ; scroll the list with the wheel or trackpad past the end ; the panel stays anchored under the trigger and the page behind does not scroll ; type in search and the panel resizes without jumping ; Arrow keys, Home and End keep the focused option visible
 
-### F3.1 Stop scroll chaining and repositioning from the panel's own scroll ☐
+### ✅ F3.1 Stop scroll chaining and repositioning from the panel's own scroll
 - **Kind:** implementation
 - **Files:** `apps/web/src/components/primitives/Popover.vue` (edit), `apps/web/src/components/Dashboard/ModelPicker/ModelPickerPanel.vue` (edit)
 - **Risk:** medium
@@ -149,7 +149,7 @@
   - `npx vitest run apps/web/src/components/primitives apps/web/src/components/Dashboard/ModelPicker`
   - `agent-browser:` open the picker at 1440x700, scroll inside the list to the bottom and wheel 10 more times, screenshot (panel position unchanged, rail scrollTop unchanged)
 
-### F3.2 Reposition on content resize and keep keyboard focus visible ☐
+### ✅ F3.2 Reposition on content resize and keep keyboard focus visible
 - **Kind:** implementation
 - **Files:** `apps/web/src/components/primitives/Popover.vue` (edit), `apps/web/src/components/Dashboard/ModelPicker/ModelPickerPanel.vue` (edit), `apps/web/src/components/Dashboard/ModelPicker/ModelPickerSheet.vue` (edit)
 - **Risk:** low
@@ -165,7 +165,7 @@
   - `npx vitest run apps/web/src/components/primitives apps/web/src/components/Dashboard`
   - `agent-browser:` keyboard nav and search at 1440, sheet scroll at 375, screenshots
 
-### F3.3 Unit: regression coverage for picker scroll ☐
+### ✅ F3.3 Unit: regression coverage for picker scroll
 - **Kind:** unit
 - **Files:** `apps/web/src/components/primitives/Popover.test.ts` (edit), `apps/web/src/components/Dashboard/ModelPicker/ModelPickerPanel.test.ts` (edit)
 - **Risk:** low
@@ -187,7 +187,7 @@
 **Screenshots:** shots/F4-1.png
 **Try in UI:** Open the landing page and scroll to the FAQ ; its left and right edges line up with the Tools and Pricing sections ; at 1440 the heading sits left and the accordion right ; resize to 390 and it stacks without horizontal scroll
 
-### F4.1 Widen FAQ to the shared container with a two-column desktop layout ☐
+### ✅ F4.1 Widen FAQ to the shared container with a two-column desktop layout
 - **Kind:** implementation
 - **Files:** `apps/web/src/components/Landing/FaqSection.vue` (edit), `apps/web/src/pages/Home.vue` (edit), `apps/web/src/components/Landing/FaqSection.test.ts` (edit)
 - **Risk:** low
