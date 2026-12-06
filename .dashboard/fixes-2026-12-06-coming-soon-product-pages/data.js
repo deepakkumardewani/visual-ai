@@ -1,7 +1,7 @@
 window.DASHBOARD = {
  "kind": "fixes",
  "schema": 1,
- "generatedAt": "2026-12-06T03:26:46.117Z",
+ "generatedAt": "2026-12-06T04:15:27.861Z",
  "maxAttempts": 5,
  "list": {
   "slug": "fixes-2026-12-06-coming-soon-product-pages",
