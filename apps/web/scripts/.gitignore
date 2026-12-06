@@ -1,5 +1,6 @@
-# Re-include the env check script, its test and the build-time prerender script (ignored by root **/scripts/*)
+# Re-include the env check script, the build-time prerender script and their tests (ignored by root **/scripts/*)
 !check-cloudinary-env.mjs
 !check-cloudinary-env.test.mjs
 !.gitignore
 !prerender.mjs
+!prerender.test.mjs

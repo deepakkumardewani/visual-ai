@@ -59,6 +59,17 @@ const MIME = {
   '.woff2': 'font/woff2',
 };
 
+/**
+ * Runs in the page before the snapshot. The captured <html> must not carry the live app's boot
+ * state, and it records which path it was rendered for, so index.html's boot script shows this
+ * markup only on that path (nginx serves `/`'s snapshot as the fallback for every app route).
+ * Keep self-contained: Playwright serialises it into the page.
+ */
+export function stampPrerenderedRoute(route, root = document.documentElement) {
+  root.removeAttribute('data-boot');
+  root.setAttribute('data-prerendered-path', route);
+}
+
 function startSpaServer(distDir) {
   const spaShell = readFileSync(path.join(distDir, 'index.html'));
 
@@ -109,7 +120,7 @@ async function launchBrowser() {
   }
 
   throw new Error(
-    `Could not launch Chrome/Chromium for prerender. Run: bunx playwright install chromium\n${lastError}`,
+    `Could not launch Chrome/Chromium for prerender. Run: bunx playwright install chromium\n${String(lastError)}`,
   );
 }
 
@@ -141,11 +152,12 @@ export async function prerenderMarketingRoutes(distDir) {
       await page.waitForSelector('#app h1', { timeout: 25_000 });
       await page.waitForFunction(() => document.title.trim().length > 0, { timeout: 10_000 });
 
+      await page.evaluate(stampPrerenderedRoute, route);
       const html = await page.content();
       const dest = destPathForRoute(distDir, route);
       mkdirSync(path.dirname(dest), { recursive: true });
       writeFileSync(dest, html);
-      console.log(`[prerender] ${route} -> ${path.relative(distDir, dest)}`);
+      process.stdout.write(`[prerender] ${route} -> ${path.relative(distDir, dest)}\n`);
     }
 
     await context.close();

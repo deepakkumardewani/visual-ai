@@ -56,6 +56,72 @@
       })();
     </script>
 
+    <!--
+      Boot splash. Prerendered pages (e.g. the landing at /) are served as the SPA fallback for
+      every other route, so their markup would paint before Vue mounts the real page. Only a
+      snapshot stamped for this exact path may show; otherwise #app stays hidden behind the splash
+      until main.ts marks the app ready (after Clerk and the route guards resolve).
+    -->
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var path = location.pathname.replace(/\/+$/, '') || '/';
+        if (root.getAttribute('data-prerendered-path') === path) {
+          root.setAttribute('data-boot', 'static');
+        }
+      })();
+    </script>
+    <style>
+      html:not([data-boot]) #app {
+        display: none;
+      }
+      html[data-boot] #boot-splash {
+        display: none;
+      }
+      #boot-splash {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: rgb(var(--tw-canvas, 250 246 241));
+      }
+      .tw-dark #boot-splash {
+        background: rgb(var(--tw-canvas, 9 7 5));
+      }
+      #boot-splash img {
+        width: 44px;
+        height: 44px;
+        opacity: 0;
+        /* Delayed so fast loads show only the canvas, not a blink of the mark. */
+        animation:
+          boot-splash-in 400ms cubic-bezier(0.22, 1, 0.36, 1) 200ms forwards,
+          boot-splash-breathe 1800ms ease-in-out 600ms infinite;
+      }
+      #boot-splash .boot-splash-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+      @keyframes boot-splash-in {
+        to {
+          opacity: 1;
+        }
+      }
+      @keyframes boot-splash-breathe {
+        50% {
+          opacity: 0.55;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot-splash img {
+          animation: boot-splash-in 1ms linear 200ms forwards;
+        }
+      }
+    </style>
+
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -75,6 +141,10 @@
   </head>
 
   <body>
+    <div id="boot-splash" role="status">
+      <img src="/logo.svg" alt="" width="44" height="44" />
+      <span class="boot-splash-label">Loading Visual AI</span>
+    </div>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

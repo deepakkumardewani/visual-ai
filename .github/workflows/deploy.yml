@@ -1,11 +1,14 @@
 name: Deploy
 
-# staging: every push to the `staging` branch deploys the apps it touched (after CI passes).
+# staging: a pull request MERGED into `staging` deploys the apps it touched (after CI passes).
+#          Direct pushes to `staging` do not deploy (and are blocked by the branch ruleset).
+#          Closed-but-unmerged PRs are skipped by the job-level `merged` guards below.
 # prod:    manual only (Actions -> Deploy -> Run workflow -> environment: prod) until the
-#          prod cutover (CHECKLIST F2-F6) is done. Afterwards, add `main` to push.branches
-#          and the `prod` mapping below takes over automatically.
+#          prod cutover (CHECKLIST F2-F6) is done. Afterwards, add a `main` pull_request
+#          trigger and the `prod` mapping below takes over automatically.
 on:
-  push:
+  pull_request:
+    types: [closed]
     branches: [staging]
   workflow_dispatch:
     inputs:
@@ -21,8 +24,10 @@ on:
         default: all
 
 # One deploy per environment at a time; queue instead of cancelling a half-done deploy.
+# A closed-unmerged PR gets its own throwaway group so its (all-skipped) run can never
+# displace a queued real deploy.
 concurrency:
-  group: deploy-${{ github.event.inputs.environment || 'staging' }}
+  group: ${{ (github.event_name == 'pull_request' && !github.event.pull_request.merged) && format('deploy-skip-{0}', github.run_id) || format('deploy-{0}', github.event.inputs.environment || 'staging') }}
   cancel-in-progress: false
 
 permissions:
@@ -30,11 +35,20 @@ permissions:
 
 jobs:
   ci:
+    # Skipping ci/plan skips api/web too: they depend on both and do not use always() on plan.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
     uses: ./.github/workflows/ci.yml
+    with:
+      # refs/pull/N/merge is not reliable after a merge; test the exact merged commit.
+      ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
 
   plan:
     name: Decide what to deploy
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read # paths-filter lists the PR's files through the API
     outputs:
       env: ${{ steps.target.outputs.env }}
       gh_env: ${{ steps.target.outputs.gh_env }}
@@ -42,9 +56,13 @@ jobs:
       api: ${{ steps.target.outputs.api }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+      # On pull_request events paths-filter diffs the PR's own files (API), so only what the
+      # merged PR touched deploys, even if other PRs landed on staging in between.
       - uses: dorny/paths-filter@v3
         id: changes
-        if: github.event_name == 'push'
+        if: github.event_name == 'pull_request'
         with:
           filters: |
             shared: ['packages/**', 'bun.lock', 'package.json']
@@ -84,6 +102,8 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.3.6
@@ -115,6 +135,8 @@ jobs:
     environment: ${{ needs.plan.outputs.gh_env }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.3.6
