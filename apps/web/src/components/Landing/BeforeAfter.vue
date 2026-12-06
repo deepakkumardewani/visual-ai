@@ -2,14 +2,19 @@
 import { ImgComparisonSlider } from '@img-comparison-slider/vue';
 import { nextTick, onMounted, ref, watch } from 'vue';
 
-const props = defineProps<{
-  before: string;
-  after: string;
-  beforeLabel?: string;
-  afterLabel?: string;
-  /** Fill parent box and crop with object-fit: cover (for equal card frames). */
-  fill?: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    before: string;
+    after: string;
+    beforeLabel?: string;
+    afterLabel?: string;
+    /** Fill parent box and crop with object-fit: cover (for equal card frames). */
+    fill?: boolean;
+    /** Pass 'eager' when the pair is the first visible image on the page. */
+    loading?: 'lazy' | 'eager';
+  }>(),
+  { loading: 'lazy' },
+);
 
 const firstLoaded = ref(false);
 const secondLoaded = ref(false);
@@ -90,7 +95,7 @@ watch(
         class="ba__img"
         :src="before"
         alt="Original image, before processing"
-        loading="lazy"
+        :loading="loading"
         decoding="async"
         @load="firstLoaded = true"
         @error="firstLoaded = true"
@@ -101,7 +106,7 @@ watch(
         class="ba__img"
         :src="after"
         alt="Result, after processing with Visual AI"
-        loading="lazy"
+        :loading="loading"
         decoding="async"
         @load="secondLoaded = true"
         @error="secondLoaded = true"
@@ -147,6 +152,8 @@ watch(
 }
 
 .ba--fill .ba__slider {
+  /* The parent frame draws the keyboard focus ring; the host's own ring is clipped by overflow. */
+  outline: none;
   position: absolute;
   inset: 0;
   width: 100%;

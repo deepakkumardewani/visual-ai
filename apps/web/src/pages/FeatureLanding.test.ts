@@ -31,7 +31,7 @@ const stubs = {
   FeatureLandingHero: { template: '<section class="hero-stub" />', props: ['landing', 'tool'] },
   FeatureLandingSteps: {
     template: '<section class="steps-stub" />',
-    props: ['heading', 'headingId', 'steps'],
+    props: ['sectionId', 'heading', 'headingId', 'steps'],
   },
   FaqSection: { template: '<div class="faq-stub" />', props: ['faqs', 'heading'] },
   FeatureLandingMore: { template: '<div class="more-stub" />', props: ['pages'] },
@@ -64,5 +64,42 @@ describe('FeatureLanding', () => {
     const seo = usePageSeo.mock.results.at(-1)?.value as { robots: string; title: string };
     expect(seo.robots).toBe('noindex, follow');
     expect(seo.title).toBe('Visual AI');
+  });
+});
+
+describe('FeatureLanding nav anchors', () => {
+  const FEATURE_PATHS = [
+    '/photo-restorer',
+    '/image-upscaler',
+    '/colorize-photo',
+    '/remove-background',
+    '/text-to-image',
+  ];
+
+  it.each(FEATURE_PATHS)('every nav link on %s resolves to a section id', (path) => {
+    route.path = path;
+    const wrapper = mount(FeatureLanding, {
+      attachTo: document.body,
+      global: {
+        stubs: {
+          ...stubs,
+          LandingNav: {
+            name: 'LandingNav',
+            props: ['links'],
+            template: '<nav class="nav-stub" />',
+          },
+          FeatureLandingSteps: {
+            props: ['sectionId', 'heading', 'headingId', 'steps'],
+            template: '<section :id="sectionId" />',
+          },
+          FaqSection: { props: ['faqs', 'heading'], template: '<section id="faq" />' },
+        },
+      },
+    });
+
+    const links = wrapper.getComponent({ name: 'LandingNav' }).props('links') as { href: string }[];
+    expect(links.length).toBeGreaterThan(0);
+    for (const { href } of links) expect(document.querySelector(href)).not.toBeNull();
+    wrapper.unmount();
   });
 });

@@ -61,7 +61,7 @@ describe('ResultCanvas', () => {
   });
 
   it('shows starter prompts when idle with no saved generations', () => {
-    const wrapper = mount(ResultCanvas);
+    const wrapper = mount(ResultCanvas, { global: { stubs: { BeforeAfter: true } } });
 
     expect(wrapper.find('[data-testid="result-canvas"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="starter-prompts-stub"]').exists()).toBe(true);
@@ -71,7 +71,7 @@ describe('ResultCanvas', () => {
   it('shows user generations when history has image items', () => {
     historyRef.value = [{ featureType: FeatureType.IMAGE }];
 
-    const wrapper = mount(ResultCanvas);
+    const wrapper = mount(ResultCanvas, { global: { stubs: { BeforeAfter: true } } });
 
     expect(wrapper.find('[data-testid="user-generations-stub"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="starter-prompts-stub"]').exists()).toBe(false);
@@ -80,7 +80,7 @@ describe('ResultCanvas', () => {
   it('keeps the generations feed mounted while loading so results stream in place', () => {
     isLoadingRef.value = true;
 
-    const wrapper = mount(ResultCanvas);
+    const wrapper = mount(ResultCanvas, { global: { stubs: { BeforeAfter: true } } });
 
     expect(wrapper.find('[data-testid="user-generations-stub"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="starter-prompts-stub"]').exists()).toBe(false);
@@ -89,7 +89,7 @@ describe('ResultCanvas', () => {
   it('shows a loading skeleton until user history is ready', () => {
     isReadyRef.value = false;
 
-    const wrapper = mount(ResultCanvas);
+    const wrapper = mount(ResultCanvas, { global: { stubs: { BeforeAfter: true } } });
 
     expect(wrapper.find('[data-testid="result-canvas-loading"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="starter-prompts-stub"]').exists()).toBe(false);
@@ -99,7 +99,7 @@ describe('ResultCanvas', () => {
   it('shows the tool feed with a how-to hint when an image tool has no results yet', () => {
     openTool(FeatureType.REMOVE_BG);
 
-    const wrapper = mount(ResultCanvas);
+    const wrapper = mount(ResultCanvas, { global: { stubs: { BeforeAfter: true } } });
 
     expect(wrapper.find('[data-testid="user-generations-stub"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="starter-prompts-stub"]').exists()).toBe(false);
@@ -110,7 +110,7 @@ describe('ResultCanvas', () => {
     openTool(FeatureType.UPSCALE);
     historyRef.value = [{ featureType: FeatureType.UPSCALE }];
 
-    const wrapper = mount(ResultCanvas);
+    const wrapper = mount(ResultCanvas, { global: { stubs: { BeforeAfter: true } } });
 
     expect(wrapper.find(TOOL_HINT).exists()).toBe(false);
   });
@@ -119,13 +119,13 @@ describe('ResultCanvas', () => {
     openTool(FeatureType.COLORIZE);
     transformRunningRef.value = true;
 
-    const wrapper = mount(ResultCanvas);
+    const wrapper = mount(ResultCanvas, { global: { stubs: { BeforeAfter: true } } });
 
     expect(wrapper.find(TOOL_HINT).exists()).toBe(false);
   });
 
   it('never shows the tool hint on text-to-image', () => {
-    const wrapper = mount(ResultCanvas);
+    const wrapper = mount(ResultCanvas, { global: { stubs: { BeforeAfter: true } } });
 
     expect(wrapper.find(TOOL_HINT).exists()).toBe(false);
   });

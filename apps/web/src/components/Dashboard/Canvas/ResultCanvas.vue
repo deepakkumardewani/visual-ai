@@ -68,7 +68,24 @@ onBeforeUnmount(generateStore.dismissUnsavedNotice);
     <StarterPromptsGrid v-else-if="showStarterPrompts" />
     <template v-else>
       <UserGenerationsGrid />
-      <ToolFeedEmpty v-if="transformFeature && showToolHint" :feature="transformFeature" />
+      <Transition name="tool-feed-empty">
+        <ToolFeedEmpty v-if="transformFeature && showToolHint" :feature="transformFeature" />
+      </Transition>
     </template>
   </div>
 </template>
+
+<style scoped lang="scss">
+.result-canvas {
+  position: relative;
+}
+
+/* With the tool example below, the empty grid is only a header: match the starter grid's rhythm. */
+.result-canvas :deep(.creations-grid:has(+ .tool-feed-empty)) {
+  padding-bottom: 0;
+
+  > header {
+    margin-bottom: 1.25rem;
+  }
+}
+</style>

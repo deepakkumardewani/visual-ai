@@ -26,18 +26,23 @@ vi.mock('@/composables/useLenis', () => ({
 }));
 
 import LandingNav from '@/components/Landing/LandingNav.vue';
-import { NAV_LINKS } from '@/utils/landing';
+import { NAV_LINKS, featureNavLinks } from '@/utils/landing';
 
 const stubs = {
   LandingButton: { props: ['to'], template: '<a class="nav-cta" :href="to"><slot /></a>' },
   ThemeButton: { template: '<button class="theme-stub" />' },
-  Logo: { template: '<div class="logo-stub">Visual AI</div>' },
+  Logo: {
+    props: { showMark: { type: Boolean, default: true }, forceWordmark: Boolean },
+    template: '<div class="logo-stub" :data-mark="showMark">Visual AI</div>',
+  },
   RouterLink: { props: ['to'], template: '<a><slot /></a>' },
   Teleport: true,
   Transition: { template: '<div><slot /></div>' },
 };
 
 describe('LandingNav', () => {
+  const FEATURE_LINKS = featureNavLinks('upscale');
+
   beforeEach(() => {
     isSignedIn.value = false;
     scrollY.value = 0;
@@ -94,6 +99,27 @@ describe('LandingNav', () => {
     const wrapper = mount(LandingNav, { global: { stubs } });
     expect(wrapper.get('header').classes()).not.toContain('nav--solid');
     expect(wrapper.find('[aria-label="Scroll to top"]').exists()).toBe(false);
+  });
+
+  it('renders the logo with its mark (not text-only)', () => {
+    const wrapper = mount(LandingNav, { global: { stubs } });
+    expect(wrapper.get('.logo-stub').attributes('data-mark')).toBe('true');
+  });
+
+  describe('custom links', () => {
+    it('renders only the given links in the bar and the mobile sheet', async () => {
+      const wrapper = mount(LandingNav, { props: { links: FEATURE_LINKS }, global: { stubs } });
+      const labels = FEATURE_LINKS.map((link) => link.label);
+      expect(wrapper.findAll('.nav__link').map((a) => a.text())).toEqual(labels);
+      await wrapper.get('[aria-label="Toggle menu"]').trigger('click');
+      expect(wrapper.findAll('.nav__sheet-link').map((a) => a.text())).toEqual(labels);
+      expect(wrapper.text()).not.toContain('Pricing');
+    });
+
+    it('hides the link list entirely when empty', () => {
+      const wrapper = mount(LandingNav, { props: { links: [] }, global: { stubs } });
+      expect(wrapper.find('.nav__links').exists()).toBe(false);
+    });
   });
 
   describe('theme toggle placement', () => {

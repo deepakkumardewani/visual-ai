@@ -99,7 +99,7 @@
 **Screenshots:** shots/F2-1.png
 **Try in UI:** Open /create/colorize with an account that has 0 creations ; the right pane shows an example before/after, the steps and the hint ; repeat for upscale, revive and remove background ; after a first creation the example disappears
 
-### F2.1 Per-tool example data from existing landing assets ☐
+### ✅ F2.1 Per-tool example data from existing landing assets
 - **Kind:** implementation
 - **Files:** `apps/web/src/utils/toolEmptyExamples.ts` (new), `apps/web/src/utils/landing.ts` (edit), `apps/web/src/utils/toolEmptyExamples.test.ts` (new)
 - **Risk:** low
@@ -110,7 +110,7 @@
 - **Verify:**
   - `npx vitest run apps/web/src/utils/toolEmptyExamples.test.ts`
 
-### F2.2 Rebuild ToolFeedEmpty with example and steps ☐
+### ✅ F2.2 Rebuild ToolFeedEmpty with example and steps
 - **Kind:** implementation
 - **Files:** `apps/web/src/components/Dashboard/Canvas/ToolFeedEmpty.vue` (edit), `apps/web/src/components/Dashboard/Canvas/ToolFeedEmpty.test.ts` (new), `apps/web/src/components/Dashboard/Canvas/ResultCanvas.vue` (edit), `apps/web/src/components/Dashboard/Canvas/ResultCanvas.test.ts` (edit)
 - **Risk:** medium
@@ -212,7 +212,7 @@
 **Screenshots:** shots/F5-1.png
 **Try in UI:** Open /photo-restorer and the other four product pages ; the nav lists only How it works and FAQ and each scrolls to its section ; the V mark appears left of the Visual AI text on these pages and on the landing page
 
-### F5.1 Per-page nav links in LandingNav ☐
+### ✅ F5.1 Per-page nav links in LandingNav
 - **Kind:** implementation
 - **Files:** `apps/web/src/components/Landing/LandingNav.vue` (edit), `apps/web/src/utils/landing.ts` (edit), `apps/web/src/pages/FeatureLanding.vue` (edit), `apps/web/src/components/Landing/FeatureLandingSteps.vue` (edit), `apps/web/src/utils/landing.test.ts` (edit), `apps/web/src/components/Landing/LandingNav.test.ts` (edit), `apps/web/src/pages/FeatureLanding.test.ts` (edit), `apps/web/src/components/Landing/FeatureLandingSteps.test.ts` (edit)
 - **Risk:** low
@@ -225,7 +225,7 @@
   - `bunx vitest run apps/web/src/components/Landing/LandingNav.test.ts apps/web/src/utils/landing.test.ts`
   - `agent-browser:` on /photo-restorer and the sibling pages click each nav link, assert `document.querySelector(href)` exists and the scroll moves
 
-### F5.2 Show the V logo mark left of the wordmark ☐
+### ✅ F5.2 Show the V logo mark left of the wordmark
 - **Kind:** implementation
 - **Files:** `apps/web/src/components/Landing/LandingNav.vue` (edit), `apps/web/src/components/Landing/LandingNav.test.ts` (edit)
 - **Risk:** low

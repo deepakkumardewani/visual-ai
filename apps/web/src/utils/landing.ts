@@ -86,7 +86,7 @@ const CUTOUT_FULL_FRAME: CutoutFraming = { zoom: 1, focusX: 50, focusY: 50 };
 /** Measured from the cutout's alpha: the sneakers span ~68% of the frame, centred at 52% / 63%. */
 const CUTOUT_SNEAKERS_FRAMING: CutoutFraming = { zoom: 1.4, focusX: 52, focusY: 56 };
 
-const REMOVE_BG_PAIRS: CutoutPair[] = [
+export const REMOVE_BG_PAIRS: CutoutPair[] = [
   {
     original: '/landing/remove-bg-person.360ed339.webp',
     cutout: '/landing/remove-bg-person-cutout.eff56965.webp',
@@ -237,12 +237,25 @@ export const FAQS: Faq[] = [
   },
 ];
 
-export const NAV_LINKS = [
+export interface NavLink {
+  label: string;
+  href: string;
+}
+
+export const NAV_LINKS: NavLink[] = [
   { label: 'Tools', href: '#tools' },
   { label: 'Showcase', href: '#showcase' },
   { label: 'Models', href: '#models' },
   { label: 'Pricing', href: '#pricing' },
   { label: 'FAQ', href: '#faq' },
 ];
+
+/** Product pages carry only anchors that exist there: the steps section and the FAQ. */
+export function featureNavLinks(feature: string): NavLink[] {
+  return [
+    { label: 'How it works', href: `#how-${feature}` },
+    { label: 'FAQ', href: '#faq' },
+  ];
+}
 
 export const HERO_IMAGE = '/landing/hero.0053f405.webp';

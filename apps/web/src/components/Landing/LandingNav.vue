@@ -9,7 +9,9 @@ import LandingButton from '@/components/Landing/LandingButton.vue';
 import ThemeButton from '@/components/Header/ThemeButton.vue';
 import Logo from '@/components/Header/Logo.vue';
 
-import { NAV_LINKS } from '@/utils/landing';
+import { NAV_LINKS, type NavLink } from '@/utils/landing';
+
+const { links = NAV_LINKS } = defineProps<{ links?: NavLink[] }>();
 
 const { y } = useWindowScroll();
 const scrolled = computed(() => y.value > 24);
@@ -31,12 +33,12 @@ function scrollToTop() {
   <header class="nav" :class="{ 'nav--solid': scrolled }">
     <div class="nav__inner">
       <div class="nav__brand">
-        <Logo :show-mark="false" force-wordmark />
+        <Logo force-wordmark />
       </div>
 
-      <nav class="nav__links" aria-label="Primary">
+      <nav v-if="links.length" class="nav__links" aria-label="Primary">
         <a
-          v-for="link in NAV_LINKS"
+          v-for="link in links"
           :key="link.href"
           :href="link.href"
           class="nav__link"
@@ -68,7 +70,7 @@ function scrollToTop() {
     <transition name="sheet">
       <div v-if="menuOpen" class="nav__sheet">
         <a
-          v-for="link in NAV_LINKS"
+          v-for="link in links"
           :key="link.href"
           :href="link.href"
           class="nav__sheet-link"

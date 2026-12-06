@@ -1,5 +1,7 @@
 <script setup lang="ts">
 defineProps<{
+  /** Anchor target for the nav's "How it works" link. */
+  sectionId: string;
   heading: string;
   headingId: string;
   steps: string[];
@@ -7,7 +9,7 @@ defineProps<{
 </script>
 
 <template>
-  <section class="how" :aria-labelledby="headingId">
+  <section :id="sectionId" class="how" :aria-labelledby="headingId">
     <header class="how__head">
       <p class="how__eyebrow">In the studio</p>
       <h2 :id="headingId" class="how__title">{{ heading }}</h2>

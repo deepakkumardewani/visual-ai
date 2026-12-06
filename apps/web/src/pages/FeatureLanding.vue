@@ -12,7 +12,7 @@ import LandingNav from '@/components/Landing/LandingNav.vue';
 import { useLenis } from '@/composables/useLenis';
 import { usePageSeo } from '@/composables/usePageSeo';
 import { featureLandingByPath, otherFeatureLandings } from '@/utils/featureLandings';
-import { toolBySeoPath } from '@/utils/landing';
+import { featureNavLinks, toolBySeoPath } from '@/utils/landing';
 import { breadcrumbJsonLd, faqPageJsonLd } from '@/utils/seo';
 
 const route = useRoute();
@@ -56,12 +56,13 @@ usePageSeo(() => {
 <template>
   <div v-if="landing" class="fl">
     <AmbientCanvas />
-    <LandingNav />
+    <LandingNav :links="featureNavLinks(landing.feature)" />
     <main>
       <FeatureLandingHero :landing="landing" :tool="tool" />
       <FeatureLandingSteps
         :heading="landing.howHeading"
-        :heading-id="`how-${landing.feature}`"
+        :section-id="`how-${landing.feature}`"
+        :heading-id="`how-${landing.feature}-heading`"
         :steps="landing.steps"
       />
       <FaqSection :faqs="landing.faqs" heading="Questions people ask" />

@@ -1,13 +1,13 @@
 window.DASHBOARD = {
  "kind": "fixes",
  "schema": 1,
- "generatedAt": "2026-12-06T10:00:25.829Z",
+ "generatedAt": "2026-12-06T10:16:08.219Z",
  "maxAttempts": 5,
  "list": {
   "slug": "fixes-2026-12-06-coming-soon-product-pages",
   "title": "Coming-soon surfaces, tool empty states, picker scroll, landing FAQ and nav, product pages",
   "state": "open",
-  "runState": "running",
+  "runState": "idle",
   "rounds": [
    {
     "n": 1,
@@ -24,61 +24,32 @@ window.DASHBOARD = {
   "items": 20,
   "byStatus": {
    "dropped": 0,
-   "committed": 1,
+   "committed": 3,
    "needs-you": 0,
    "building": 0,
    "reviewing": 0,
    "design-qa": 0,
    "verifying": 0,
-   "failed": 1,
-   "passed": 1,
+   "failed": 0,
+   "passed": 0,
    "queued": 3,
    "todo": 0
   }
  },
- "costUsd": 20.5986,
- "elapsedMs": 20210478,
+ "costUsd": 23.5143,
+ "elapsedMs": 20963012,
  "costByRole": {
-  "ui-builder": 3.0619,
-  "design-qa": 5.19,
+  "ui-builder": 3.562,
+  "design-qa": 5.9433,
   "builder": 1.6938,
-  "reviewer-ux": 0.5972,
-  "reviewer-code": 0.945,
-  "verifier": 5.763,
+  "reviewer-ux": 0.7526,
+  "reviewer-code": 1.1616,
+  "verifier": 7.0532,
   "unit": 0.3922,
   "issue-writer": 0.5956,
   "scout": 2.36
  },
- "current": {
-  "batch": "B1",
-  "issues": [
-   "F1"
-  ],
-  "stage": "",
-  "since": "2026-12-06T04:19:55.856Z",
-  "tasks": [
-   {
-    "id": "F1.1",
-    "status": "done"
-   },
-   {
-    "id": "F1.2",
-    "status": "done"
-   },
-   {
-    "id": "F1.3",
-    "status": "done"
-   },
-   {
-    "id": "F1.4",
-    "status": "done"
-   },
-   {
-    "id": "F1.5",
-    "status": "done"
-   }
-  ]
- },
+ "current": null,
  "nextCommand": "/build-fixes agent_docs/fixes/2026-12-06-coming-soon-product-pages/ISSUES.md",
  "batches": [
   {
@@ -86,13 +57,24 @@ window.DASHBOARD = {
    "issues": [
     "F1"
    ],
-   "status": "active",
-   "stage": "",
-   "commit": null,
+   "status": "committed",
+   "stage": null,
+   "commit": {
+    "sha": "063c976632e30ffa3ad5fc82db5e3585f02c8bbe",
+    "short": "063c976",
+    "branch": "fix/misc-issues",
+    "pushed": "yes",
+    "subject": "fix(coming-soon): show coming soon for flagged studio surfaces (F1)",
+    "at": "2026-12-06T10:00:34.481Z",
+    "issues": [
+     "F1"
+    ],
+    "batch": "B1"
+   },
    "costUsd": 13.136799999999997,
    "elapsedMs": 35415587,
    "startedAt": "2026-12-06T04:19:55.856Z",
-   "endedAt": null
+   "endedAt": "2026-12-06T10:00:34.481Z"
   },
   {
    "id": "B2",
@@ -100,13 +82,25 @@ window.DASHBOARD = {
     "F2",
     "F5"
    ],
-   "status": "queued",
+   "status": "committed",
    "stage": null,
-   "commit": null,
-   "costUsd": 4.655900000000001,
-   "elapsedMs": null,
+   "commit": {
+    "sha": "063c976632e30ffa3ad5fc82db5e3585f02c8bbe",
+    "short": "063c976",
+    "branch": "fix/misc-issues",
+    "pushed": "yes",
+    "subject": "fix(web): tool empty-state examples and product-page nav (F2, F5)",
+    "at": "2026-12-06T10:16:00.752Z",
+    "issues": [
+     "F2",
+     "F5"
+    ],
+    "batch": "B2"
+   },
+   "costUsd": 7.5716,
+   "elapsedMs": 752534,
    "startedAt": "2026-12-06T05:57:40.135Z",
-   "endedAt": null
+   "endedAt": "2026-12-06T10:16:00.752Z"
   },
   {
    "id": "B3",
@@ -739,7 +733,18 @@ window.DASHBOARD = {
     "maxChangesRounds": 2,
     "report": "reports/design-qa/fixes-2026-12-06-coming-soon-product-pages-designqa-r1-20261206-152701.md"
    },
-   "commit": null,
+   "commit": {
+    "sha": "063c976632e30ffa3ad5fc82db5e3585f02c8bbe",
+    "short": "063c976",
+    "branch": "fix/misc-issues",
+    "pushed": "yes",
+    "subject": "fix(coming-soon): show coming soon for flagged studio surfaces (F1)",
+    "at": "2026-12-06T10:00:34.481Z",
+    "issues": [
+     "F1"
+    ],
+    "batch": "B1"
+   },
    "costUsd": 13.136799999999997,
    "elapsedMs": 35415587
   },
@@ -752,7 +757,7 @@ window.DASHBOARD = {
    "area": "tool-empty-state",
    "round": 1,
    "batch": "B2",
-   "status": "failed",
+   "status": "committed",
    "needsYou": false,
    "decisions": [
     {
@@ -783,7 +788,7 @@ window.DASHBOARD = {
      "id": "F2.1",
      "title": "Per-tool example data from existing landing assets",
      "kind": "implementation",
-     "status": "passed",
+     "status": "done",
      "attempts": 1,
      "model": null,
      "agent": "phase-builder",
@@ -810,33 +815,33 @@ window.DASHBOARD = {
        "kind": "code",
        "model": "sonnet",
        "verdict": "PASS",
-       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-code-sonnet-b2-a1.md"
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-code-sonnet-b2-a2.md"
       },
       {
        "kind": "ux",
        "model": "sonnet",
        "verdict": "PASS",
-       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-ux-sonnet-b2-a1.md"
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-ux-sonnet-b2-a2.md"
       }
      ],
      "verifier": {
       "routed": true,
       "verdict": "PASS",
-      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-b2-a1.md"
+      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-b2-a2.md"
      },
-     "evidence": "`vitest run src/utils/toolEmptyExamples.test.ts` passes (part of 14 files / 162 tests green). The test iterates all 4 TRANSFORM_FEATURES and checks with existsSync that each before/after file is in public/. Pairs are imported from landing.ts (TOOLS compare media plus the REMOVE_BG_PAIRS export), with no duplicated hashed filenames. In the browser all 8 images load (naturalWidth > 0).",
+     "evidence": "`vitest run src/utils/toolEmptyExamples.test.ts` passes. It runs it.each over all 4 TRANSFORM_FEATURES, checks 3 steps and a caption, and checks with existsSync that each before/after file is in apps/web/public. toolEmptyExamples.ts takes its pairs from landing.ts (the TOOLS compare media plus the newly exported REMOVE_BG_PAIRS), so no hashed filename is duplicated. In the browser all 8 images loa",
      "lastFailure": null,
      "proof": [],
-     "costUsd": 0.6691,
+     "costUsd": 1.5002,
      "elapsedMs": null
     },
     {
      "id": "F2.2",
      "title": "Rebuild ToolFeedEmpty with example and steps",
      "kind": "implementation",
-     "status": "failed",
+     "status": "done",
      "attempts": 1,
-     "model": "sonnet",
+     "model": null,
      "agent": "ui-builder",
      "risk": "medium",
      "surfaces": [
@@ -851,15 +856,15 @@ window.DASHBOARD = {
      "acceptance": [
       {
        "text": "Each of upscale, colorize, revive and remove-bg shows its own example at 1440 and 375, light and dark",
-       "done": false
+       "done": true
       },
       {
        "text": "The slider is keyboard operable with no layout shift; the example is hidden once a creation exists or while a job is pending",
-       "done": false
+       "done": true
       },
       {
        "text": "Nothing renders for non-transform features (image generation keeps its starter prompts)",
-       "done": false
+       "done": true
       }
      ],
      "verify": [
@@ -871,22 +876,22 @@ window.DASHBOARD = {
        "kind": "code",
        "model": "sonnet",
        "verdict": "PASS",
-       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-code-sonnet-b2-a1.md"
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-code-sonnet-b2-a2.md"
       },
       {
        "kind": "ux",
        "model": "sonnet",
        "verdict": "PASS",
-       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-ux-sonnet-b2-a1.md"
+       "report": "reports/fixes-2026-12-06-coming-soon-product-pages-review-ux-sonnet-b2-a2.md"
       }
      ],
      "verifier": {
       "routed": true,
       "verdict": "PASS",
-      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-b2-a1.md"
+      "report": "reports/fixes-2026-12-06-coming-soon-product-pages-verifier-b2-a2.md"
      },
-     "evidence": "`vitest run src/components/Dashboard/Canvas` is green: ToolFeedEmpty has per-tool example, steps, distinct headings and a reduced-motion static two-up. ResultCanvas hides the example when history exists, hides it while a job is pending, and never shows it on text-to-image. The browser check used the e2e user, which has 0 creations per tool. /create/{colorize,upscale,revive,remove_bg} at 1440 and 3",
-     "lastFailure": "[design] · apps/web/src/components/Dashboard/Canvas/ToolFeedEmpty.vue:121-129 (/create/colorize, 1440 dark, slider focused by keyboard) · The `img-comparison-slider` takes focus (tabIndex 0, `:focus-visible` true, ArrowRight moves the divider), but its only focus indicator is the browser's default 2px blue outline on the host. The host fills `.tool-feed-empty__frame`, and `overflow: hidden` on the",
+     "evidence": "`vitest run src/components/Dashboard/Canvas` is green (in a run of 59 files / 600 tests). ToolFeedEmpty.test covers the per-tool example, steps and hint, distinct headings, and the reduced-motion static fallback. ResultCanvas.test covers hiding when history exists, hiding while pending, and never showing on text-to-image. Browser check (e2e user, 0 creations per tool): /create/{colorize,upscale,re",
+     "lastFailure": null,
      "proof": [
       {
        "href": "shots/F2/F2.2-1.png",
@@ -917,16 +922,58 @@ window.DASHBOARD = {
        "href": "shots/F2/F2.2-6.png",
        "caption": "Reduced-motion static before/after fallback, colorize, 1440 light",
        "kind": "proof"
+      },
+      {
+       "href": "shots/F2/F2.2-7.png",
+       "caption": "Colorize empty state, 1440 dark: example, hairline steps and tight heading rhythm",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F2/F2.2-8.png",
+       "caption": "Slider keyboard focus ring on the frame, colorize 1440 dark",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F2/F2.2-9.png",
+       "caption": "Revive empty state, 1440 light",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F2/F2.2-10.png",
+       "caption": "Revive empty state, 375 dark, steps in view",
+       "kind": "proof"
+      },
+      {
+       "href": "shots/F2/F2.2-11.png",
+       "caption": "Remove-bg reduced-motion static pair, 1440 dark, same subject scale",
+       "kind": "proof"
       }
      ],
-     "costUsd": 2.6486,
-     "elapsedMs": null
+     "costUsd": 4.7332,
+     "elapsedMs": 752534
     }
    ],
-   "designQa": null,
-   "commit": null,
-   "costUsd": 3.3177000000000003,
-   "elapsedMs": null
+   "designQa": {
+    "status": "PASS",
+    "round": 1,
+    "maxChangesRounds": 2,
+    "report": "reports/design-qa/fixes-2026-12-06-coming-soon-product-pages-designqa-B2-r1-20261206-154316.md"
+   },
+   "commit": {
+    "sha": "063c976632e30ffa3ad5fc82db5e3585f02c8bbe",
+    "short": "063c976",
+    "branch": "fix/misc-issues",
+    "pushed": "yes",
+    "subject": "fix(web): tool empty-state examples and product-page nav (F2, F5)",
+    "at": "2026-12-06T10:16:00.752Z",
+    "issues": [
+     "F2",
+     "F5"
+    ],
+    "batch": "B2"
+   },
+   "costUsd": 6.2334,
+   "elapsedMs": 752534
   },
   {
    "id": "F3",
@@ -1238,7 +1285,7 @@ window.DASHBOARD = {
    "area": "landing-nav",
    "round": 1,
    "batch": "B2",
-   "status": "passed",
+   "status": "committed",
    "needsYou": false,
    "decisions": [
     {
@@ -1264,7 +1311,7 @@ window.DASHBOARD = {
      "id": "F5.1",
      "title": "Per-page nav links in LandingNav",
      "kind": "implementation",
-     "status": "passed",
+     "status": "done",
      "attempts": 1,
      "model": null,
      "agent": "phase-builder",
@@ -1332,7 +1379,7 @@ window.DASHBOARD = {
      "id": "F5.2",
      "title": "Show the V logo mark left of the wordmark",
      "kind": "implementation",
-     "status": "passed",
+     "status": "done",
      "attempts": 1,
      "model": null,
      "agent": "phase-builder",
@@ -1405,7 +1452,19 @@ window.DASHBOARD = {
     }
    ],
    "designQa": null,
-   "commit": null,
+   "commit": {
+    "sha": "063c976632e30ffa3ad5fc82db5e3585f02c8bbe",
+    "short": "063c976",
+    "branch": "fix/misc-issues",
+    "pushed": "yes",
+    "subject": "fix(web): tool empty-state examples and product-page nav (F2, F5)",
+    "at": "2026-12-06T10:16:00.752Z",
+    "issues": [
+     "F2",
+     "F5"
+    ],
+    "batch": "B2"
+   },
    "costUsd": 1.3382,
    "elapsedMs": null
   },
@@ -1875,16 +1934,41 @@ window.DASHBOARD = {
    "answer": "Compact rows: shrink live rows to 24px and keep the slide-18 title on one line so the list fits without clipping at 1440x900."
   }
  ],
- "stuck": [
+ "stuck": [],
+ "commits": [
   {
-   "id": "F2.2",
-   "issue": "F2",
-   "reason": "[design] · apps/web/src/components/Dashboard/Canvas/ToolFeedEmpty.vue:121-129 (/create/colorize, 1440 dark, slider focused by keyboard) · The `img-comparison-slider` takes focus (tabIndex 0, `:focus-visible` true, ArrowRight moves the divider), but its only focus indicator is the browser's default 2px blue outline on the host. The host fills `.tool-feed-empty__frame`, and `overflow: hidden` on the",
-   "since": "2026-12-06T06:26:20.296Z"
+   "sha": "063c976632e30ffa3ad5fc82db5e3585f02c8bbe",
+   "short": "063c976",
+   "branch": "fix/misc-issues",
+   "pushed": "yes",
+   "subject": "fix(web): tool empty-state examples and product-page nav (F2, F5)",
+   "at": "2026-12-06T10:16:00.752Z",
+   "issues": [
+    "F2",
+    "F5"
+   ],
+   "batch": "B2"
+  },
+  {
+   "sha": "063c976632e30ffa3ad5fc82db5e3585f02c8bbe",
+   "short": "063c976",
+   "branch": "fix/misc-issues",
+   "pushed": "yes",
+   "subject": "fix(coming-soon): show coming soon for flagged studio surfaces (F1)",
+   "at": "2026-12-06T10:00:34.481Z",
+   "issues": [
+    "F1"
+   ],
+   "batch": "B1"
   }
  ],
- "commits": [],
  "advisories": [
+  {
+   "at": "2026-12-06T10:12:48.013Z",
+   "task": "F2.2",
+   "text": "Slider keyboard: an instant CDP ArrowRight press (keydown+keyup) does not move the divider (stays 45); holding the key moves it (45->60 in 300ms). Library behaviour; consider a discrete step per tap.",
+   "category": null
+  },
   {
    "at": "2026-12-06T05:48:26.376Z",
    "task": "F1.3",
@@ -1935,6 +2019,180 @@ window.DASHBOARD = {
   }
  ],
  "activity": [
+  {
+   "at": "2026-12-06T10:16:00.752Z",
+   "type": "commit",
+   "tasks": [
+    "F2.1",
+    "F2.2",
+    "F5.1",
+    "F5.2"
+   ],
+   "text": "fix(web): tool empty-state examples and product-page nav (F2, F5)",
+   "batch": "B2"
+  },
+  {
+   "at": "2026-12-06T10:15:57.904Z",
+   "type": "deliverable",
+   "tasks": [
+    "F2.1",
+    "F2.2",
+    "F5.1",
+    "F5.2"
+   ],
+   "text": "Per-tool example empty state for image tools; product-page nav shows only working anchors with logo mark"
+  },
+  {
+   "at": "2026-12-06T10:15:46.848Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F2.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T10:13:16.268Z",
+   "type": "review_started",
+   "tasks": [
+    "F2.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T10:13:12.707Z",
+   "type": "verify_passed",
+   "tasks": [
+    "F2.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T10:13:12.706Z",
+   "type": "verify_passed",
+   "tasks": [
+    "F2.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T10:12:48.013Z",
+   "type": "advisory",
+   "tasks": [
+    "F2.2"
+   ],
+   "text": "Slider keyboard: an instant CDP ArrowRight press (keydown+keyup) does not move the divider (stays 45); holding the key moves it (45->60 in 300ms). Library behaviour; consider a discrete step per tap."
+  },
+  {
+   "at": "2026-12-06T10:05:09.555Z",
+   "type": "verify_started",
+   "tasks": [
+    "F2.1",
+    "F2.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T10:05:07.166Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F2.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T10:05:07.165Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F2.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T10:04:45.523Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F2.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T10:04:45.522Z",
+   "type": "reviewer_verdict",
+   "tasks": [
+    "F2.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T10:03:57.694Z",
+   "type": "dirty_snapshot",
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T10:03:57.657Z",
+   "type": "preflight_passed",
+   "tasks": [
+    "F2.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T10:03:57.657Z",
+   "type": "preflight_passed",
+   "tasks": [
+    "F2.1"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T10:03:56.718Z",
+   "type": "task_built",
+   "tasks": [
+    "F2.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T10:00:40.173Z",
+   "type": "task_started",
+   "tasks": [
+    "F2.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T10:00:40.077Z",
+   "type": "build_started",
+   "tasks": [
+    "F2.2"
+   ],
+   "text": ""
+  },
+  {
+   "at": "2026-12-06T10:00:39.915Z",
+   "type": "run_started",
+   "tasks": [
+    "F2.1",
+    "F2.2",
+    "F5.1",
+    "F5.2"
+   ],
+   "text": "",
+   "batch": "B2"
+  },
+  {
+   "at": "2026-12-06T10:00:34.481Z",
+   "type": "commit",
+   "tasks": [
+    "F1.1",
+    "F1.2",
+    "F1.3",
+    "F1.4",
+    "F1.5"
+   ],
+   "text": "fix(coming-soon): show coming soon for flagged studio surfaces (F1)",
+   "batch": "B1"
+  },
   {
    "at": "2026-12-06T10:00:15.815Z",
    "type": "deliverable",
@@ -2250,167 +2508,6 @@ window.DASHBOARD = {
    "type": "reviewer_verdict",
    "tasks": [
     "F2.2"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T06:07:41.541Z",
-   "type": "reviewer_verdict",
-   "tasks": [
-    "F2.1"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T06:06:53.942Z",
-   "type": "dirty_snapshot",
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T06:06:53.888Z",
-   "type": "preflight_passed",
-   "tasks": [
-    "F5.2"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T06:06:53.888Z",
-   "type": "preflight_passed",
-   "tasks": [
-    "F5.1"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T06:06:53.888Z",
-   "type": "preflight_passed",
-   "tasks": [
-    "F2.2"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T06:06:53.888Z",
-   "type": "preflight_passed",
-   "tasks": [
-    "F2.1"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T06:06:20.261Z",
-   "type": "task_built",
-   "tasks": [
-    "F2.2"
-   ],
-   "text": "ToolFeedEmpty rebuilt: heading, BeforeAfter example, steps; 4 tools checked 1440/375 light/dark; reduced-motion static fallback"
-  },
-  {
-   "at": "2026-12-06T06:00:34.151Z",
-   "type": "task_built",
-   "tasks": [
-    "F5.2"
-   ],
-   "text": "removed show-mark=false; mark visible Home and product pages"
-  },
-  {
-   "at": "2026-12-06T06:00:34.095Z",
-   "type": "task_built",
-   "tasks": [
-    "F5.1"
-   ],
-   "text": "LandingNav links prop, featureNavLinks, section id how-<feature>; browser: only How it works + FAQ resolve"
-  },
-  {
-   "at": "2026-12-06T06:00:34.038Z",
-   "type": "task_built",
-   "tasks": [
-    "F2.1"
-   ],
-   "text": "toolEmptyExamples.ts maps 4 transform features to landing assets; test verifies files exist"
-  },
-  {
-   "at": "2026-12-06T05:57:40.135Z",
-   "type": "run_started",
-   "tasks": [
-    "F2.1",
-    "F2.2",
-    "F5.1",
-    "F5.2"
-   ],
-   "text": "",
-   "batch": "B2"
-  },
-  {
-   "at": "2026-12-06T05:57:30.427Z",
-   "type": "batch_parked",
-   "tasks": [
-    "F1.3"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T05:57:30.363Z",
-   "type": "question",
-   "tasks": [
-    "F1.3"
-   ],
-   "text": "Design-QA cap reached on attempt 5/5: the What's new list still clips rows on slides 10 and 18 at 1440x900 (the scroller is 396 and 342 px tall for 407 px of content). Fix options: compact the live rows to 24px and keep the slide-18 title on one line, add fade masks and scroll-snap, or accept as-is"
-  },
-  {
-   "at": "2026-12-06T05:57:25.737Z",
-   "type": "reviewer_verdict",
-   "tasks": [
-    "F1.5"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T05:57:25.737Z",
-   "type": "reviewer_verdict",
-   "tasks": [
-    "F1.3"
-   ],
-   "text": "[design] · What's new modal at 1440x900, light and dark, slides 10 and 18 (apps/web/src/components/Intro/FeatureList.vue:17-56, inside the `tw-overflow-y-auto` list scroller in WhatsNewModal.vue). Own captures: r2-wn-1440-light-s10.png, r2-wn-1440-light-s18-focus.png, r2-wn-1440-dark-s18.png. · The new 2-column grid fits only while the detail block below is short (407/407 on slides 1, 11, 13, 15, "
-  },
-  {
-   "at": "2026-12-06T05:50:12.297Z",
-   "type": "verify_passed",
-   "tasks": [
-    "F1.3"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T05:50:12.296Z",
-   "type": "verify_passed",
-   "tasks": [
-    "F1.2"
-   ],
-   "text": ""
-  },
-  {
-   "at": "2026-12-06T05:48:26.376Z",
-   "type": "advisory",
-   "tasks": [
-    "F1.3"
-   ],
-   "text": "Inactive list rows ink-muted on panel ~4.34:1 in light (pre-existing)"
-  },
-  {
-   "at": "2026-12-06T05:48:26.314Z",
-   "type": "advisory",
-   "tasks": [
-    "F1.3"
-   ],
-   "text": "FeatureList index \"10\" span overflows tw-w-4 by 1px (not clipped, pre-existing)"
-  },
-  {
-   "at": "2026-12-06T05:45:18.822Z",
-   "type": "reviewer_verdict",
-   "tasks": [
-    "F1.3"
    ],
    "text": ""
   }
