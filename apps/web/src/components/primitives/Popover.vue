@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onClickOutside } from '@vueuse/core';
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { type ComponentPublicInstance, computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 
 import { useFocusTrap } from '@/composables/useFocusTrap';
 
@@ -82,8 +82,10 @@ const onTriggerKeydown = (event: KeyboardEvent) => {
   }
 };
 
-function setTriggerElement(el: Element | null) {
-  triggerElement.value = el instanceof HTMLElement ? el : null;
+/** Function-ref signature Vue's VNodeRef expects; the trigger may be a native element or a component. */
+function setTriggerElement(el: Element | ComponentPublicInstance | null) {
+  const node: unknown = el && '$el' in el ? el.$el : el;
+  triggerElement.value = node instanceof HTMLElement ? node : null;
 }
 
 const unstyledTriggerProps = computed(() => ({

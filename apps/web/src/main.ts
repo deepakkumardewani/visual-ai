@@ -8,6 +8,7 @@
 import { registerPlugins } from '@/plugins';
 import router from '@/router';
 import { useAppStore } from '@/stores/app';
+import { mountWhenRouterReady } from '@/utils/bootSplash';
 
 import { createApp } from 'vue';
 
@@ -27,9 +28,6 @@ registerPlugins(app);
 // Eagerly init the app store so the theme class runs before first paint.
 useAppStore();
 
-// Wait for the router to resolve the initial route before mounting, so route-derived
-// layout classes (e.g. header padding) are correct on first paint instead of toggling
-// in a moment after mount.
-void router.isReady().then(() => {
-  app.mount('#app');
-});
+// Route-derived layout classes (e.g. header padding) must be right on first paint, and the boot
+// splash must stay up until the target page itself can render.
+void mountWhenRouterReady(app, router);

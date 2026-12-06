@@ -3,6 +3,7 @@ import { computed } from 'vue';
 
 import type { ExploreFeedItem } from '@/types';
 
+import AuthorAvatar from '@/components/primitives/AuthorAvatar.vue';
 import { useDashboardMotion } from '@/composables/useDashboardMotion';
 import {
   faCopy,
@@ -13,7 +14,7 @@ import {
   faUpload,
   faWandMagicSparkles,
 } from '@/plugins/icons';
-import { getAuthorAvatarColor } from '@/utils/authorAvatarColor';
+import { getAuthorDisplayName } from '@/utils/authorAvatarColor';
 import { getTransformCreditCost, type TransformAction } from '@/utils/generationCredits';
 
 const props = defineProps<{
@@ -41,16 +42,7 @@ function creditLabel(action: TransformAction): string {
   return `${cost} credit${cost === 1 ? '' : 's'}`;
 }
 
-const authorInitials = computed(() => {
-  const parts = props.item.author.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '?';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
-});
-
-const avatarColor = computed(() =>
-  getAuthorAvatarColor(props.item.authorUserId || props.item.author),
-);
+const authorName = computed(() => getAuthorDisplayName(props.item.author));
 
 const formattedDate = computed(() => {
   try {
@@ -93,16 +85,14 @@ const downloadLabel = computed(() => (props.hasResult ? 'Download result' : 'Dow
     >
       <!-- Identity — tight group -->
       <header class="viewer-details__identity tw-flex tw-shrink-0 tw-items-center tw-gap-3">
-        <span
-          class="tw-flex tw-h-9 tw-w-9 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-full tw-text-xs tw-font-semibold tw-text-canvas tw-ring-1 tw-ring-hairline/40"
-          :style="{ backgroundColor: avatarColor }"
-          aria-hidden="true"
-        >
-          {{ authorInitials }}
-        </span>
+        <AuthorAvatar :name="item.author" :seed="item.authorUserId" />
         <div class="tw-min-w-0">
-          <p class="tw-truncate tw-text-sm tw-font-semibold tw-text-ink" :title="item.author">
-            {{ item.author }}
+          <p
+            data-testid="viewer-author"
+            class="tw-truncate tw-text-sm tw-font-semibold tw-text-ink"
+            :title="authorName"
+          >
+            {{ authorName }}
           </p>
           <p class="tw-mt-0.5 tw-text-xs tw-text-ink-muted">{{ formattedDate }}</p>
         </div>

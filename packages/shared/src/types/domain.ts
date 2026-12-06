@@ -21,6 +21,8 @@ export enum FeatureType {
 }
 
 export interface IImage {
+  /** Mongoose assigns subdocument ids; absent on unsaved results. */
+  _id?: string;
   name: string;
   aiImagePublicId?: string;
   originalPublicId?: string;

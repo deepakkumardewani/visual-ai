@@ -185,7 +185,7 @@ test.describe('signed-in member', () => {
 
     await openExploreFeed(page);
     await expect(page.getByTestId('community-feed-error')).toBeVisible();
-    await expect(page.getByText('Could not load community creations. Try again.')).toBeVisible();
+    await expect(page.getByText("We couldn't load the community feed.")).toBeVisible();
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByTestId('community-card')).toHaveCount(1);
   });

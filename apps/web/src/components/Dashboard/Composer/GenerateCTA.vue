@@ -83,6 +83,7 @@ useFeatureSubmit(FeatureType.IMAGE, {
   <div data-testid="generate-cta-wrap" class="tw-inline-flex tw-items-center tw-gap-1">
     <FeatureCta
       label="Generate"
+      busy-label="Generating…"
       test-id="generate-cta"
       credits-test-id="generate-cta-credits"
       :cost="creditCost"

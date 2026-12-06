@@ -326,9 +326,9 @@ describe('ImageViewer', () => {
       navigateToDashboard: true,
     });
     await wrapper.get('[data-testid="upscale"]').trigger('click');
-    expect(chain.sendToUpscale).toHaveBeenCalledWith(item.imageUrl, { navigateToDashboard: true });
+    expect(chain.sendToUpscale).toHaveBeenCalledWith(item.imageUrl);
     await wrapper.get('[data-testid="remove-bg"]').trigger('click');
-    expect(chain.sendToRemoveBg).toHaveBeenCalledWith(item.imageUrl, { navigateToDashboard: true });
+    expect(chain.sendToRemoveBg).toHaveBeenCalledWith(item.imageUrl);
   });
 
   it('colorizes after confirm when the source looks monochrome', async () => {

@@ -12,7 +12,7 @@ vi.mock('@/composables/useFetch', () => ({
 }));
 
 import { useFetch } from '@/composables/useFetch';
-import { useExploreStore } from '@/stores/explore';
+import { FEED_LOAD_ERROR, useExploreStore } from '@/stores/explore';
 import { useUserStore } from '@/stores/user';
 import type { ExploreFeedItem } from '@/types';
 
@@ -88,11 +88,11 @@ describe('useExploreStore', () => {
     mockFetchJson({ data: { value: null }, error: { value: new Error('fail') } });
     const store = useExploreStore();
     await store.loadFeed();
-    expect(store.error).toContain('Could not load community creations');
+    expect(store.error).toBe(FEED_LOAD_ERROR);
 
     mockFetchJson({ data: { value: null }, error: { value: null } });
     await store.loadFeed();
-    expect(store.error).toContain('Could not load community creations');
+    expect(store.error).toBe(FEED_LOAD_ERROR);
   });
 
   it('loadFeed wraps unexpected throws', async () => {
@@ -103,7 +103,7 @@ describe('useExploreStore', () => {
     } as unknown as ReturnType<typeof useFetch>);
     const store = useExploreStore();
     await store.loadFeed();
-    expect(store.error).toContain('Could not load community creations');
+    expect(store.error).toBe(FEED_LOAD_ERROR);
     expect(store.isLoading).toBe(false);
   });
 
@@ -256,6 +256,19 @@ describe('useExploreStore', () => {
     expect(await store.goNext()).toBeNull();
   });
 
+  it('stops fetching at the end of the list: goNext on the last item makes no request', async () => {
+    const store = useExploreStore();
+    store.items = [item('a'), item('b')];
+    store.nextCursor = null;
+    store.setActiveId('b');
+
+    expect(await store.goNext()).toBeNull();
+    await store.loadMore();
+
+    expect(useFetch).not.toHaveBeenCalled();
+    expect(store.positionLabel).toBe('2 / 2');
+  });
+
   it('goNext returns null without an active item', async () => {
     const store = useExploreStore();
     store.items = [item('a'), item('b')];
@@ -275,12 +288,12 @@ describe('useExploreStore', () => {
     store.nextCursor = 'c';
     mockFetchJson({ data: { value: null }, error: { value: new Error('fail') } });
     await store.loadMore();
-    expect(store.error).toContain('Could not load community creations');
+    expect(store.error).toBe(FEED_LOAD_ERROR);
 
     store.nextCursor = 'c';
     mockFetchJson({ data: { value: null }, error: { value: null } });
     await store.loadMore();
-    expect(store.error).toContain('Could not load community creations');
+    expect(store.error).toBe(FEED_LOAD_ERROR);
   });
 
   it('loadMore wraps unexpected throws', async () => {
@@ -292,7 +305,7 @@ describe('useExploreStore', () => {
     const store = useExploreStore();
     store.nextCursor = 'c';
     await store.loadMore();
-    expect(store.error).toContain('Could not load community creations');
+    expect(store.error).toBe(FEED_LOAD_ERROR);
     expect(store.isLoadingMore).toBe(false);
   });
 

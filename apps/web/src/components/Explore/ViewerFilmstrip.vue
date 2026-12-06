@@ -3,6 +3,7 @@ import { nextTick, ref, watch } from 'vue';
 
 import type { ExploreFeedItem } from '@/types';
 
+import SafeImage from '@/components/primitives/SafeImage.vue';
 import { useDashboardMotion } from '@/composables/useDashboardMotion';
 
 const props = defineProps<{
@@ -80,14 +81,7 @@ function handleSelect(id: string, event: MouseEvent) {
         :aria-current="thumb.id === activeId ? 'true' : undefined"
         @click="handleSelect(thumb.id, $event)"
       >
-        <img
-          :src="thumb.imageUrl"
-          :alt="''"
-          loading="lazy"
-          decoding="async"
-          class="tw-h-full tw-w-full tw-object-cover"
-          draggable="false"
-        />
+        <SafeImage :src="thumb.imageUrl" alt="" :draggable="false" />
       </button>
     </div>
   </nav>

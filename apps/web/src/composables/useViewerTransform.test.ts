@@ -12,10 +12,6 @@ vi.mock('vue-clerk', () => ({
   useUser: () => ({ isSignedIn }),
 }));
 
-vi.mock('uuid', () => ({
-  v4: () => 'viewer-job-1',
-}));
-
 vi.mock('@vueuse/core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@vueuse/core')>();
   return {
@@ -32,7 +28,6 @@ vi.mock('@vueuse/core', async (importOriginal) => {
 });
 
 import { useViewerTransform } from '@/composables/useViewerTransform';
-import { useAppStore } from '@/stores/app';
 import { useDialogStore } from '@/stores/dialog';
 import { useGenerateStore } from '@/stores/generate';
 import { useUserStore } from '@/stores/user';
@@ -90,7 +85,9 @@ describe('useViewerTransform', () => {
   it('starts an upscale job and records the result when imageData arrives', async () => {
     useUserStore().credits = 20;
     const generate = useGenerateStore();
-    const upscaleImage = vi.spyOn(generate, 'upscaleImage').mockResolvedValue(undefined as never);
+    const startTransform = vi
+      .spyOn(generate, 'startTransform')
+      .mockImplementation(async (feature) => generate.setTransformInProgress(feature, true));
     const { viewer } = setupViewer();
 
     await viewer.startAction('upscale');
@@ -98,8 +95,10 @@ describe('useViewerTransform', () => {
 
     expect(viewer.processingLabel.value).toBe('Upscaling…');
     expect(localStorage.getItem('upscaleInProgress')).toBe('true');
-    expect(useAppStore().progressUrl).toContain('jobId=viewer-job-1');
-    expect(upscaleImage).toHaveBeenCalled();
+    expect(startTransform).toHaveBeenCalledWith(
+      FeatureType.UPSCALE,
+      expect.objectContaining({ image: expect.any(File), scale: 2 }),
+    );
 
     generate.imageData = {
       featureType: FeatureType.UPSCALE,
@@ -117,7 +116,9 @@ describe('useViewerTransform', () => {
   it('marks remove-bg results as transparent and clears on item change', async () => {
     useUserStore().credits = 20;
     const generate = useGenerateStore();
-    vi.spyOn(generate, 'removeBgImage').mockResolvedValue(undefined as never);
+    vi.spyOn(generate, 'startTransform').mockImplementation(async (feature) =>
+      generate.setTransformInProgress(feature, true),
+    );
     const item = ref(feedItem('a'));
     const { viewer } = setupViewer(item);
 
@@ -161,7 +162,9 @@ describe('useViewerTransform', () => {
         blob: async () => new Blob([new Uint8Array([1])], { type: 'image/png' }),
       }),
     );
-    vi.spyOn(generate, 'colorizeImage').mockResolvedValue(undefined as never);
+    vi.spyOn(generate, 'startTransform').mockImplementation(async (feature) =>
+      generate.setTransformInProgress(feature, true),
+    );
     await viewer.startAction('colorize');
     generate.errMsg = { [FeatureType.COLORIZE]: 'failed' };
     await nextTick();
@@ -171,7 +174,9 @@ describe('useViewerTransform', () => {
   it('ignores a second start while a job is already processing', async () => {
     useUserStore().credits = 20;
     const generate = useGenerateStore();
-    const upscaleImage = vi.spyOn(generate, 'upscaleImage').mockResolvedValue(undefined as never);
+    const startTransform = vi
+      .spyOn(generate, 'startTransform')
+      .mockImplementation(async (feature) => generate.setTransformInProgress(feature, true));
     const { viewer } = setupViewer();
 
     const first = viewer.startAction('upscale');
@@ -179,14 +184,16 @@ describe('useViewerTransform', () => {
     await first;
     await flushPromises();
 
-    expect(upscaleImage).toHaveBeenCalledTimes(1);
+    expect(startTransform).toHaveBeenCalledTimes(1);
     expect(viewer.processingLabel.value).toBe('Upscaling…');
   });
 
   it('starts colorize and ignores imageData that does not match the action', async () => {
     useUserStore().credits = 20;
     const generate = useGenerateStore();
-    vi.spyOn(generate, 'colorizeImage').mockResolvedValue(undefined as never);
+    vi.spyOn(generate, 'startTransform').mockImplementation(async (feature) =>
+      generate.setTransformInProgress(feature, true),
+    );
     const { viewer } = setupViewer();
 
     expect(viewer.processingLabel.value).toBe('');
@@ -225,7 +232,9 @@ describe('useViewerTransform', () => {
     await nextTick();
     expect(viewer.resultUrl.value).toBeNull();
 
-    vi.spyOn(generate, 'upscaleImage').mockResolvedValue(undefined as never);
+    vi.spyOn(generate, 'startTransform').mockImplementation(async (feature) =>
+      generate.setTransformInProgress(feature, true),
+    );
     await viewer.startAction('upscale');
     await flushPromises();
     generate.imageData = { featureType: FeatureType.UPSCALE, images: [] } as never;
@@ -237,7 +246,9 @@ describe('useViewerTransform', () => {
   it('does not clear processing for errors on a different feature', async () => {
     useUserStore().credits = 20;
     const generate = useGenerateStore();
-    vi.spyOn(generate, 'upscaleImage').mockResolvedValue(undefined as never);
+    vi.spyOn(generate, 'startTransform').mockImplementation(async (feature) =>
+      generate.setTransformInProgress(feature, true),
+    );
     const { viewer } = setupViewer();
 
     generate.errMsg = { [FeatureType.COLORIZE]: 'stale' };

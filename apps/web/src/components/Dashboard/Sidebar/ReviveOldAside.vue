@@ -5,7 +5,6 @@ import { useUser } from 'vue-clerk';
 
 import { FeatureType } from '@/types';
 
-import { useAppStore } from '@/stores/app';
 import { useDialogStore } from '@/stores/dialog';
 import { useGenerateStore } from '@/stores/generate';
 import { useUserStore } from '@/stores/user';
@@ -20,11 +19,9 @@ import { getTransformCreditCost } from '@/utils/generationCredits';
 const userStore = useUserStore();
 const dialogStore = useDialogStore();
 const generateStore = useGenerateStore();
-const appStore = useAppStore();
 
 const { isSignedIn } = useUser();
-const { progressUrl } = storeToRefs(appStore);
-const { credits, userId } = storeToRefs(userStore);
+const { credits } = storeToRefs(userStore);
 const { reviveInProgress } = storeToRefs(generateStore);
 
 const imageUpload = ref<InstanceType<typeof ImageUpload> | null>(null);
@@ -42,13 +39,7 @@ async function reviveImage() {
   }
   if (!imageUpload.value?.image) return;
 
-  generateStore.reviveOldImage({
-    image: imageUpload.value.image,
-  });
-  progressUrl.value = `${import.meta.env.VITE_API_BASEPATH}/progress?userId=${userId.value}`;
-  appStore.reviveOpen();
-  localStorage.setItem('reviveInProgress', 'true');
-  reviveInProgress.value = true;
+  void generateStore.startTransform(FeatureType.REVIVE, { image: imageUpload.value.image });
 }
 
 useFeatureSubmit(FeatureType.REVIVE, {
@@ -56,18 +47,7 @@ useFeatureSubmit(FeatureType.REVIVE, {
   submit: () => reviveImage(),
 });
 
-onMounted(() => {
-  const raw = localStorage.getItem('reviveInProgress');
-  if (!raw) return;
-  try {
-    if (JSON.parse(raw) === true) {
-      reviveInProgress.value = true;
-      appStore.reviveOpen();
-    }
-  } catch {
-    localStorage.removeItem('reviveInProgress');
-  }
-});
+onMounted(() => generateStore.resumeTransform(FeatureType.REVIVE));
 </script>
 
 <template>
@@ -80,6 +60,7 @@ onMounted(() => {
 
     <FeatureCta
       label="Revive"
+      busy-label="Reviving…"
       test-id="revive-cta"
       :cost="creditCost"
       :loading="reviveInProgress"

@@ -1,6 +1,11 @@
 import mongoose from "mongoose"
 
-import { FeatureType, type ExploreFeedItem, type ExploreFeedResponse } from "@visual-ai/shared"
+import {
+    FeatureType,
+    resolveCloudinaryImageUrl,
+    type ExploreFeedItem,
+    type ExploreFeedResponse,
+} from "@visual-ai/shared"
 
 import { env } from "../config/env.js"
 import { BadRequestError, NotFoundError } from "../lib/errors.js"
@@ -27,6 +32,26 @@ const IMAGE_FEATURE_TYPES = [FeatureType.IMAGE, "IMAGE", "Image"]
 
 /** `$ne: true` also matches legacy docs that predate the field. */
 const PUBLIC_HISTORY_FILTER = { "history.isPrivate": { $ne: true } } as const
+
+/**
+ * Only rows whose image reached Cloudinary. A row without a public id still points at the
+ * provider's expiring delivery URL (upload pending or failed), so it would 404 in the grid.
+ * Legacy rows that stored a Cloudinary URL but no public id stay visible.
+ */
+export const UPLOADED_IMAGE_FILTER = {
+    $or: [
+        { "history.images.0.aiImagePublicId": { $type: "string", $ne: "" } },
+        { "history.images.0.aiImageUrl": { $regex: "^https://res\\.cloudinary\\.com/" } },
+    ],
+}
+
+/** Shared by the feed and the by-id lookup so a deep link can't reach a hidden row. */
+const EXPLORE_ROW_FILTER = {
+    "history.featureType": { $in: IMAGE_FEATURE_TYPES },
+    "history.images.0": { $exists: true },
+    ...PUBLIC_HISTORY_FILTER,
+    ...UPLOADED_IMAGE_FILTER,
+} as const
 
 const EXPLORE_ITEM_PROJECT = {
     _id: 0,
@@ -101,18 +126,14 @@ function parseCursor(cursor: string): CursorParts {
     return { createdAt, id: new mongoose.Types.ObjectId(id) }
 }
 
-function buildImageUrl(publicId?: string, fallbackUrl?: string): string {
-    if (publicId) {
-        return `https://res.cloudinary.com/${env.CLOUDINARY_CLOUD_NAME}/image/upload/q_auto,f_auto/${publicId}`
-    }
-    return fallbackUrl ?? ""
-}
+const CLOUDINARY_BASE_URL = `https://res.cloudinary.com/${env.CLOUDINARY_CLOUD_NAME}/image/upload`
 
-function mapExploreRow(row: Record<string, unknown>): ExploreFeedItem | null {
-    const imageUrl = buildImageUrl(
-        row.aiImagePublicId as string | undefined,
-        row.aiImageUrl as string | undefined,
-    )
+export function mapExploreRow(row: Record<string, unknown>): ExploreFeedItem | null {
+    const imageUrl = resolveCloudinaryImageUrl({
+        url: row.aiImageUrl as string | undefined,
+        publicId: row.aiImagePublicId as string | undefined,
+        baseUrl: CLOUDINARY_BASE_URL,
+    })
     if (!imageUrl) return null
     const createdAt =
         row.createdAt instanceof Date
@@ -146,18 +167,18 @@ export async function getExploreFeed({
     const pageSize = parseLimit(limit)
     const match: Record<string, unknown> = {
         userId: { $ne: excludeUserId },
-        "history.featureType": { $in: IMAGE_FEATURE_TYPES },
-        "history.images.0": { $exists: true },
-        ...PUBLIC_HISTORY_FILTER,
+        ...EXPLORE_ROW_FILTER,
     }
 
     if (cursor) {
         const { createdAt, id } = parseCursor(cursor)
-        match.$or = [
-            { "history.createdAt": { $lt: createdAt } },
+        // `$and` because EXPLORE_ROW_FILTER already owns the top-level `$or`.
+        match.$and = [
             {
-                "history.createdAt": createdAt,
-                "history._id": { $lt: id },
+                $or: [
+                    { "history.createdAt": { $lt: createdAt } },
+                    { "history.createdAt": createdAt, "history._id": { $lt: id } },
+                ],
             },
         ]
     }
@@ -201,9 +222,7 @@ export async function getExploreItemById(id: string): Promise<ExploreFeedItem> {
         {
             $match: {
                 "history._id": new mongoose.Types.ObjectId(id),
-                "history.featureType": { $in: IMAGE_FEATURE_TYPES },
-                "history.images.0": { $exists: true },
-                ...PUBLIC_HISTORY_FILTER,
+                ...EXPLORE_ROW_FILTER,
             },
         },
         { $limit: 1 },

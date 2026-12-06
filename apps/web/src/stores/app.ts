@@ -10,6 +10,11 @@ import { useFeedbackStore } from '@/stores/feedback';
 import { useGenerateStore } from '@/stores/generate';
 import { useUserStore } from '@/stores/user';
 import { createLogger } from '@/utils/logger';
+import {
+  isTransformFeature,
+  progressUrlForJob,
+  type TransformFeature,
+} from '@/utils/transformFeatures';
 
 const log = createLogger('app');
 
@@ -30,15 +35,7 @@ export const useAppStore = defineStore('app', () => {
   const generateStore = useGenerateStore();
   const userStore = useUserStore();
   const { history, userId } = storeToRefs(userStore);
-  const {
-    isLoading,
-    upscaleInProgress,
-    colorizeInProgress,
-    reviveInProgress,
-    removeBgInProgress,
-    images,
-    imageData,
-  } = storeToRefs(generateStore);
+  const { isLoading, images, imageData } = storeToRefs(generateStore);
   const feature = ref<string>('');
   const tab = ref(1);
   const isDark = useStorage('visual-ai-theme', true);
@@ -69,6 +66,7 @@ export const useAppStore = defineStore('app', () => {
     close: upscaleClose,
     data: upscaleData,
     error: upscaleError,
+    status: upscaleStatus,
   } = useEventSource(progressUrl, [], eventSourceOptions.value);
 
   const {
@@ -76,6 +74,7 @@ export const useAppStore = defineStore('app', () => {
     close: colorizeClose,
     data: colorizeData,
     error: colorizeError,
+    status: colorizeStatus,
   } = useEventSource(progressUrl, [], eventSourceOptions.value);
 
   const {
@@ -83,6 +82,7 @@ export const useAppStore = defineStore('app', () => {
     close: reviveClose,
     data: reviveData,
     error: reviveError,
+    status: reviveStatus,
   } = useEventSource(progressUrl, [], eventSourceOptions.value);
 
   const {
@@ -90,26 +90,52 @@ export const useAppStore = defineStore('app', () => {
     close: removeBgClose,
     data: removeBgData,
     error: removeBgError,
+    status: removeBgStatus,
   } = useEventSource(progressUrl, [], eventSourceOptions.value);
+
+  const transformSources = {
+    [FeatureType.UPSCALE]: { open: upscaleOpen, close: upscaleClose, status: upscaleStatus },
+    [FeatureType.COLORIZE]: { open: colorizeOpen, close: colorizeClose, status: colorizeStatus },
+    [FeatureType.REVIVE]: { open: reviveOpen, close: reviveClose, status: reviveStatus },
+    [FeatureType.REMOVE_BG]: { open: removeBgOpen, close: removeBgClose, status: removeBgStatus },
+  } satisfies Record<TransformFeature, unknown>;
+
+  /** Job each tool's stream is connected to, so a second open for the same job is a no-op. */
+  const openTransformJobs: Partial<Record<TransformFeature, string>> = {};
+
+  /**
+   * Connects a tool's progress stream to a job. Re-opening the same job would drop the first
+   * connection, and the API deletes the job status when a connection closes.
+   */
+  function openTransformSource(feature: TransformFeature, jobId: string) {
+    const source = transformSources[feature];
+    if (openTransformJobs[feature] === jobId && source.status.value !== 'CLOSED') return;
+    openTransformJobs[feature] = jobId;
+    progressUrl.value = progressUrlForJob(jobId);
+    source.open();
+  }
+
+  function setFeatureRunning(feature: string, running: boolean) {
+    if (feature === FeatureType.IMAGE) {
+      isLoading.value = running;
+      localStorage.setItem(`${feature}InProgress`, String(running));
+      return;
+    }
+    if (isTransformFeature(feature)) generateStore.setTransformInProgress(feature, running);
+  }
 
   function handleEventSourceData(feature: string, data: JobStatus) {
     generateStore.updateJobProgress(data);
 
     if (data.status === 'processing') {
-      localStorage.setItem(`${feature}InProgress`, 'true');
-      if (feature === 'upscale') upscaleInProgress.value = true;
-      if (feature === 'colorize') colorizeInProgress.value = true;
-      if (feature === 'revive') reviveInProgress.value = true;
-      if (feature === FeatureType.REMOVE_BG) removeBgInProgress.value = true;
-
-      if (data.image) {
-        localStorage.setItem(`${feature}InProgress`, 'false');
-        if (feature === FeatureType.IMAGE) isLoading.value = false;
-        if (feature === FeatureType.UPSCALE) upscaleInProgress.value = false;
-        if (feature === FeatureType.COLORIZE) colorizeInProgress.value = false;
-        if (feature === FeatureType.REVIVE) reviveInProgress.value = false;
-        if (feature === FeatureType.REMOVE_BG) removeBgInProgress.value = false;
+      if (!data.image) {
+        // The image row drives its own loading state; only tools follow the stream here.
+        if (isTransformFeature(feature)) generateStore.setTransformInProgress(feature, true);
+      } else {
+        setFeatureRunning(feature, false);
         generateStore.clearJobProgress();
+        if (isTransformFeature(feature))
+          generateStore.recordTransformResult(feature, data.image._id);
 
         images.value = data.image.images;
         imageData.value = data.image;
@@ -123,6 +149,11 @@ export const useAppStore = defineStore('app', () => {
     if (data.status === 'completed') {
       closeEventSource(feature);
       generateStore.clearJobProgress();
+      // An unsaved (history-cap) result skips the processing step, so finish the tool here too.
+      if (isTransformFeature(feature)) {
+        generateStore.setTransformInProgress(feature, false);
+        generateStore.recordTransformResult(feature, data.image?._id);
+      }
 
       if (data.image) {
         // Guard for payloads without a timestamp: the grid sorts newest-first on createdAt.
@@ -147,12 +178,7 @@ export const useAppStore = defineStore('app', () => {
 
     if (data.status === 'error') {
       closeEventSource(feature);
-      localStorage.setItem(`${feature}InProgress`, 'false');
-      if (feature === FeatureType.IMAGE) isLoading.value = false;
-      if (feature === FeatureType.UPSCALE) upscaleInProgress.value = false;
-      if (feature === FeatureType.COLORIZE) colorizeInProgress.value = false;
-      if (feature === FeatureType.REVIVE) reviveInProgress.value = false;
-      if (feature === FeatureType.REMOVE_BG) removeBgInProgress.value = false;
+      setFeatureRunning(feature, false);
       generateStore.setFeatureError(
         feature,
         data.message ?? 'Sorry, there was an error processing your request. Please try again.',
@@ -161,48 +187,19 @@ export const useAppStore = defineStore('app', () => {
   }
 
   function closeEventSource(feature: string) {
-    switch (feature) {
-      case FeatureType.IMAGE:
-        imageClose();
-        break;
-      case FeatureType.UPSCALE:
-        upscaleClose();
-        break;
-      case FeatureType.COLORIZE:
-        colorizeClose();
-        break;
-      case FeatureType.REVIVE:
-        reviveClose();
-        break;
-      case FeatureType.REMOVE_BG:
-        removeBgClose();
-        break;
+    if (feature === FeatureType.IMAGE) {
+      imageClose();
+      return;
     }
+    if (!isTransformFeature(feature)) return;
+    delete openTransformJobs[feature];
+    transformSources[feature].close();
   }
 
-  function handleEventSourceError(feature: string, error: any) {
+  function handleEventSourceError(feature: string, error: unknown) {
     log.error('event source error', { feature, error });
-    localStorage.setItem(`${feature}InProgress`, 'false');
-    if (feature === FeatureType.IMAGE) {
-      isLoading.value = false;
-      imageClose();
-    }
-    if (feature === FeatureType.UPSCALE) {
-      upscaleInProgress.value = false;
-      upscaleClose();
-    }
-    if (feature === FeatureType.COLORIZE) {
-      colorizeInProgress.value = false;
-      colorizeClose();
-    }
-    if (feature === FeatureType.REVIVE) {
-      reviveInProgress.value = false;
-      reviveClose();
-    }
-    if (feature === FeatureType.REMOVE_BG) {
-      removeBgInProgress.value = false;
-      removeBgClose();
-    }
+    setFeatureRunning(feature, false);
+    closeEventSource(feature);
   }
 
   function setFeature(id: string) {
@@ -268,6 +265,7 @@ export const useAppStore = defineStore('app', () => {
     setFeature,
     toggleTheme,
     closeEventSource,
+    openTransformSource,
     upscaleOpen,
     upscaleClose,
     colorizeOpen,

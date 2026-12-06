@@ -1,19 +1,16 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia';
-import { v4 as uuidv4 } from 'uuid';
 import { computed, onMounted, ref } from 'vue';
 import { useUser } from 'vue-clerk';
 
 import { FeatureType } from '@/types';
 
-import { useAppStore } from '@/stores/app';
 import { useAsideStore } from '@/stores/aside';
 import { useDialogStore } from '@/stores/dialog';
 import { useGenerateStore } from '@/stores/generate';
 import { useUserStore } from '@/stores/user';
 
 import { useFeatureSubmit } from '@/composables/useFeatureSubmit';
-import { useLocal } from '@/composables/local';
 
 import FeatureCta from '@/components/Dashboard/FeatureCta.vue';
 import ImageUpload from '@/components/Dashboard/Sidebar/ImageUpload.vue';
@@ -22,22 +19,20 @@ import UpscaleModelPicker from '@/components/Dashboard/ModelPicker/UpscaleModelP
 import { IMAGE_FORMATS } from '@/utils/constants';
 import { getTransformCreditCost } from '@/utils/generationCredits';
 import { UPSCALER_MODELS } from '@/utils/models';
+import { DEFAULT_UPSCALE_SCALE } from '@/utils/transformFeatures';
 
 const userStore = useUserStore();
 const dialogStore = useDialogStore();
-const localStore = useLocal();
-const appStore = useAppStore();
 const asideStore = useAsideStore();
 const generateStore = useGenerateStore();
 
 const { isSignedIn } = useUser();
-const { progressUrl } = storeToRefs(appStore);
 const { credits } = storeToRefs(userStore);
 const { upscaleInProgress } = storeToRefs(generateStore);
 const { imageFormat, upscaleModel, selectedUpscaleModelFields } = storeToRefs(asideStore);
 
 const imageUpload = ref<InstanceType<typeof ImageUpload> | null>(null);
-const scale = ref<number>(2);
+const scale = ref<number>(DEFAULT_UPSCALE_SCALE);
 
 const SEGMENT_BASE =
   'tw-relative tw-flex tw-h-8 tw-flex-1 tw-items-center tw-justify-center tw-gap-1 tw-rounded-sm tw-text-body-sm tw-font-medium tw-transition-colors tw-duration-fast focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-accent focus-visible:tw-outline-offset-[3px]';
@@ -105,23 +100,12 @@ async function upscaleImage() {
   }
   if (!imageUpload.value?.image) return;
 
-  const jobId = uuidv4();
-  localStore.setLocal('upscaleJobId', jobId);
-  const file = imageUpload.value.image;
-
-  generateStore.upscaleImage({
-    jobId,
-    image: file,
-    format: file.name.split('.').pop(),
-    scale,
+  void generateStore.startTransform(FeatureType.UPSCALE, {
+    image: imageUpload.value.image,
+    scale: scale.value,
     outputFormat: imageFormat.value.title.toLowerCase(),
     model: upscaleModel.value.id,
   });
-
-  progressUrl.value = `${import.meta.env.VITE_API_BASEPATH}/progress?jobId=${jobId}`;
-  appStore.upscaleOpen();
-  localStorage.setItem('upscaleInProgress', 'true');
-  upscaleInProgress.value = true;
 }
 
 useFeatureSubmit(FeatureType.UPSCALE, {
@@ -129,22 +113,7 @@ useFeatureSubmit(FeatureType.UPSCALE, {
   submit: () => upscaleImage(),
 });
 
-onMounted(() => {
-  const raw = localStorage.getItem('upscaleInProgress');
-  if (!raw) return;
-  try {
-    if (JSON.parse(raw) === true) {
-      upscaleInProgress.value = true;
-      const jobId = localStore.getLocal('upscaleJobId');
-      if (jobId) {
-        progressUrl.value = `${import.meta.env.VITE_API_BASEPATH}/progress?jobId=${jobId}`;
-        appStore.upscaleOpen();
-      }
-    }
-  } catch {
-    localStorage.removeItem('upscaleInProgress');
-  }
-});
+onMounted(() => generateStore.resumeTransform(FeatureType.UPSCALE));
 </script>
 
 <template>
@@ -226,6 +195,7 @@ onMounted(() => {
 
     <FeatureCta
       label="Upscale"
+      busy-label="Upscaling…"
       test-id="upscale-cta"
       :cost="creditCost"
       :loading="upscaleInProgress"

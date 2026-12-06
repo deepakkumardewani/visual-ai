@@ -95,7 +95,7 @@ describe('UpscaleImageAside', () => {
     const { wrapper, pinia } = mountAside({ image: null });
     useUserStore(pinia).credits = 20;
     const upscale = vi
-      .spyOn(useGenerateStore(pinia), 'upscaleImage')
+      .spyOn(useGenerateStore(pinia), 'startTransform')
       .mockImplementation(async () => {});
 
     await wrapper.getComponent(FeatureCta).vm.$emit('click');
@@ -107,21 +107,22 @@ describe('UpscaleImageAside', () => {
     const { wrapper, pinia } = mountAside();
     useUserStore(pinia).credits = 20;
     const generate = useGenerateStore(pinia);
-    const upscale = vi.spyOn(generate, 'upscaleImage').mockImplementation(async () => {});
-    vi.spyOn(useAppStore(pinia), 'upscaleOpen').mockImplementation(async () => {});
+    const upscale = vi
+      .spyOn(generate, 'startTransform')
+      .mockImplementation(async (feature) => generate.setTransformInProgress(feature, true));
+    vi.spyOn(useAppStore(pinia), 'openTransformSource').mockImplementation(async () => {});
 
     await wrapper.getComponent(FeatureCta).vm.$emit('click');
 
     expect(upscale).toHaveBeenCalledWith(
+      FeatureType.UPSCALE,
       expect.objectContaining({
         image: photo,
-        format: 'png',
         model: useAsideStore(pinia).upscaleModel.id,
       }),
     );
     expect(generate.upscaleInProgress).toBe(true);
     expect(localStorage.getItem('upscaleInProgress')).toBe('true');
-    expect(useAppStore(pinia).progressUrl).toContain('/progress?jobId=');
   });
 
   it('shows scale and format pickers when the selected model supports them', async () => {
@@ -161,12 +162,15 @@ describe('UpscaleImageAside', () => {
     localStorage.setItem('upscaleJobId', JSON.stringify('job-restore'));
     const pinia = createPinia();
     setActivePinia(pinia);
-    vi.spyOn(useAppStore(pinia), 'upscaleOpen').mockImplementation(async () => {});
+    vi.spyOn(useAppStore(pinia), 'openTransformSource').mockImplementation(async () => {});
 
     mountAside({ pinia });
 
     expect(useGenerateStore(pinia).upscaleInProgress).toBe(true);
-    expect(useAppStore(pinia).progressUrl).toContain('jobId=job-restore');
+    expect(useAppStore(pinia).openTransformSource).toHaveBeenCalledWith(
+      FeatureType.UPSCALE,
+      'job-restore',
+    );
   });
 
   it('clears corrupt in-progress localStorage', () => {
@@ -181,9 +185,9 @@ describe('UpscaleImageAside', () => {
     const { pinia } = mountAside();
     useUserStore(pinia).credits = 20;
     const upscale = vi
-      .spyOn(useGenerateStore(pinia), 'upscaleImage')
+      .spyOn(useGenerateStore(pinia), 'startTransform')
       .mockImplementation(async () => {});
-    vi.spyOn(useAppStore(pinia), 'upscaleOpen').mockImplementation(async () => {});
+    vi.spyOn(useAppStore(pinia), 'openTransformSource').mockImplementation(async () => {});
 
     expect(trySubmitFeature(FeatureType.UPSCALE)).toBe(true);
     expect(upscale).toHaveBeenCalled();
@@ -195,13 +199,14 @@ describe('UpscaleImageAside', () => {
     expect(useGenerateStore(pinia).upscaleInProgress).toBe(false);
   });
 
-  it('marks progress without a job URL when the stored job id is missing', () => {
+  it('clears a stale in-progress flag when the stored job id is missing', () => {
     localStorage.setItem('upscaleInProgress', 'true');
     const pinia = createPinia();
     setActivePinia(pinia);
-    const open = vi.spyOn(useAppStore(pinia), 'upscaleOpen').mockImplementation(async () => {});
+    const open = vi.spyOn(useAppStore(pinia), 'openTransformSource');
     mountAside({ pinia });
-    expect(useGenerateStore(pinia).upscaleInProgress).toBe(true);
+    expect(useGenerateStore(pinia).upscaleInProgress).toBe(false);
+    expect(localStorage.getItem('upscaleInProgress')).toBeNull();
     expect(open).not.toHaveBeenCalled();
   });
 

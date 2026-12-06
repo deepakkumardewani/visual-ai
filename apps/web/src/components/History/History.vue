@@ -7,7 +7,6 @@ import type { IImage, IImageObject, MediaAssetDto } from '@visual-ai/shared';
 import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
 import { useCollectionsStore } from '@/stores/collections';
-import { useDialogStore } from '@/stores/dialog';
 import { useFlagsStore } from '@/stores/flags';
 import {
   getHistoryItemFeature,
@@ -32,10 +31,16 @@ import NoResults from '@/components/History/NoResults.vue';
 import SelectActionButtons from '@/components/History/SelectActionButtons.vue';
 import HandoffMenu from '@/components/Studio/HandoffMenu.vue';
 import AppModal from '@/components/AppModal.vue';
+import SafeImage from '@/components/primitives/SafeImage.vue';
+import { useImageDialogItem } from '@/composables/useImageDialogItem';
 
 import { thumbUrl } from '@/utils/cloudinaryUrl';
+import { getStoredImageUrl } from '@/utils/storedImageUrl';
 import { isFeatureEnabled } from '@/utils/featureFlags';
 import { SIZE_CLASSES } from '@/utils/constants';
+
+/** Alt text stays short; the full prompt lives in the viewer. */
+const ALT_PROMPT_LENGTH = 80;
 
 const props = withDefaults(defineProps<{ isFavorites?: boolean; embedded?: boolean }>(), {
   isFavorites: false,
@@ -43,7 +48,6 @@ const props = withDefaults(defineProps<{ isFavorites?: boolean; embedded?: boole
 });
 const userStore = useUserStore();
 const authStore = useAuthStore();
-const dialogStore = useDialogStore();
 const collectionsStore = useCollectionsStore();
 const appStore = useAppStore();
 const historyStore = useHistoryStore();
@@ -65,7 +69,7 @@ const { history } = storeToRefs(userStore);
 const groupedHistory = ref<HistoryGroup[]>([]);
 const mediaPendingDelete = ref<MediaAssetDto | null>(null);
 const isDeletingMedia = ref(false);
-const imageDialogItem = ref<IImageObject | undefined>();
+const { dialogItem: imageDialogItem, openDialog } = useImageDialogItem(history);
 const sizeClasses = SIZE_CLASSES;
 
 const selectedImages = ref<IImageObject[]>([]);
@@ -77,19 +81,14 @@ const isSelecting = computed(() => selectedImages.value.length > 0);
 
 const showImage = (item: IImageObject) => {
   if (isBulkBusy.value) return;
-  imageDialogItem.value = item;
-  dialogStore.showImage(item._id);
+  openDialog(item);
 };
 
-const getImageUrl = (image: IImage) => {
-  const cloudinaryBaseUrl = import.meta.env.VITE_CLOUDINARY_BASE_URL;
-  const publicId = image.aiImagePublicId ?? image.enhancedPublicId;
-  if (publicId) {
-    return `${cloudinaryBaseUrl}/q_auto,f_auto/${publicId}`;
-  }
-  // Fresh generations may not be on Cloudinary yet — fall back to the raw URL.
-  return image.aiImageUrl ?? image.enhancedImageUrl ?? '';
-};
+const getImageUrl = (item: IImageObject, image: IImage) =>
+  getStoredImageUrl(image, item.featureType);
+
+const assetAlt = (item: IImageObject) =>
+  item.prompt?.slice(0, ALT_PROMPT_LENGTH) || item.featureType;
 
 const toggleImageSelection = async (event: Event, image: IImageObject) => {
   if (isBulkBusy.value) return;
@@ -317,12 +316,11 @@ watch(
               }"
               @click="showImage(entry.item)"
             >
-              <img
+              <SafeImage
                 v-if="entry.item.images.length === 1"
-                :src="thumbUrl(getImageUrl(entry.item.images[0]))"
-                :alt="entry.item.prompt?.slice(0, 80) || entry.item.featureType"
-                loading="lazy"
-                class="asset-tile__img tw-h-full tw-w-full tw-object-cover"
+                :src="thumbUrl(getImageUrl(entry.item, entry.item.images[0]))"
+                :alt="assetAlt(entry.item)"
+                img-class="asset-tile__img"
               />
 
               <div
@@ -335,11 +333,10 @@ watch(
                   :key="index"
                   class="multi-image-stack__cell"
                 >
-                  <img
-                    :src="thumbUrl(getImageUrl(img))"
-                    :alt="entry.item.prompt?.slice(0, 80) || entry.item.featureType"
-                    loading="lazy"
-                    class="asset-tile__img tw-h-full tw-w-full tw-object-cover"
+                  <SafeImage
+                    :src="thumbUrl(getImageUrl(entry.item, img))"
+                    :alt="assetAlt(entry.item)"
+                    img-class="asset-tile__img"
                   />
                 </div>
               </div>
@@ -385,13 +382,12 @@ watch(
               :data-testid="`history-${entry.item.type}-item`"
             >
               <TrackCard v-if="entry.item.type === 'audio'" :track="toPlayerTrack(entry.item)" />
-              <img
+              <div
                 v-else-if="entry.item.type === 'image'"
-                :src="entry.item.url"
-                :alt="entry.item.title"
-                loading="lazy"
-                class="tw-aspect-video tw-w-full tw-rounded-card tw-bg-surface-2 tw-object-contain"
-              />
+                class="tw-aspect-video tw-w-full tw-overflow-hidden tw-rounded-card"
+              >
+                <SafeImage :src="entry.item.url" :alt="entry.item.title" fit="contain" />
+              </div>
               <video
                 v-else
                 :src="entry.item.url"
@@ -547,11 +543,8 @@ watch(
   }
 }
 
-.asset-tile__img {
-  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.asset-tile:hover .asset-tile__img {
+/* The <img> lives inside SafeImage, so the hover zoom reaches it through :deep. */
+.asset-tile:hover :deep(.asset-tile__img) {
   transform: scale(1.03);
 }
 
@@ -660,12 +653,11 @@ watch(
 @media (prefers-reduced-motion: reduce) {
   .media-action,
   .media-confirm-btn,
-  .asset-tile__img,
   .tile-overlay {
     transition: none;
   }
 
-  .asset-tile:hover .asset-tile__img {
+  .asset-tile:hover :deep(.asset-tile__img) {
     transform: none;
   }
 }

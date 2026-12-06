@@ -59,7 +59,7 @@ describe('ViewerDetails', () => {
     expect(wrapper.text()).not.toContain('Flux');
   });
 
-  it('falls back to a question mark and raw date for empty authors or invalid dates', () => {
+  it('falls back to an icon avatar, a neutral name and the raw date for blank data', () => {
     const wrapper = mount(ViewerDetails, {
       props: {
         item: { ...item, author: '   ', createdAt: 'not-a-date', prompt: '' },
@@ -67,7 +67,8 @@ describe('ViewerDetails', () => {
       },
       global: { stubs },
     });
-    expect(wrapper.text()).toContain('?');
+    expect(wrapper.get('[data-testid="author-avatar"]').text()).toBe('');
+    expect(wrapper.get('[data-testid="viewer-author"]').text()).toBe('Creator');
     expect(wrapper.text()).toContain('not-a-date');
     expect(wrapper.text()).toContain('No prompt available.');
   });

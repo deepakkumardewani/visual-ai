@@ -1,19 +1,17 @@
 import { storeToRefs } from 'pinia';
-import { v4 as uuidv4 } from 'uuid';
 import { computed, ref, watch, type Ref } from 'vue';
 import { useUser } from 'vue-clerk';
 
 import type { ExploreFeedItem, IImageObject } from '@/types';
 import { FeatureType } from '@/types';
 
-import { useAppStore } from '@/stores/app';
 import { useDialogStore } from '@/stores/dialog';
 import { useGenerateStore } from '@/stores/generate';
 import { useUserStore } from '@/stores/user';
 
-import { MODEL_IDS } from '@/utils/constants';
 import { getTransformCreditCost } from '@/utils/generationCredits';
 import { createLogger } from '@/utils/logger';
+import { DEFAULT_UPSCALE_SCALE, type TransformFeature } from '@/utils/transformFeatures';
 
 export type ViewerTransformAction = 'upscale' | 'colorize' | 'remove_bg';
 
@@ -26,24 +24,24 @@ const ACTION_LABELS: Record<ViewerTransformAction, string> = {
 const log = createLogger('viewer-transform');
 
 const VIEWER_UPSCALE_DEFAULTS = {
-  scale: 2,
-  creativity: 0.1,
-  prompt: '',
-  negativePrompt: '',
+  scale: DEFAULT_UPSCALE_SCALE,
   outputFormat: 'jpg',
 } as const;
+
+const VIEWER_ACTION_FEATURES: Record<ViewerTransformAction, TransformFeature> = {
+  upscale: FeatureType.UPSCALE,
+  colorize: FeatureType.COLORIZE,
+  remove_bg: FeatureType.REMOVE_BG,
+};
 
 export function useViewerTransform(item: Ref<ExploreFeedItem>) {
   const userStore = useUserStore();
   const dialogStore = useDialogStore();
-  const appStore = useAppStore();
   const generateStore = useGenerateStore();
   const { isSignedIn } = useUser();
 
   const { credits } = storeToRefs(userStore);
-  const { progressUrl } = storeToRefs(appStore);
-  const { imageData, errMsg, upscaleInProgress, colorizeInProgress, removeBgInProgress } =
-    storeToRefs(generateStore);
+  const { imageData, errMsg } = storeToRefs(generateStore);
 
   const processingAction = ref<ViewerTransformAction | null>(null);
   const originalUrl = ref<string | null>(null);
@@ -87,17 +85,8 @@ export function useViewerTransform(item: Ref<ExploreFeedItem>) {
     });
   }
 
-  function openProgress(jobId: string, action: ViewerTransformAction) {
-    progressUrl.value = `${import.meta.env.VITE_API_BASEPATH}/progress?jobId=${jobId}`;
-    if (action === 'upscale') appStore.upscaleOpen();
-    if (action === 'colorize') appStore.colorizeOpen();
-    if (action === 'remove_bg') appStore.removeBgOpen();
-  }
-
-  function featureForAction(action: ViewerTransformAction): string {
-    if (action === 'upscale') return FeatureType.UPSCALE;
-    if (action === 'colorize') return FeatureType.COLORIZE;
-    return FeatureType.REMOVE_BG;
+  function featureForAction(action: ViewerTransformAction): TransformFeature {
+    return VIEWER_ACTION_FEATURES[action];
   }
 
   async function startAction(action: ViewerTransformAction) {
@@ -110,35 +99,10 @@ export function useViewerTransform(item: Ref<ExploreFeedItem>) {
 
     try {
       const file = await fetchItemFile();
-      const jobId = uuidv4();
-      openProgress(jobId, action);
-
-      if (action === 'upscale') {
-        localStorage.setItem('upscaleInProgress', 'true');
-        upscaleInProgress.value = true;
-        await generateStore.upscaleImage({
-          jobId,
-          prompt: VIEWER_UPSCALE_DEFAULTS.prompt,
-          negativePrompt: VIEWER_UPSCALE_DEFAULTS.negativePrompt,
-          image: file,
-          format: file.name.split('.').pop() || 'png',
-          creativity: VIEWER_UPSCALE_DEFAULTS.creativity,
-          scale: VIEWER_UPSCALE_DEFAULTS.scale,
-          outputFormat: VIEWER_UPSCALE_DEFAULTS.outputFormat,
-        });
-      } else if (action === 'colorize') {
-        localStorage.setItem('colorizeInProgress', 'true');
-        colorizeInProgress.value = true;
-        await generateStore.colorizeImage({
-          image: file,
-          modelId: MODEL_IDS.COLORIZE_ADVANCED,
-          jobId,
-        });
-      } else {
-        localStorage.setItem('remove_bgInProgress', 'true');
-        removeBgInProgress.value = true;
-        await generateStore.removeBgImage({ image: file, jobId });
-      }
+      await generateStore.startTransform(featureForAction(action), {
+        image: file,
+        ...(action === 'upscale' ? VIEWER_UPSCALE_DEFAULTS : {}),
+      });
     } catch (error) {
       log.error('viewer transform failed to start', { action, error });
       processingAction.value = null;
@@ -152,12 +116,7 @@ export function useViewerTransform(item: Ref<ExploreFeedItem>) {
 
   watch(imageData, (data) => {
     if (!processingAction.value || !data?.images?.[0]) return;
-    const expectedType =
-      processingAction.value === 'upscale'
-        ? FeatureType.UPSCALE
-        : processingAction.value === 'colorize'
-          ? FeatureType.COLORIZE
-          : FeatureType.REMOVE_BG;
+    const expectedType = featureForAction(processingAction.value);
     if (data.featureType && data.featureType !== expectedType) return;
     const enhanced = data.images[0].enhancedImageUrl || data.images[0].aiImageUrl || null;
     if (!enhanced) return;

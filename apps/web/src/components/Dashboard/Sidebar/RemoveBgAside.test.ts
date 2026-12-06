@@ -82,7 +82,7 @@ describe('RemoveBgAside', () => {
     const { wrapper, pinia } = mountAside(null);
     useUserStore(pinia).credits = 20;
     const removeBg = vi
-      .spyOn(useGenerateStore(pinia), 'removeBgImage')
+      .spyOn(useGenerateStore(pinia), 'startTransform')
       .mockImplementation(async () => {});
     await wrapper.getComponent(FeatureCta).vm.$emit('click');
     expect(removeBg).not.toHaveBeenCalled();
@@ -93,12 +93,17 @@ describe('RemoveBgAside', () => {
     const { wrapper, pinia } = mountAside();
     useUserStore(pinia).credits = 20;
     const generate = useGenerateStore(pinia);
-    const removeBg = vi.spyOn(generate, 'removeBgImage').mockImplementation(async () => {});
-    vi.spyOn(useAppStore(pinia), 'removeBgOpen').mockImplementation(async () => {});
+    const removeBg = vi
+      .spyOn(generate, 'startTransform')
+      .mockImplementation(async (feature) => generate.setTransformInProgress(feature, true));
+    vi.spyOn(useAppStore(pinia), 'openTransformSource').mockImplementation(async () => {});
 
     await wrapper.getComponent(FeatureCta).vm.$emit('click');
 
-    expect(removeBg).toHaveBeenCalledWith(expect.objectContaining({ image: photo }));
+    expect(removeBg).toHaveBeenCalledWith(
+      FeatureType.REMOVE_BG,
+      expect.objectContaining({ image: photo }),
+    );
     expect(generate.removeBgInProgress).toBe(true);
     expect(localStorage.getItem('remove_bgInProgress')).toBe('true');
     expect(trySubmitFeature(FeatureType.REMOVE_BG)).toBe(false);
@@ -106,10 +111,10 @@ describe('RemoveBgAside', () => {
 
   it('restores an in-progress job from localStorage', () => {
     localStorage.setItem('remove_bgInProgress', 'true');
-    localStorage.setItem('removeBgJobId', JSON.stringify('bg-job'));
+    localStorage.setItem('remove_bgJobId', JSON.stringify('bg-job'));
     const pinia = createPinia();
     setActivePinia(pinia);
-    vi.spyOn(useAppStore(pinia), 'removeBgOpen').mockImplementation(async () => {});
+    vi.spyOn(useAppStore(pinia), 'openTransformSource').mockImplementation(async () => {});
     mount(RemoveBgAside, {
       global: {
         plugins: [pinia],
@@ -117,7 +122,10 @@ describe('RemoveBgAside', () => {
       },
     });
     expect(useGenerateStore(pinia).removeBgInProgress).toBe(true);
-    expect(useAppStore(pinia).progressUrl).toContain('jobId=bg-job');
+    expect(useAppStore(pinia).openTransformSource).toHaveBeenCalledWith(
+      FeatureType.REMOVE_BG,
+      'bg-job',
+    );
   });
 
   it('clears corrupt in-progress localStorage', () => {

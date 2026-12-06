@@ -9,17 +9,24 @@ import { FeatureType } from '@/types';
 
 import { useAppStore } from '@/stores/app';
 import { useAsideStore } from '@/stores/aside';
-import { useDialogStore, type ConfirmChainActionOptions } from '@/stores/dialog';
-import { useGenerateStore } from '@/stores/generate';
+import {
+  useDialogStore,
+  type ChainConfirmAction,
+  type ConfirmChainActionOptions,
+} from '@/stores/dialog';
+import { useGenerateStore, type TransformRequest } from '@/stores/generate';
 import { useUserStore } from '@/stores/user';
 
 import { useShareActions } from '@/composables/useShareActions';
+import { thumbUrl } from '@/utils/cloudinaryUrl';
 import { ASPECT_RATIOS } from '@/utils/constants';
 import { createFeatureLocation } from '@/utils/dashboardRoutes';
 import { getGenerationCreditCost, getTransformCreditCost } from '@/utils/generationCredits';
 import { getDownloadImageUrl } from '@/utils/helpers';
 import { createLogger } from '@/utils/logger';
 import { MODELS } from '@/utils/models';
+import { pluralize } from '@/utils/pluralize';
+import { DEFAULT_UPSCALE_SCALE, type TransformFeature } from '@/utils/transformFeatures';
 
 const log = createLogger('image-chain');
 
@@ -43,6 +50,32 @@ export interface ChainNavigateOptions {
   /** Push dashboard Create tab after applying the action (Explore → Create). */
   navigateToDashboard?: boolean;
 }
+
+interface ChainTransformSpec {
+  feature: TransformFeature;
+  action: ChainConfirmAction;
+  /** Used in toasts, e.g. "Could not start Upscale". */
+  label: string;
+  description: string;
+  request?: Omit<TransformRequest, 'image'>;
+}
+
+const CHAIN_SOURCE_FILE_NAME = 'from-result';
+
+const UPSCALE_CHAIN: ChainTransformSpec = {
+  feature: FeatureType.UPSCALE,
+  action: 'upscale',
+  label: 'Upscale',
+  description: `Sharpens and enlarges the image ${DEFAULT_UPSCALE_SCALE}×.`,
+  request: { scale: DEFAULT_UPSCALE_SCALE },
+};
+
+const REMOVE_BG_CHAIN: ChainTransformSpec = {
+  feature: FeatureType.REMOVE_BG,
+  action: 'remove-bg',
+  label: 'Remove background',
+  description: 'Cuts out the subject onto a transparent background.',
+};
 
 export const COLORIZE_ALREADY_COLORED_COPY =
   'This image already looks colored. Colorize anyway? It still uses credits.';
@@ -177,58 +210,62 @@ export function useImageChainActions() {
     }
   }
 
-  async function sendToUpscale(
+  /**
+   * Confirm, then start the tool job right away and open its page, where the progress
+   * card is already showing. The source is also staged in the sidebar for a re-run.
+   */
+  async function runChainTransform(
     source: ChainImageSource | null | undefined,
-    _options?: ChainNavigateOptions,
+    spec: ChainTransformSpec,
   ): Promise<boolean> {
-    if (!source) {
-      showToast('Nothing to send');
-      return false;
-    }
-    const confirmed = await confirmChainAction({
-      action: 'upscale',
-      creditCost: getTransformCreditCost('upscale'),
-    });
-    if (!confirmed) return false;
     const url = resolveImageUrl(source);
     if (!url) {
       showToast('Nothing to send');
       return false;
     }
-    await router.push(createFeatureLocation(FeatureType.UPSCALE));
-    const ok = await asideStore.stagePendingFeatureImageFromUrl(url);
-    if (!ok) {
-      showToast('Could not open Upscale');
+    if (!isSignedIn.value) {
+      dialogStore.showSignup();
       return false;
     }
+
+    const confirmed = await confirmChainAction({
+      action: spec.action,
+      creditCost: getTransformCreditCost(spec.feature),
+      sourceUrl: thumbUrl(url),
+      description: spec.description,
+    });
+    if (!confirmed) return false;
+
+    if (generateStore.isTransformInProgress(spec.feature)) {
+      showToast(`${spec.label} is already running`);
+      await router.push(createFeatureLocation(spec.feature));
+      return false;
+    }
+
+    let file: File;
+    try {
+      file = await fetchImageFile(url, CHAIN_SOURCE_FILE_NAME);
+    } catch (error) {
+      log.error('chain transform could not load the source image', {
+        error,
+        feature: spec.feature,
+      });
+      showToast(`Could not start ${spec.label}`);
+      return false;
+    }
+
+    void generateStore.startTransform(spec.feature, { image: file, ...spec.request });
+    asideStore.stagePendingFeatureImage(file);
+    await router.push(createFeatureLocation(spec.feature));
     return true;
   }
 
-  async function sendToRemoveBg(
-    source: ChainImageSource | null | undefined,
-    _options?: ChainNavigateOptions,
-  ): Promise<boolean> {
-    if (!source) {
-      showToast('Nothing to send');
-      return false;
-    }
-    const confirmed = await confirmChainAction({
-      action: 'remove-bg',
-      creditCost: getTransformCreditCost('remove_bg'),
-    });
-    if (!confirmed) return false;
-    const url = resolveImageUrl(source);
-    if (!url) {
-      showToast('Nothing to send');
-      return false;
-    }
-    await router.push(createFeatureLocation(FeatureType.REMOVE_BG));
-    const ok = await asideStore.stagePendingFeatureImageFromUrl(url);
-    if (!ok) {
-      showToast('Could not open Remove background');
-      return false;
-    }
-    return true;
+  function sendToUpscale(source: ChainImageSource | null | undefined): Promise<boolean> {
+    return runChainTransform(source, UPSCALE_CHAIN);
+  }
+
+  function sendToRemoveBg(source: ChainImageSource | null | undefined): Promise<boolean> {
+    return runChainTransform(source, REMOVE_BG_CHAIN);
   }
 
   /**
@@ -247,6 +284,8 @@ export function useImageChainActions() {
     const confirmed = await confirmChainAction({
       action: 'more-like-this',
       creditCost: moreLikeThisCreditCost(item),
+      sourceUrl: thumbUrl(resolveImageUrl(item.images?.[0])),
+      description: `Generates ${pluralize(noOfOutputs.value, 'new image')} from the same prompt and model.`,
     });
     if (!confirmed) return false;
 

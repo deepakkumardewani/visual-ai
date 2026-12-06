@@ -5,6 +5,7 @@ import { useUser } from 'vue-clerk';
 import { useRoute, useRouter } from 'vue-router';
 
 import { useGlobalShortcuts } from '@/composables/useGlobalShortcuts';
+import { usePaymentReturn } from '@/payments/usePaymentReturn';
 import { useAppStore } from '@/stores/app';
 import { useDialogStore, CHAIN_ACTION_LABELS } from '@/stores/dialog';
 import { useUserStore } from '@/stores/user';
@@ -37,6 +38,8 @@ const { showChainActionDialog, chainAction, chainActionCreditCost, chainActionEx
   storeToRefs(dialogStore);
 // App-level so media keys and `?` work on every route, not only the Dashboard.
 useGlobalShortcuts();
+// App-level so Dodo's redirect back lands on any route (the checkout's origin page).
+usePaymentReturn();
 const route = useRoute();
 const router = useRouter();
 const chainActionName = computed(() => CHAIN_ACTION_LABELS[chainAction.value]);

@@ -24,6 +24,7 @@ import {
   faFileContract,
   faGear,
   faGem,
+  faSpinner,
   faGift,
   faHandHolding,
   faImages,
@@ -116,6 +117,7 @@ library.add(
   faInfoCircle,
   faUpload,
   faGem,
+  faSpinner,
   faUserPlus,
 );
 
@@ -176,5 +178,6 @@ export {
   faBolt,
   faCreditCard,
   faGem,
+  faSpinner,
   faUserPlus,
 };

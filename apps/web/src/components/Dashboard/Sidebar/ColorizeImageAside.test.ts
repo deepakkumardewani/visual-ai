@@ -83,7 +83,7 @@ describe('ColorizeImageAside', () => {
     const { wrapper, pinia } = mountAside(null);
     useUserStore(pinia).credits = 20;
     const colorize = vi
-      .spyOn(useGenerateStore(pinia), 'colorizeImage')
+      .spyOn(useGenerateStore(pinia), 'startTransform')
       .mockImplementation(async () => {});
     await wrapper.getComponent(FeatureCta).vm.$emit('click');
     expect(colorize).not.toHaveBeenCalled();
@@ -95,26 +95,28 @@ describe('ColorizeImageAside', () => {
     useUserStore(pinia).credits = 20;
     useUserStore(pinia).userId = 'user-22';
     const generate = useGenerateStore(pinia);
-    const colorize = vi.spyOn(generate, 'colorizeImage').mockImplementation(async () => {});
-    vi.spyOn(useAppStore(pinia), 'colorizeOpen').mockImplementation(async () => {});
+    const colorize = vi
+      .spyOn(generate, 'startTransform')
+      .mockImplementation(async (feature) => generate.setTransformInProgress(feature, true));
+    vi.spyOn(useAppStore(pinia), 'openTransformSource').mockImplementation(async () => {});
 
     await wrapper.getComponent(FeatureCta).vm.$emit('click');
 
-    expect(colorize).toHaveBeenCalledWith({
+    expect(colorize).toHaveBeenCalledWith(FeatureType.COLORIZE, {
       image: photo,
       modelId: MODEL_IDS.COLORIZE_ADVANCED,
     });
     expect(generate.colorizeInProgress).toBe(true);
     expect(localStorage.getItem('colorizeInProgress')).toBe('true');
-    expect(useAppStore(pinia).progressUrl).toContain('userId=user-22');
     expect(trySubmitFeature(FeatureType.COLORIZE)).toBe(false);
   });
 
   it('restores an in-progress colorize from localStorage', () => {
     localStorage.setItem('colorizeInProgress', 'true');
+    localStorage.setItem('colorizeJobId', JSON.stringify('saved-job'));
     const pinia = createPinia();
     setActivePinia(pinia);
-    vi.spyOn(useAppStore(pinia), 'colorizeOpen').mockImplementation(async () => {});
+    vi.spyOn(useAppStore(pinia), 'openTransformSource').mockImplementation(async () => {});
     mount(ColorizeImageAside, {
       global: {
         plugins: [pinia],

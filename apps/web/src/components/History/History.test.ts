@@ -248,5 +248,22 @@ describe('History', () => {
 
     const alts = wrapper.findAll('img').map((img) => img.attributes('alt') ?? '');
     expect(alts).toContain('upscale');
+    // The image-less entry keeps its tile as a placeholder instead of a broken <img>.
+    expect(wrapper.findAll('[data-testid="image-placeholder"]')).toHaveLength(1);
+  });
+
+  it('serves a stored Cloudinary URL from its own cloud and placeholders a broken tile', async () => {
+    const storedUrl = 'https://res.cloudinary.com/other-cloud/image/upload/v1/pub/owl.jpg';
+    seedHistory([
+      makeItem({ _id: 'owl', images: [{ aiImageUrl: storedUrl, aiImagePublicId: 'pub/owl' }] }),
+    ]);
+
+    const wrapper = mountHistory();
+    const img = wrapper.get('.asset-tile img');
+    expect(img.attributes('src')).toContain('res.cloudinary.com/other-cloud/');
+
+    await img.trigger('error');
+    expect(wrapper.find('.asset-tile img').exists()).toBe(false);
+    expect(wrapper.find('.asset-tile [data-testid="image-placeholder"]').exists()).toBe(true);
   });
 });

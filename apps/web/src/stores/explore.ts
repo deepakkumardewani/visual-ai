@@ -13,6 +13,8 @@ const log = createLogger('explore');
 const DEFAULT_LIMIT = 24;
 /** Prefetch more pages when this many items remain after the active index. */
 const LOAD_MORE_THRESHOLD = 3;
+/** Names the failure only; the feed's error state already offers a retry button. */
+export const FEED_LOAD_ERROR = "We couldn't load the community feed.";
 
 export const useExploreStore = defineStore('explore', () => {
   const items = ref<ExploreFeedItem[]>([]);
@@ -88,13 +90,13 @@ export const useExploreStore = defineStore('explore', () => {
 
       if (fetchError.value) {
         log.error('explore feed fetch failed', { error: fetchError.value });
-        error.value = 'Could not load community creations. Try again.';
+        error.value = FEED_LOAD_ERROR;
         return;
       }
 
       const page = data.value;
       if (!page) {
-        error.value = 'Could not load community creations. Try again.';
+        error.value = FEED_LOAD_ERROR;
         return;
       }
 
@@ -109,7 +111,7 @@ export const useExploreStore = defineStore('explore', () => {
       error.value = null;
     } catch (err) {
       log.error('explore feed fetch failed', { error: err });
-      error.value = 'Could not load community creations. Try again.';
+      error.value = FEED_LOAD_ERROR;
     } finally {
       isLoading.value = false;
       isLoadingMore.value = false;

@@ -152,12 +152,20 @@ onBeforeUnmount(() => {
           />
           <figcaption class="compare__label compare__label--after">After</figcaption>
         </figure>
+        <!-- Own handle: the library's white default disappears on light images -->
+        <span slot="handle" class="compare__handle" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25">
+            <path d="M9 7 4 12l5 5M15 7l5 5-5 5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
       </ImgComparisonSlider>
     </div>
   </div>
 </template>
 
 <style scoped lang="scss">
+@use './checkerboard';
+
 .compare {
   display: flex;
   width: 100%;
@@ -175,6 +183,11 @@ onBeforeUnmount(() => {
 }
 
 .compare__slider {
+  /* A dark halo keeps the white divider visible over light and dark artwork alike */
+  --divider-width: 2px;
+  --divider-color: rgb(255 255 255);
+  --divider-shadow: 0 0 0 1px rgb(0 0 0 / 0.28), 0 0 8px rgb(0 0 0 / 0.35);
+
   display: block;
   width: 100% !important;
   height: 100% !important;
@@ -198,18 +211,7 @@ onBeforeUnmount(() => {
 }
 
 .compare__img--transparent {
-  background-color: #161411;
-  background-image:
-    linear-gradient(45deg, #2a2622 25%, transparent 25%),
-    linear-gradient(-45deg, #2a2622 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #2a2622 75%),
-    linear-gradient(-45deg, transparent 75%, #2a2622 75%);
-  background-size: 16px 16px;
-  background-position:
-    0 0,
-    0 8px,
-    8px -8px,
-    -8px 0;
+  @include checkerboard.checkerboard;
 }
 
 .compare__label {
@@ -231,20 +233,30 @@ onBeforeUnmount(() => {
   backdrop-filter: blur(6px);
 }
 
+.compare__handle {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: 9999px;
+  background: rgb(var(--tw-surface-1));
+  color: rgb(var(--tw-ink));
+  box-shadow:
+    0 0 0 1px rgb(var(--tw-ink) / 0.22),
+    0 0 0 3px rgb(255 255 255 / 0.55),
+    0 2px 10px rgb(0 0 0 / 0.35);
+
+  svg {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+
 .compare__label--before {
   left: 0.65rem;
 }
 
 .compare__label--after {
   right: 0.65rem;
-}
-
-:global(html:not(.tw-dark)) .compare__img--transparent {
-  background-color: #ece7df;
-  background-image:
-    linear-gradient(45deg, #ddd6cb 25%, transparent 25%),
-    linear-gradient(-45deg, #ddd6cb 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #ddd6cb 75%),
-    linear-gradient(-45deg, transparent 75%, #ddd6cb 75%);
 }
 </style>

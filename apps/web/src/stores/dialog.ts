@@ -1,6 +1,10 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 
+import { useUserStore } from '@/stores/user';
+
+import { CHAIN_CONFIRM_SKIP_UNDER, readChainConfirmSkip } from '@/utils/chainConfirmSkip';
+
 export type ChainConfirmAction = 'upscale' | 'remove-bg' | 'colorize' | 'more-like-this';
 
 export const CHAIN_ACTION_LABELS: Record<ChainConfirmAction, string> = {
@@ -14,6 +18,10 @@ export type ConfirmChainActionOptions = {
   action: ChainConfirmAction;
   creditCost: number;
   extraCopy?: string;
+  /** Image the action runs on, shown as a thumbnail. */
+  sourceUrl?: string;
+  /** Short per-action line, e.g. "Sharpens and enlarges the image 2×." */
+  description?: string;
 };
 
 export type LowCreditsShortfall = { required: number; available: number };
@@ -45,12 +53,24 @@ export const useDialogStore = defineStore('dialog', () => {
   const chainAction = ref<ChainConfirmAction>('upscale');
   const chainActionCreditCost = ref(2);
   const chainActionExtraCopy = ref('');
+  const chainActionSourceUrl = ref('');
+  const chainActionDescription = ref('');
+
+  /** Skips the dialog when the user opted out for cheap actions they can afford. */
+  function canSkipChainConfirm(creditCost: number): boolean {
+    const userStore = useUserStore();
+    if (userStore.credits < creditCost) return false;
+    return creditCost < CHAIN_CONFIRM_SKIP_UNDER && readChainConfirmSkip(userStore.userId);
+  }
 
   function confirmChainAction(options: ConfirmChainActionOptions): Promise<boolean> {
     settleChainConfirm?.(false);
+    if (canSkipChainConfirm(options.creditCost)) return Promise.resolve(true);
     chainAction.value = options.action;
     chainActionCreditCost.value = options.creditCost;
     chainActionExtraCopy.value = options.extraCopy ?? '';
+    chainActionSourceUrl.value = options.sourceUrl ?? '';
+    chainActionDescription.value = options.description ?? '';
     showChainActionDialog.value = true;
     return new Promise((resolve) => {
       settleChainConfirm = resolve;
@@ -62,6 +82,12 @@ export const useDialogStore = defineStore('dialog', () => {
     const settle = settleChainConfirm;
     settleChainConfirm = null;
     settle?.(confirmed);
+  }
+
+  /** "Get credits" from the confirm dialog: cancel the action, open the buy-credits flow. */
+  function getCreditsForChainAction() {
+    resolveChainAction(false);
+    showBuyCredits();
   }
   function showLowCredits(shortfall?: LowCreditsShortfall) {
     lowCreditsShortfall.value = shortfall ?? null;
@@ -184,7 +210,10 @@ export const useDialogStore = defineStore('dialog', () => {
     chainAction,
     chainActionCreditCost,
     chainActionExtraCopy,
+    chainActionSourceUrl,
+    chainActionDescription,
     confirmChainAction,
     resolveChainAction,
+    getCreditsForChainAction,
   };
 });

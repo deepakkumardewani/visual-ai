@@ -46,7 +46,7 @@ export const deleteImage = async (event: Event, image: IImageObject) => {
   }
   if (data.value) {
     isDeleting.value = false;
-    deletingImageIds.value = deletingImageIds.value.filter((id) => id === data.value.imageId);
+    deletingImageIds.value = deletingImageIds.value.filter((id) => id !== image._id);
     dialogStore.hideImage();
     history.value = history.value.filter((item: IImageObject) => item._id !== image._id);
   }

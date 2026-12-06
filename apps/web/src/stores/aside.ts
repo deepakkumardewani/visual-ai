@@ -136,6 +136,11 @@ export const useAsideStore = defineStore('aside', () => {
     pendingFeatureImage.value = null;
   }
 
+  /** Shows a file in the next ImageUpload that mounts (e.g. a chain action's source). */
+  function stagePendingFeatureImage(file: File) {
+    pendingFeatureImage.value = file;
+  }
+
   function consumePendingFeatureImage(): File | null {
     const file = pendingFeatureImage.value;
     pendingFeatureImage.value = null;
@@ -165,9 +170,9 @@ export const useAsideStore = defineStore('aside', () => {
       }
       const blob = await response.blob();
       const ext = blob.type.split('/')[1]?.split('+')[0] || 'jpg';
-      pendingFeatureImage.value = new File([blob], `from-result.${ext}`, {
-        type: blob.type || 'image/jpeg',
-      });
+      stagePendingFeatureImage(
+        new File([blob], `from-result.${ext}`, { type: blob.type || 'image/jpeg' }),
+      );
       await nextTick();
       return true;
     } catch (error) {
@@ -231,6 +236,7 @@ export const useAsideStore = defineStore('aside', () => {
     clearReferenceImages,
     clearPendingFeatureImage,
     consumePendingFeatureImage,
+    stagePendingFeatureImage,
     sendToFeature,
     stagePendingFeatureImageFromUrl,
     resolveFeatureImageUrl,

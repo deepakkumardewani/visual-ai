@@ -5,7 +5,6 @@ import { useUser } from 'vue-clerk';
 
 import { FeatureType } from '@/types';
 
-import { useAppStore } from '@/stores/app';
 import { useDialogStore } from '@/stores/dialog';
 import { useGenerateStore } from '@/stores/generate';
 import { useUserStore } from '@/stores/user';
@@ -20,12 +19,10 @@ import { getTransformCreditCost } from '@/utils/generationCredits';
 
 const userStore = useUserStore();
 const dialogStore = useDialogStore();
-const appStore = useAppStore();
 const generateStore = useGenerateStore();
 
 const { isSignedIn } = useUser();
-const { credits, userId } = storeToRefs(userStore);
-const { progressUrl } = storeToRefs(appStore);
+const { credits } = storeToRefs(userStore);
 const { colorizeInProgress } = storeToRefs(generateStore);
 
 const imageUpload = ref<InstanceType<typeof ImageUpload> | null>(null);
@@ -43,14 +40,10 @@ async function colorizeImage() {
   }
   if (!imageUpload.value?.image) return;
 
-  generateStore.colorizeImage({
+  void generateStore.startTransform(FeatureType.COLORIZE, {
     image: imageUpload.value.image,
     modelId: MODEL_IDS.COLORIZE_ADVANCED,
   });
-  progressUrl.value = `${import.meta.env.VITE_API_BASEPATH}/progress?userId=${userId.value}`;
-  appStore.colorizeOpen();
-  localStorage.setItem('colorizeInProgress', 'true');
-  colorizeInProgress.value = true;
 }
 
 useFeatureSubmit(FeatureType.COLORIZE, {
@@ -58,18 +51,7 @@ useFeatureSubmit(FeatureType.COLORIZE, {
   submit: () => colorizeImage(),
 });
 
-onMounted(() => {
-  const raw = localStorage.getItem('colorizeInProgress');
-  if (!raw) return;
-  try {
-    if (JSON.parse(raw) === true) {
-      colorizeInProgress.value = true;
-      appStore.colorizeOpen();
-    }
-  } catch {
-    localStorage.removeItem('colorizeInProgress');
-  }
-});
+onMounted(() => generateStore.resumeTransform(FeatureType.COLORIZE));
 </script>
 
 <template>
@@ -82,6 +64,7 @@ onMounted(() => {
 
     <FeatureCta
       label="Colorize"
+      busy-label="Colorizing…"
       test-id="colorize-cta"
       :cost="creditCost"
       :loading="colorizeInProgress"

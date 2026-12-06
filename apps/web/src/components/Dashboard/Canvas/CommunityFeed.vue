@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia';
-import { watch } from 'vue';
+import { computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { FeatureType } from '@/types';
@@ -50,6 +50,11 @@ watch(
   },
   { immediate: true },
 );
+
+const loadMoreLabel = computed(() => {
+  if (isLoadingMore.value) return 'Loading…';
+  return error.value ? 'Try again' : 'Load more';
+});
 
 function handleRemix(prompt: string) {
   typingPrompt.value = prompt;
@@ -147,7 +152,19 @@ function handleOpen(id: string) {
         />
       </div>
 
-      <div v-if="showLoadMore && hasMore" class="tw-mt-6 tw-flex tw-justify-center sm:tw-mt-8">
+      <div
+        v-if="showLoadMore && hasMore"
+        class="tw-mt-6 tw-flex tw-flex-col tw-items-center tw-gap-3 sm:tw-mt-8"
+      >
+        <!-- A failed page keeps what's already shown; the button below retries it. -->
+        <p
+          v-if="error"
+          data-testid="community-feed-load-more-error"
+          role="alert"
+          class="tw-text-sm tw-text-ink-muted"
+        >
+          Couldn't load more creations.
+        </p>
         <button
           type="button"
           data-testid="community-feed-load-more"
@@ -155,9 +172,16 @@ function handleOpen(id: string) {
           :disabled="isLoadingMore"
           @click="exploreStore.loadMore()"
         >
-          {{ isLoadingMore ? 'Loading…' : 'Load more' }}
+          {{ loadMoreLabel }}
         </button>
       </div>
+      <p
+        v-else-if="showLoadMore"
+        data-testid="community-feed-end"
+        class="tw-mt-8 tw-text-center tw-text-xs tw-text-ink-faint"
+      >
+        You've reached the end.
+      </p>
     </template>
   </section>
 </template>

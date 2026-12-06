@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Model } from '@/types/model';
-import { computed, ref } from 'vue';
+import { computed, ref, useId } from 'vue';
 
 import { filterModelsBySearch, groupModelsByCompany } from '@/utils/models';
 
@@ -32,6 +32,11 @@ function clearQuery() {
   searchRef.value?.focus();
 }
 
+// Prefix for company header ids; a section+company pair is unique within the panel.
+const headerIdPrefix = useId();
+const companyHeaderId = (section: string, company: string) =>
+  `${headerIdPrefix}-${section}-${company}`.replace(/\s+/g, '-');
+
 const isSelected = (model: Model) =>
   props.selectedModel.id === model.id && props.selectedModel.title === model.title;
 </script>
@@ -40,6 +45,8 @@ const isSelected = (model: Model) =>
   <!--
     Sticky stack: search, then tier header, then company header. ModelCompanyHeader pins to
     --picker-tier-header-h, so that variable is the search + tier height to clear both bars.
+    --picker-company-h is the company header's fixed height; scroll-padding keeps an option
+    focused by arrow keys from landing under the stuck bars.
   -->
   <div
     :class="
@@ -47,7 +54,7 @@ const isSelected = (model: Model) =>
         ? 'tw-min-h-0 tw-w-full tw-flex-1 tw-px-3'
         : 'tw-max-h-[min(24rem,60vh)] tw-w-[min(26rem,calc(100vw-2rem))]'
     "
-    class="tw-overflow-y-auto no-scrollbar [--picker-search-h:2.75rem] [--picker-tier-h:1.75rem] [--picker-tier-header-h:calc(var(--picker-search-h)+var(--picker-tier-h))]"
+    class="tw-overflow-y-auto no-scrollbar [--picker-search-h:2.75rem] [--picker-tier-h:1.75rem] [--picker-tier-header-h:calc(var(--picker-search-h)+var(--picker-tier-h))] [--picker-company-h:2.25rem] [scroll-padding-top:calc(var(--picker-tier-header-h)+var(--picker-company-h))]"
   >
     <ModelPickerSearch ref="searchRef" v-model="query" />
 
@@ -100,13 +107,22 @@ const isSelected = (model: Model) =>
           <div
             v-for="companyGroup in group.companies"
             :key="`${group.section}-${companyGroup.company}`"
+            role="group"
+            :aria-labelledby="companyHeaderId(group.section, companyGroup.company)"
+            data-testid="model-company-group"
+            class="tw-pb-1 [&+&]:tw-mt-2 [&+&]:tw-border-t [&+&]:tw-border-hairline [&+&]:tw-pt-2"
           >
-            <ModelCompanyHeader :company="companyGroup.company" :models="companyGroup.models" />
+            <ModelCompanyHeader
+              :id="companyHeaderId(group.section, companyGroup.company)"
+              :company="companyGroup.company"
+              :models="companyGroup.models"
+            />
             <div class="tw-flex tw-flex-col tw-gap-0.5">
               <ModelOption
                 v-for="model in companyGroup.models"
                 :key="`${group.section}-${model.id}-${model.title}`"
                 :model="model"
+                :show-logo="false"
                 :selected="isSelected(model)"
                 @select="$emit('selectModel', model)"
               />

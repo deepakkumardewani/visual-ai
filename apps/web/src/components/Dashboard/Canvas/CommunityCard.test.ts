@@ -76,31 +76,61 @@ describe('CommunityCard', () => {
     );
   });
 
-  it('renders initials for empty, single, and two-part authors', () => {
+  it('clamps extreme aspect ratios so one card cannot dominate the masonry', () => {
+    const frameStyle = (aspectRatio: string) =>
+      mount(CommunityCard, {
+        props: { item: { ...sampleItem, aspectRatio } },
+        global: { plugins: [createPinia()] },
+      })
+        .get('[data-testid="community-card"] > div')
+        .attributes('style');
+
+    expect(frameStyle('1:8')).toContain('9 / 21');
+    expect(frameStyle('8:1')).toContain('21 / 9');
+    expect(frameStyle('16:9')).toContain('16 / 9');
+  });
+
+  it('shows the placeholder, not the alt text, when the image fails to load', async () => {
+    const wrapper = mountCard();
+
+    await wrapper.get('img').trigger('error');
+
+    expect(wrapper.find('img').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="image-placeholder"]').exists()).toBe(true);
+    expect(wrapper.text()).not.toContain('Community generation by');
+    // The author and prompt overlay stays on top of the placeholder.
+    expect(wrapper.text()).toContain(sampleItem.author);
+  });
+
+  it('renders initials for single and two-part authors', () => {
     const pinia = createPinia();
-    const avatarText = (wrapper: ReturnType<typeof mount>) =>
-      wrapper
-        .findAll('[aria-hidden="true"]')
-        .find((node) => node.text().trim())
-        ?.text();
+    const avatarText = (author: string) =>
+      mount(CommunityCard, {
+        props: { item: { ...sampleItem, author } },
+        global: { plugins: [pinia] },
+      })
+        .get('[data-testid="author-avatar"]')
+        .text();
 
-    const empty = mount(CommunityCard, {
-      props: { item: { ...sampleItem, author: '   ', authorUserId: '' } },
-      global: { plugins: [pinia] },
-    });
-    expect(avatarText(empty)).toBe('?');
+    expect(avatarText('midjourney')).toBe('MI');
+    expect(avatarText('Ada Lovelace')).toBe('AL');
+  });
 
-    const single = mount(CommunityCard, {
-      props: { item: { ...sampleItem, author: 'midjourney' } },
-      global: { plugins: [pinia] },
+  it('shows an icon avatar and a neutral name when the author is missing', () => {
+    const wrapper = mount(CommunityCard, {
+      props: {
+        item: { ...sampleItem, author: undefined as unknown as string, authorUserId: '' },
+      },
+      global: { plugins: [createPinia()] },
     });
-    expect(avatarText(single)).toBe('MI');
 
-    const two = mount(CommunityCard, {
-      props: { item: { ...sampleItem, author: 'Ada Lovelace' } },
-      global: { plugins: [pinia] },
-    });
-    expect(avatarText(two)).toBe('AL');
+    const avatar = wrapper.get('[data-testid="author-avatar"]');
+    expect(avatar.text()).toBe('');
+    expect(avatar.find('svg').exists()).toBe(true);
+    expect(wrapper.get('[data-testid="community-card-author"]').text()).toBe('Creator');
+    expect(wrapper.get('[data-testid="community-card"]').attributes('aria-label')).toBe(
+      'Open creation by Creator',
+    );
   });
 
   it('hides copy when the prompt is blank and still remixes', async () => {

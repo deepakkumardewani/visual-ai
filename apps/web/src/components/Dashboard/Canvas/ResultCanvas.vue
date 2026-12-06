@@ -2,28 +2,32 @@
 import { storeToRefs } from 'pinia';
 import { computed, onBeforeUnmount } from 'vue';
 
-import { FeatureType } from '@/types';
-
 import { useGenerateStore } from '@/stores/generate';
 import { useUserStore } from '@/stores/user';
 
+import { useCreationsFeed } from '@/composables/useCreationsFeed';
+
 import UnsavedResultNotice from '@/components/Dashboard/Canvas/UnsavedResultNotice.vue';
 import StarterPromptsGrid from '@/components/Dashboard/Canvas/StarterPromptsGrid.vue';
+import ToolFeedEmpty from '@/components/Dashboard/Canvas/ToolFeedEmpty.vue';
 import UserGenerationsGrid from '@/components/Dashboard/Feed/UserGenerationsGrid.vue';
 
 const generateStore = useGenerateStore();
 const userStore = useUserStore();
-const { isLoading, unsavedResult, showUnsavedNotice } = storeToRefs(generateStore);
-const { history, isReady: isUserReady } = storeToRefs(userStore);
+const { unsavedResult, showUnsavedNotice } = storeToRefs(generateStore);
+const { isReady: isUserReady } = storeToRefs(userStore);
+const { transformFeature, feedHistory, isPending } = useCreationsFeed();
 
-const hasSavedGenerations = computed(() =>
-  history.value.some((item) => item.featureType === FeatureType.IMAGE),
+// Starter prompts are text-to-image ideas; image tools always show their own feed.
+// Wait for user history sync first, otherwise the starter grid flashes for users with generations.
+const showStarterPrompts = computed(
+  () =>
+    isUserReady.value && !transformFeature.value && !isPending.value && !feedHistory.value.length,
 );
 
-// Wait for user history sync before choosing empty-state vs creations —
-// otherwise the starter grid flashes for users who already have generations.
-const showStarterPrompts = computed(
-  () => isUserReady.value && !isLoading.value && !hasSavedGenerations.value,
+// A tool with nothing yet still shows its feed (for the pending card and errors), plus a hint.
+const showToolHint = computed(
+  () => isUserReady.value && !isPending.value && !feedHistory.value.length,
 );
 
 // The notice lasts until dismissed or the user navigates away from the canvas.
@@ -62,6 +66,9 @@ onBeforeUnmount(generateStore.dismissUnsavedNotice);
       </div>
     </div>
     <StarterPromptsGrid v-else-if="showStarterPrompts" />
-    <UserGenerationsGrid v-else />
+    <template v-else>
+      <UserGenerationsGrid />
+      <ToolFeedEmpty v-if="transformFeature && showToolHint" :feature="transformFeature" />
+    </template>
   </div>
 </template>

@@ -98,15 +98,15 @@ onBeforeUnmount(() => document.documentElement.style.removeProperty(APP_HEADER_H
       :class="isMobile && isDashboard ? 'header-v2--dashboard-mobile' : 'tw-h-16'"
     >
       <div
-        class="header-v2__inner tw-mx-auto tw-flex tw-h-16 tw-w-full tw-items-center tw-gap-3 tw-px-4 lg:tw-gap-5 lg:tw-px-6"
+        class="header-v2__inner tw-mx-auto tw-flex tw-h-16 tw-w-full tw-items-center tw-gap-2 tw-px-4 sm:tw-gap-3 lg:tw-gap-5 lg:tw-px-6"
       >
         <div
-          class="header-v2__start tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-3 md:tw-flex-none lg:tw-basis-1/4"
+          class="header-v2__start tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-2 sm:tw-gap-3 md:tw-flex-none lg:tw-basis-1/4"
         >
           <Logo />
           <div
             v-if="isCreateSurface"
-            class="tw-relative tw-min-w-0 tw-flex-1 md:tw-max-w-[17rem] md:tw-flex-none"
+            class="tw-relative tw-flex-none sm:tw-min-w-0 sm:tw-flex-1 md:tw-max-w-[17rem] md:tw-flex-none"
           >
             <FeatureSelect />
           </div>
@@ -172,7 +172,7 @@ onBeforeUnmount(() => document.documentElement.style.removeProperty(APP_HEADER_H
                 v-if="isDashboard"
                 type="button"
                 data-testid="header-shortcuts"
-                class="tw-inline-flex tw-h-11 tw-w-11 tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-border/60 tw-bg-surface-1/50 tw-text-ink-muted tw-transition-colors tw-duration-fast hover:tw-bg-surface-2 hover:tw-text-ink-primary focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent"
+                class="tw-hidden md:tw-inline-flex tw-h-11 tw-w-11 tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-border/60 tw-bg-surface-1/50 tw-text-ink-muted tw-transition-colors tw-duration-fast hover:tw-bg-surface-2 hover:tw-text-ink-primary focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent"
                 aria-label="Keyboard shortcuts"
                 title="Keyboard shortcuts (?)"
                 @click="shortcutsHelpOpen = true"
