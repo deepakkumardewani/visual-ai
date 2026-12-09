@@ -84,6 +84,16 @@ describe('ResultNextActions', () => {
     expect(wrapper.text()).not.toContain('More like this');
   });
 
+  it('does not offer background removal on a cut-out', () => {
+    const wrapper = mount(ResultNextActions, {
+      props: { item: { ...item, featureType: FeatureType.REMOVE_BG } },
+      global: { stubs },
+    });
+
+    expect(wrapper.text()).toContain('Upscale this');
+    expect(wrapper.text()).not.toContain('Remove background');
+  });
+
   it('invokes download and chain helpers on click', async () => {
     const wrapper = mount(ResultNextActions, {
       props: { item },

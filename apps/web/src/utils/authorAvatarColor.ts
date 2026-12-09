@@ -27,3 +27,28 @@ export function getAuthorAvatarColor(seed: string): string {
   const index = hashSeed(key) % AUTHOR_AVATAR_PALETTE.length;
   return AUTHOR_AVATAR_PALETTE[index];
 }
+
+/** Shown when a creation has no author name (older rows, deleted accounts). */
+export const AUTHOR_FALLBACK_NAME = 'Creator';
+
+const MAX_INITIALS = 2;
+
+function nameParts(name: string | null | undefined): string[] {
+  return (name ?? '').trim().split(/\s+/).filter(Boolean);
+}
+
+/** The author's name, or the neutral fallback when it is missing or blank. */
+export function getAuthorDisplayName(name: string | null | undefined): string {
+  return nameParts(name).join(' ') || AUTHOR_FALLBACK_NAME;
+}
+
+/**
+ * "Ada Lovelace" → "AL", "ada" → "AD". Empty when there is no name, so the avatar can show an
+ * icon instead of a made-up letter.
+ */
+export function getAuthorInitials(name: string | null | undefined): string {
+  const parts = nameParts(name);
+  if (parts.length === 0) return '';
+  if (parts.length === 1) return parts[0].slice(0, MAX_INITIALS).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}

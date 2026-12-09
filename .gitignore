@@ -68,3 +68,7 @@ playwright-transform-cache-*/
 agent-browser-chrome-*/
 *.tsbuildinfo
 agent_docs/*/design/refs/
+
+# agent planning docs and dashboards
+agent_docs/
+.dashboard/

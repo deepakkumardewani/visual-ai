@@ -5,9 +5,13 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { useFocusTrap } from '@/composables/useFocusTrap';
 import { useIntro } from '@/composables/useIntro';
 
+import { useFlagsStore } from '@/stores/flags';
+
+import { comingSoonEntries } from '@/utils/comingSoon';
+
 import FeatureList from './FeatureList.vue';
 import IntroSlide from './IntroSlide.vue';
-import { INTRO_SLIDES, INTRO_SLIDE_COUNT } from './slides';
+import { INTRO_SLIDES, comingSoonSlides } from './slides';
 import { startTour } from './tour';
 
 const SWIPE_THRESHOLD_PX = 48;
@@ -20,15 +24,28 @@ useAutoShow();
 
 const activeIndex = ref(0);
 const dialogRef = ref<HTMLElement | null>(null);
+const listScrollRef = ref<HTMLElement | null>(null);
 const touchStartX = ref<number | null>(null);
 let returnFocusTo: HTMLElement | null = null;
 
-const activeSlide = computed(() => INTRO_SLIDES[activeIndex.value]);
+const flagsStore = useFlagsStore();
+
+/** Live slides first, then a poster slide per tool whose flag is still off. */
+const slides = computed(() => [
+  ...INTRO_SLIDES,
+  ...comingSoonSlides(comingSoonEntries(flagsStore.isEnabled)),
+]);
+const slideCount = computed(() => slides.value.length);
+const activeSlide = computed(() => slides.value[Math.min(activeIndex.value, slideCount.value - 1)]);
 const isFirst = computed(() => activeIndex.value === 0);
-const isLast = computed(() => activeIndex.value === INTRO_SLIDE_COUNT - 1);
-const liveMessage = computed(
-  () => `Feature ${activeIndex.value + 1} of ${INTRO_SLIDE_COUNT}: ${activeSlide.value.title}`,
-);
+const isLast = computed(() => activeIndex.value === slideCount.value - 1);
+const isLastLive = computed(() => activeIndex.value === INTRO_SLIDES.length - 1);
+const showFinalActions = computed(() => isLast.value || isLastLive.value);
+const showTour = computed(() => !activeSlide.value.soon);
+const liveMessage = computed(() => {
+  const soon = activeSlide.value.soon ? ', coming soon' : '';
+  return `Feature ${activeIndex.value + 1} of ${slideCount.value}: ${activeSlide.value.title}${soon}`;
+});
 
 useFocusTrap(dialogRef, isOpen);
 
@@ -43,8 +60,15 @@ watch(isOpen, async (open) => {
   returnFocusTo = null;
 });
 
+// The list is taller than its column once Soon slides join, so keep the current entry visible.
+watch(activeIndex, async () => {
+  await nextTick();
+  const current = listScrollRef.value?.querySelector<HTMLElement>('[aria-current="true"]');
+  current?.scrollIntoView?.({ block: 'nearest' });
+});
+
 function goTo(index: number) {
-  activeIndex.value = Math.min(Math.max(index, 0), INTRO_SLIDE_COUNT - 1);
+  activeIndex.value = Math.min(Math.max(index, 0), slideCount.value - 1);
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -105,7 +129,7 @@ async function showMeAround() {
           @touchend.passive="onTouchEnd"
         >
           <IntroSlide
-            v-for="(slide, index) in INTRO_SLIDES"
+            v-for="(slide, index) in slides"
             v-show="index === activeIndex"
             :key="slide.id"
             :slide="slide"
@@ -114,7 +138,7 @@ async function showMeAround() {
           />
         </div>
 
-        <div class="tw-flex tw-min-h-0 tw-flex-col tw-gap-3 tw-p-5 max-sm:tw-gap-2 max-sm:tw-p-4">
+        <div class="tw-flex tw-min-h-0 tw-flex-col tw-gap-2.5 tw-p-4 max-sm:tw-gap-2">
           <header class="tw-flex tw-items-center tw-justify-between tw-gap-2">
             <h2
               :id="TITLE_ID"
@@ -143,8 +167,12 @@ async function showMeAround() {
             </div>
           </header>
 
-          <div class="tw-hidden tw-min-h-0 sm:tw-block">
-            <FeatureList :slides="INTRO_SLIDES" :active-index="activeIndex" @select="goTo" />
+          <div
+            ref="listScrollRef"
+            class="tw-hidden tw-min-h-0 tw-overflow-y-auto sm:tw-block"
+            data-testid="whats-new-list-scroll"
+          >
+            <FeatureList :slides="slides" :active-index="activeIndex" @select="goTo" />
           </div>
 
           <ol
@@ -152,7 +180,7 @@ async function showMeAround() {
             aria-label="Progress"
             data-testid="whats-new-progress"
           >
-            <li v-for="(slide, index) in INTRO_SLIDES" :key="slide.id" class="tw-flex-1">
+            <li v-for="(slide, index) in slides" :key="slide.id" class="tw-flex-1">
               <button
                 type="button"
                 :aria-label="`Go to feature ${index + 1}: ${slide.title}`"
@@ -169,14 +197,25 @@ async function showMeAround() {
           </ol>
 
           <section
-            class="tw-mt-auto tw-flex tw-flex-col tw-gap-2 tw-border-t tw-border-hairline tw-pt-4"
+            class="tw-flex tw-flex-col tw-gap-2 tw-border-t tw-border-hairline tw-pt-4 sm:tw-mt-auto"
             aria-live="polite"
           >
             <h3
-              class="tw-m-0 tw-font-display tw-text-display-md tw-font-normal tw-text-ink-primary"
+              class="tw-m-0 tw-flex tw-items-center tw-gap-2 tw-font-display tw-font-normal tw-text-ink-primary"
+              :class="
+                activeSlide.soon
+                  ? 'tw-flex-nowrap tw-whitespace-nowrap tw-text-body-lg tw-leading-6'
+                  : 'tw-flex-wrap tw-text-display-md'
+              "
               data-testid="whats-new-slide-title"
             >
               {{ activeSlide.title }}
+              <span
+                v-if="activeSlide.soon"
+                class="whats-new-soon-chip tw-shrink-0 tw-rounded-full tw-border tw-border-accent/40 tw-px-2.5 tw-py-0.5 tw-font-sans tw-text-eyebrow tw-font-semibold tw-uppercase tw-text-ink-muted"
+                data-testid="whats-new-soon-chip"
+                >Soon</span
+              >
             </h3>
             <p
               class="tw-m-0 tw-max-w-[34ch] tw-text-body-sm tw-text-ink-muted"
@@ -186,8 +225,13 @@ async function showMeAround() {
             </p>
           </section>
 
-          <div v-if="isLast" class="tw-flex tw-gap-2" data-testid="whats-new-final-actions">
+          <div
+            v-if="showFinalActions"
+            class="tw-flex tw-gap-2"
+            data-testid="whats-new-final-actions"
+          >
             <button
+              v-if="showTour"
               type="button"
               data-testid="whats-new-tour"
               class="tw-inline-flex tw-h-10 tw-flex-1 tw-items-center tw-justify-center tw-rounded-md tw-border-0 tw-bg-accent tw-px-3 tw-text-body-sm tw-font-semibold tw-text-canvas hover:tw-bg-accent-hover focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-accent focus-visible:tw-outline-offset-[3px]"
@@ -206,12 +250,12 @@ async function showMeAround() {
           </div>
 
           <footer
-            class="tw-flex tw-items-center tw-justify-between tw-border-t tw-border-hairline tw-pt-3"
+            class="tw-flex tw-items-center tw-justify-between tw-border-t tw-border-hairline tw-pt-3 max-sm:tw-mt-auto"
           >
             <span
               class="tw-text-body-sm tw-tabular-nums tw-text-ink-muted"
               data-testid="whats-new-counter"
-              >{{ activeIndex + 1 }} / {{ INTRO_SLIDE_COUNT }}</span
+              >{{ activeIndex + 1 }} / {{ slideCount }}</span
             >
             <div class="tw-flex tw-gap-2">
               <button
@@ -245,6 +289,12 @@ async function showMeAround() {
 </template>
 
 <style scoped lang="scss">
+.whats-new-soon-chip {
+  html:not(.tw-dark) & {
+    color: rgb(var(--tw-ink));
+  }
+}
+
 .whats-new {
   background: rgba(8, 6, 4, 0.72);
   backdrop-filter: blur(8px);

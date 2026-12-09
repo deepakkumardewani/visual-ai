@@ -4,9 +4,12 @@ import { computed } from 'vue';
 
 import type { ExploreFeedItem } from '@/types';
 
+import AuthorAvatar from '@/components/primitives/AuthorAvatar.vue';
+import SafeImage from '@/components/primitives/SafeImage.vue';
 import { useDashboardMotion } from '@/composables/useDashboardMotion';
 import { useShareActions } from '@/composables/useShareActions';
-import { getAuthorAvatarColor } from '@/utils/authorAvatarColor';
+import { getAuthorDisplayName } from '@/utils/authorAvatarColor';
+import { clampAspectBox } from '@/utils/clampAspectRatio';
 
 const props = defineProps<{
   item: ExploreFeedItem;
@@ -21,24 +24,15 @@ const { imageHoverZoom, interactiveTransition, pressable } = useDashboardMotion(
 const { copyPrompt } = useShareActions();
 
 const aspectRatioStyle = computed(() => {
-  const [width, height] = props.item.aspectRatio.split(':').map(Number);
-  if (!width || !height) return '3 / 4';
-  return `${width} / ${height}`;
+  const [width = 0, height = 0] = (props.item.aspectRatio ?? '').split(':').map(Number);
+  const card = clampAspectBox(width, height);
+  return `${card.width} / ${card.height}`;
 });
+
+const authorName = computed(() => getAuthorDisplayName(props.item.author));
 
 const imageAlt = computed(
-  () => `Community generation by ${props.item.author}: ${props.item.prompt.slice(0, 80)}`,
-);
-
-const authorInitials = computed(() => {
-  const parts = props.item.author.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '?';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
-});
-
-const avatarColor = computed(() =>
-  getAuthorAvatarColor(props.item.authorUserId || props.item.author),
+  () => `Community generation by ${authorName.value}: ${(props.item.prompt ?? '').slice(0, 80)}`,
 );
 
 const hasPrompt = computed(() => Boolean(props.item.prompt?.trim()));
@@ -70,19 +64,15 @@ function handleKeydown(event: KeyboardEvent) {
     data-testid="community-card"
     class="community-card tw-group tw-relative tw-mb-2 tw-cursor-pointer tw-break-inside-avoid tw-overflow-hidden tw-rounded-card focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-accent focus-visible:tw-outline-offset-2 focus-within:tw-ring-2 focus-within:tw-ring-accent/50"
     tabindex="0"
-    :aria-label="`Open creation by ${item.author}`"
+    :aria-label="`Open creation by ${authorName}`"
     @click="handleOpen"
     @keydown="handleKeydown"
   >
-    <div class="tw-relative tw-overflow-hidden" :style="{ aspectRatio: aspectRatioStyle }">
-      <img
-        :src="item.imageUrl"
-        :alt="imageAlt"
-        loading="lazy"
-        decoding="async"
-        class="tw-h-full tw-w-full tw-object-cover"
-        :class="imageHoverZoom"
-      />
+    <div
+      class="community-card__media tw-relative tw-overflow-hidden"
+      :style="{ aspectRatio: aspectRatioStyle }"
+    >
+      <SafeImage :src="item.imageUrl" :alt="imageAlt" :img-class="imageHoverZoom" />
 
       <!-- Full-card dim + bottom gradient for text contrast -->
       <div
@@ -97,18 +87,13 @@ function handleKeydown(event: KeyboardEvent) {
       <div
         class="community-card__meta tw-absolute tw-inset-x-0 tw-top-0 tw-flex tw-items-center tw-gap-1.5 tw-p-2"
       >
-        <span
-          class="tw-flex tw-h-6 tw-w-6 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-full tw-text-eyebrow tw-font-semibold tw-text-canvas tw-ring-1 tw-ring-hairline/40"
-          :style="{ backgroundColor: avatarColor }"
-          aria-hidden="true"
-        >
-          {{ authorInitials }}
-        </span>
+        <AuthorAvatar :name="item.author" :seed="item.authorUserId" size="sm" />
         <p
+          data-testid="community-card-author"
           class="tw-min-w-0 tw-truncate tw-text-xs tw-font-medium tw-text-ink"
-          :title="item.author"
+          :title="authorName"
         >
-          {{ item.author }}
+          {{ authorName }}
         </p>
       </div>
 
@@ -116,7 +101,7 @@ function handleKeydown(event: KeyboardEvent) {
         class="community-card__meta tw-absolute tw-inset-x-0 tw-bottom-0 tw-flex tw-flex-col tw-items-center tw-gap-1.5 tw-px-2.5 tw-pb-2.5 tw-pt-6"
       >
         <p
-          class="tw-line-clamp-2 tw-w-full tw-text-center tw-text-eyebrow tw-leading-snug tw-text-ink"
+          class="community-card__prompt tw-line-clamp-2 tw-w-full tw-text-center tw-text-eyebrow tw-leading-snug tw-text-ink"
           :title="item.prompt"
         >
           {{ item.prompt }}
@@ -129,7 +114,7 @@ function handleKeydown(event: KeyboardEvent) {
             data-testid="community-copy-prompt-button"
             class="tw-inline-flex tw-h-8 tw-shrink-0 tw-items-center tw-justify-center tw-gap-1 tw-rounded-full tw-border tw-border-hairline/50 tw-bg-surface-1/80 tw-px-3 tw-text-eyebrow tw-font-semibold tw-text-ink hover:tw-bg-surface-2 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-accent focus-visible:tw-outline-offset-[3px]"
             :class="[interactiveTransition, pressable]"
-            :aria-label="`Copy prompt by ${item.author}`"
+            :aria-label="`Copy prompt by ${authorName}`"
             title="Copy prompt"
             @click="handleCopyPrompt"
           >
@@ -141,7 +126,7 @@ function handleKeydown(event: KeyboardEvent) {
             data-testid="community-remix-button"
             class="tw-inline-flex tw-h-8 tw-shrink-0 tw-items-center tw-justify-center tw-gap-1 tw-rounded-full tw-bg-accent tw-px-3 tw-text-eyebrow tw-font-semibold tw-text-canvas hover:tw-brightness-110 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-accent focus-visible:tw-outline-offset-[3px]"
             :class="[interactiveTransition, pressable]"
-            :aria-label="`Remix prompt by ${item.author}`"
+            :aria-label="`Remix prompt by ${authorName}`"
             :title="item.modelName || undefined"
             @click="handleRemix"
           >
@@ -159,6 +144,18 @@ function handleKeydown(event: KeyboardEvent) {
 </template>
 
 <style scoped lang="scss">
+/* Size container so a short (very wide) card can drop its prompt line before the overlays collide. */
+.community-card__media {
+  container-type: size;
+}
+
+/* Below this height the author row and the action buttons fill the card; the prompt stays in the viewer. */
+@container (max-height: 8.5rem) {
+  .community-card__prompt {
+    display: none;
+  }
+}
+
 .community-card__veil {
   background: rgb(var(--tw-canvas) / 0.45);
   opacity: 0;

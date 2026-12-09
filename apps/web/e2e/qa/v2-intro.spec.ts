@@ -2,8 +2,9 @@ import type { Page, Route } from '@playwright/test';
 
 import { expect, test } from '../fixtures/qa';
 import { E2E_WEB_ORIGIN } from '../support/env';
+import { allFlags, stubFlags } from '../support/flagsMock';
 import { gotoStudio } from '../support/studio';
-import { INTRO_SLIDES, INTRO_SLIDE_COUNT } from '../../src/components/Intro/slides';
+import { INTRO_SLIDES } from '../../src/components/Intro/slides';
 
 const PROFILE_URL = /\/users\/user_[^/?]+$/;
 const INTRO_SEEN_URL = /\/users\/intro-seen$/;
@@ -95,17 +96,23 @@ async function mockIntroState(
 
 const modal = (page: Page) => page.getByTestId('whats-new-modal');
 
-async function openNewAccountIntro(page: Page, options?: Parameters<typeof mockIntroState>[1]) {
-  const api = await mockIntroState(page, options ?? { seenIntroVersion: null });
+/** Flags are stubbed all-on so the carousel is the 10 live slides, independent of server behaviour. */
+async function openNewAccountIntro(
+  page: Page,
+  options?: Parameters<typeof mockIntroState>[1] & { flagsOn?: boolean },
+) {
+  const { flagsOn = true, ...intro } = options ?? { seenIntroVersion: null };
+  await stubFlags(page, allFlags(flagsOn));
+  const api = await mockIntroState(page, intro);
   await gotoStudio(page);
   await expect(modal(page)).toBeVisible();
   return api;
 }
 
 async function goToLastSlide(page: Page) {
-  await page.getByTestId(`intro-feature-${INTRO_SLIDE_COUNT}`).click();
+  await page.getByTestId(`intro-feature-${INTRO_SLIDES.length}`).click();
   await expect(page.getByTestId('whats-new-counter')).toHaveText(
-    `${INTRO_SLIDE_COUNT} / ${INTRO_SLIDE_COUNT}`,
+    `${INTRO_SLIDES.length} / ${INTRO_SLIDES.length}`,
   );
 }
 
@@ -160,6 +167,22 @@ test.describe('v2 intro', () => {
       'aria-current',
       'true',
     );
+  });
+
+  test('@high Flags off: coming-soon slides extend the carousel to 18 with a label and Soon chip', async ({
+    page,
+  }) => {
+    const liveCount = INTRO_SLIDES.length;
+    await openNewAccountIntro(page, { seenIntroVersion: null, flagsOn: false });
+
+    await expect(page.getByTestId('whats-new-counter')).toHaveText(`1 / ${liveCount + 8}`);
+    await expect(page.getByTestId('intro-feature-soon-label')).toHaveText('Coming soon');
+
+    await page.getByTestId(`intro-feature-${liveCount + 1}`).click();
+    await expect(page.getByTestId('whats-new-counter')).toHaveText(
+      `${liveCount + 1} / ${liveCount + 8}`,
+    );
+    await expect(page.getByTestId('whats-new-soon-chip')).toBeVisible();
   });
 
   test('@high Icon prev/next, arrow keys and Esc skip work with no neighbouring slide visible', async ({

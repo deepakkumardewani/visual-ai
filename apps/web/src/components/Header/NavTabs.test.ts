@@ -45,23 +45,23 @@ describe('NavTabs', () => {
     expect(wrapper.get('[data-testid="nav-tab-assets"]').text()).toBe('Assets');
   });
 
-  it('hides Video, Audio and Tools when every flag is off', () => {
+  it('hides Video but keeps Audio and Tools (Soon items) when every flag is off', () => {
     setFlags('none');
     const wrapper = mountNavTabs();
 
     expect(wrapper.find('[data-testid="nav-tab-video"]').exists()).toBe(false);
-    expect(wrapper.find('[data-testid="nav-menu-audio"]').exists()).toBe(false);
-    expect(wrapper.find('[data-testid="nav-menu-tools"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="nav-menu-audio"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="nav-menu-tools"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="nav-tab-create"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="nav-tab-assets"]').exists()).toBe(true);
   });
 
-  it('keeps a group while at least one child is on and hides the other', () => {
+  it('keeps every group visible: live children plus Soon children', () => {
     setFlags(['sketch']);
     const wrapper = mountNavTabs();
 
     expect(wrapper.find('[data-testid="nav-menu-tools"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="nav-menu-audio"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="nav-menu-audio"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="nav-tab-video"]').exists()).toBe(false);
   });
 

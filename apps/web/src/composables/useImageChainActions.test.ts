@@ -53,6 +53,7 @@ import { useDialogStore } from '@/stores/dialog';
 import { useGenerateStore } from '@/stores/generate';
 import { useUserStore } from '@/stores/user';
 import { MODELS } from '@/utils/models';
+import { FeatureType } from '@/types';
 
 function setupChain() {
   let result: ReturnType<typeof useImageChainActions>;
@@ -112,17 +113,36 @@ describe('useImageChainActions', () => {
     expect(showToast).toHaveBeenCalledWith('Could not use as reference');
   });
 
-  it('sends an image to upscale after confirm', async () => {
+  it('starts the upscale job on confirm, then opens the tool with its progress card', async () => {
     const chain = setupChain();
     const dialog = useDialogStore();
+    const generate = useGenerateStore();
     const aside = useAsideStore();
-    vi.spyOn(dialog, 'confirmChainAction').mockResolvedValue(true);
-    vi.spyOn(aside, 'stagePendingFeatureImageFromUrl').mockResolvedValue(true);
+    const confirm = vi.spyOn(dialog, 'confirmChainAction').mockResolvedValue(true);
+    const order: string[] = [];
+    const start = vi.spyOn(generate, 'startTransform').mockImplementation(async (feature) => {
+      order.push('start');
+      generate.setTransformInProgress(feature, true);
+    });
+    push.mockImplementation(async () => order.push('navigate'));
+    const stage = vi.spyOn(aside, 'stagePendingFeatureImage');
 
     await expect(chain.sendToUpscale('https://cdn.example/ref.jpg')).resolves.toBe(true);
-    expect(aside.stagePendingFeatureImageFromUrl).toHaveBeenCalledWith(
-      'https://cdn.example/ref.jpg',
+
+    expect(confirm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'upscale',
+        sourceUrl: 'https://cdn.example/ref.jpg',
+        description: expect.stringContaining('2×'),
+      }),
     );
+    expect(start).toHaveBeenCalledWith(
+      FeatureType.UPSCALE,
+      expect.objectContaining({ image: expect.any(File), scale: 2 }),
+    );
+    expect(stage).toHaveBeenCalledWith(start.mock.calls[0][1].image);
+    expect(push).toHaveBeenCalledWith(expect.objectContaining({ params: { feature: 'upscale' } }));
+    expect(order).toEqual(['start', 'navigate']);
   });
 
   it('aborts send-to-feature when the user cancels or the source is missing', async () => {
@@ -230,33 +250,58 @@ describe('useImageChainActions', () => {
     expect(file.name).toMatch(/reference\.(jpg|jpeg)$/);
   });
 
-  it('toasts when send-to-feature cannot open the tool', async () => {
+  it('toasts and starts nothing when the source image cannot be loaded', async () => {
     const chain = setupChain();
-    const dialog = useDialogStore();
-    const aside = useAsideStore();
-    vi.spyOn(dialog, 'confirmChainAction').mockResolvedValue(true);
-    vi.spyOn(aside, 'stagePendingFeatureImageFromUrl').mockResolvedValue(false);
+    vi.spyOn(useDialogStore(), 'confirmChainAction').mockResolvedValue(true);
+    const start = vi.spyOn(useGenerateStore(), 'startTransform');
 
     await expect(chain.sendToUpscale(null)).resolves.toBe(false);
     expect(showToast).toHaveBeenCalledWith('Nothing to send');
 
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 404 }));
     await expect(chain.sendToUpscale('https://cdn.example/ref.jpg')).resolves.toBe(false);
-    expect(showToast).toHaveBeenCalledWith('Could not open Upscale');
-
+    expect(showToast).toHaveBeenCalledWith('Could not start Upscale');
     await expect(chain.sendToRemoveBg('https://cdn.example/ref.jpg')).resolves.toBe(false);
-    expect(showToast).toHaveBeenCalledWith('Could not open Remove background');
+    expect(showToast).toHaveBeenCalledWith('Could not start Remove background');
+    expect(start).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
   });
 
-  it('sends to remove-bg after confirm', async () => {
+  it('asks signed-out users to sign up before confirming', async () => {
+    isSignedIn.value = false;
     const chain = setupChain();
     const dialog = useDialogStore();
-    const aside = useAsideStore();
-    vi.spyOn(dialog, 'confirmChainAction').mockResolvedValue(true);
-    vi.spyOn(aside, 'stagePendingFeatureImageFromUrl').mockResolvedValue(true);
+    const confirm = vi.spyOn(dialog, 'confirmChainAction');
+    await expect(chain.sendToRemoveBg('https://cdn.example/ref.jpg')).resolves.toBe(false);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(dialog.signupDialog).toBe(true);
+  });
+
+  it('does not queue a second job while the same tool is already running', async () => {
+    const chain = setupChain();
+    vi.spyOn(useDialogStore(), 'confirmChainAction').mockResolvedValue(true);
+    const generate = useGenerateStore();
+    generate.setTransformInProgress(FeatureType.REMOVE_BG, true);
+    const start = vi.spyOn(generate, 'startTransform');
+
+    await expect(chain.sendToRemoveBg('https://cdn.example/ref.jpg')).resolves.toBe(false);
+    expect(start).not.toHaveBeenCalled();
+    expect(showToast).toHaveBeenCalledWith('Remove background is already running');
+    expect(push).toHaveBeenCalled();
+  });
+
+  it('starts remove-bg on confirm', async () => {
+    const chain = setupChain();
+    vi.spyOn(useDialogStore(), 'confirmChainAction').mockResolvedValue(true);
+    const start = vi.spyOn(useGenerateStore(), 'startTransform').mockResolvedValue();
 
     await expect(chain.sendToRemoveBg('https://cdn.example/ref.jpg')).resolves.toBe(true);
-    expect(aside.stagePendingFeatureImageFromUrl).toHaveBeenCalledWith(
-      'https://cdn.example/ref.jpg',
+    expect(start).toHaveBeenCalledWith(
+      FeatureType.REMOVE_BG,
+      expect.objectContaining({ image: expect.any(File) }),
+    );
+    expect(push).toHaveBeenCalledWith(
+      expect.objectContaining({ params: { feature: 'remove_bg' } }),
     );
   });
 

@@ -181,7 +181,10 @@ describe('FeatureSelect', () => {
 
     expect(trigger.find('.feature-select__icon').exists()).toBe(true);
     expect(trigger.get('.feature-select__label').text()).not.toBe('');
-    expect(trigger.get('.feature-select__label').classes()).toContain('tw-truncate');
+    // Below sm the label is screen-reader only (icon-only trigger); from sm up it truncates.
+    expect(trigger.get('.feature-select__label').classes()).toEqual(
+      expect.arrayContaining(['tw-sr-only', 'sm:tw-not-sr-only', 'sm:tw-truncate']),
+    );
     expect(trigger.findComponent({ name: 'font-awesome-icon' }).exists()).toBe(true);
   });
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useWindowScroll } from '@vueuse/core';
-import { computed, ref } from 'vue';
+import { useResizeObserver, useWindowScroll } from '@vueuse/core';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import { useAuthStore } from '@/stores/auth';
 
 import { scrollToSection } from '@/composables/useLenis';
@@ -9,13 +9,24 @@ import LandingButton from '@/components/Landing/LandingButton.vue';
 import ThemeButton from '@/components/Header/ThemeButton.vue';
 import Logo from '@/components/Header/Logo.vue';
 
-import { NAV_LINKS } from '@/utils/landing';
+import { APP_HEADER_HEIGHT_VAR } from '@/utils/layout';
+import { NAV_LINKS, type NavLink } from '@/utils/landing';
+
+const { links = NAV_LINKS } = defineProps<{ links?: NavLink[] }>();
 
 const { y } = useWindowScroll();
 const scrolled = computed(() => y.value > 24);
 const menuOpen = ref(false);
 const auth = useAuthStore();
 const showScrollTop = computed(() => y.value > 400);
+
+// The bar is fixed, so publish its live height for anchor targets to clear (scroll-margin-top).
+const navEl = ref<HTMLElement | null>(null);
+useResizeObserver(navEl, ([entry]) => {
+  const height = entry?.target.getBoundingClientRect().height ?? 0;
+  document.documentElement.style.setProperty(APP_HEADER_HEIGHT_VAR, `${height}px`);
+});
+onBeforeUnmount(() => document.documentElement.style.removeProperty(APP_HEADER_HEIGHT_VAR));
 
 function go(href: string) {
   menuOpen.value = false;
@@ -28,15 +39,15 @@ function scrollToTop() {
 </script>
 
 <template>
-  <header class="nav" :class="{ 'nav--solid': scrolled }">
+  <header ref="navEl" class="nav" :class="{ 'nav--solid': scrolled }">
     <div class="nav__inner">
       <div class="nav__brand">
-        <Logo :show-mark="false" force-wordmark />
+        <Logo force-wordmark />
       </div>
 
-      <nav class="nav__links" aria-label="Primary">
+      <nav v-if="links.length" class="nav__links" aria-label="Primary">
         <a
-          v-for="link in NAV_LINKS"
+          v-for="link in links"
           :key="link.href"
           :href="link.href"
           class="nav__link"
@@ -68,7 +79,7 @@ function scrollToTop() {
     <transition name="sheet">
       <div v-if="menuOpen" class="nav__sheet">
         <a
-          v-for="link in NAV_LINKS"
+          v-for="link in links"
           :key="link.href"
           :href="link.href"
           class="nav__sheet-link"

@@ -99,6 +99,105 @@ test.describe('marketing — signed-out visitor', () => {
     ).toBeVisible();
   });
 
+  test.describe('product page stage', () => {
+    const stageOf = (page: Page) => page.locator('[data-stage]');
+
+    test('photo restorer: choosing the second sample swaps the before image', async ({ page }) => {
+      await page.goto('/photo-restorer');
+      const stage = stageOf(page);
+      const before = stage.getByRole('img', { name: /, before$/ });
+      await expect(before).toHaveCount(1);
+      const firstSrc = await before.getAttribute('src');
+
+      await stage
+        .getByRole('radiogroup', { name: 'Choose a sample photo' })
+        .getByRole('radio')
+        .nth(1)
+        .click();
+
+      await expect(stage.getByRole('radio', { checked: true })).toHaveCount(1);
+      await expect(before).toHaveCount(1);
+      await expect(before).not.toHaveAttribute('src', firstSrc ?? '');
+    });
+
+    test('photo restorer: slider moves with the arrow keys', async ({ page }) => {
+      // Mark every first-visit slider hint as already played so the handle is at rest (50) and
+      // the hint animation cannot race the key press.
+      await page.addInitScript(() => {
+        const realGet = Storage.prototype.getItem;
+        Storage.prototype.getItem = function (key: string) {
+          return key.startsWith('visual-ai:slider-hint:') ? '1' : realGet.call(this, key);
+        };
+      });
+      await page.goto('/photo-restorer');
+      const slider = stageOf(page).getByRole('slider', {
+        name: 'Drag to compare before and after',
+      });
+      await expect(slider).toBeVisible();
+      await expect(slider).toHaveAttribute('aria-valuenow', '50');
+
+      await slider.focus();
+      // The slider animates while the key is held (keyup stops it), so an instant press moves 0.
+      await page.keyboard.down('ArrowRight');
+      await expect
+        .poll(async () => Number(await slider.getAttribute('aria-valuenow')))
+        .toBeGreaterThan(50);
+      await page.keyboard.up('ArrowRight');
+    });
+
+    test('remove background: backdrop toggle switches the chosen backdrop', async ({ page }) => {
+      await page.goto('/remove-background');
+      const backdrops = stageOf(page).getByRole('radiogroup', { name: 'Backdrop' });
+      const transparent = backdrops.getByRole('radio', { name: 'Transparent' });
+      const plain = backdrops.getByRole('radio', { name: 'Plain' });
+      await expect(transparent).toHaveAttribute('aria-checked', 'true');
+
+      await plain.click();
+
+      await expect(plain).toHaveAttribute('aria-checked', 'true');
+      await expect(transparent).toHaveAttribute('aria-checked', 'false');
+    });
+
+    test('text to image: choosing a sample updates the prompt caption', async ({ page }) => {
+      await page.goto('/text-to-image');
+      const stage = stageOf(page);
+      const caption = stage
+        .getByText('Prompt', { exact: true })
+        .locator('xpath=following-sibling::p[1]');
+      await expect(caption).toBeVisible();
+      const firstPrompt = (await caption.textContent())?.trim();
+      expect(firstPrompt).toBeTruthy();
+
+      await stage
+        .getByRole('radiogroup', { name: 'Choose a sample prompt' })
+        .getByRole('radio')
+        .nth(1)
+        .click();
+
+      // The outgoing slide lingers during the swap transition; wait for it to leave.
+      await expect(stage.getByText(firstPrompt ?? '', { exact: true })).toHaveCount(0);
+      await expect(caption).toHaveCount(1);
+      await expect(caption).not.toBeEmpty();
+    });
+
+    test('results wall tile loads that sample into the stage', async ({ page }) => {
+      await page.goto('/photo-restorer');
+      const stage = stageOf(page);
+      const before = stage.getByRole('img', { name: /, before$/ });
+      await expect(before).toHaveCount(1);
+      const firstSrc = await before.getAttribute('src');
+
+      await page
+        .getByRole('button', { name: /^Load in the viewer:/ })
+        .first()
+        .click();
+
+      await expect(stage.getByRole('radio', { checked: true })).toHaveCount(1);
+      await expect(before).toHaveCount(1);
+      await expect(before).not.toHaveAttribute('src', firstSrc ?? '');
+    });
+  });
+
   test('contact form rejects incomplete details', async ({ page }) => {
     let contactPosts = 0;
     await stubContactPost(page, async (route) => {
@@ -223,7 +322,7 @@ test('signed-in landing call to action opens the studio', async ({ page }) => {
 
 test('feature page primary action opens the matching studio tool', async ({ page }) => {
   await gotoSignedIn(page, '/image-upscaler');
-  await page.getByRole('link', { name: 'Open the upscaler' }).click();
+  await page.getByRole('link', { name: 'Open the upscaler' }).first().click();
   await expect(page).toHaveURL(/\/create\/upscale$/);
   await expect(page.getByTestId('upscale-aside')).toBeVisible();
 });

@@ -3,15 +3,20 @@ import { DAILY_CREDITS, SIGNUP_CREDITS } from '@visual-ai/shared';
 import { MODELS as CATALOG_MODELS, getFeaturedModels } from '@/utils/models';
 import { transformCreditsLabel } from '@/utils/creditCopy';
 import galleryData from '@/utils/gallery.json';
+import {
+  COLORIZE_SAMPLES,
+  REMOVE_BG_PAIRS,
+  REVIVE_SAMPLES,
+  UPSCALE_SAMPLES,
+  type CutoutPair,
+  type GalleryItem,
+} from '@/utils/featureSamples';
+
+export { REMOVE_BG_PAIRS };
+export type { CutoutFraming, CutoutPair, GalleryItem } from '@/utils/featureSamples';
 
 /** Single source for the free-credits promise so the hero and final CTA cannot drift. */
 export const FREE_CREDITS_COPY = `${SIGNUP_CREDITS} free credits to keep, plus ${DAILY_CREDITS.free} more each day that reset daily. No card needed.`;
-
-export interface GalleryItem {
-  url: string;
-  aspectRatio: string;
-  prompt: string;
-}
 
 export interface ToolChapter {
   id: string;
@@ -26,28 +31,6 @@ export interface ToolChapter {
    * 'cutout' a set of transparent cutouts paired with their originals.
    */
   media: ToolMedia;
-}
-
-/**
- * How a cutout is framed inside its card. Small subjects (a product on a wide
- * frame) are scaled up around their own centre so they read at card size.
- */
-export interface CutoutFraming {
-  /** 1 leaves the frame as is; above 1 zooms in on the subject. */
-  zoom: number;
-  /** Subject centre in percent of the frame; the card recentres on it. */
-  focusX: number;
-  focusY: number;
-}
-
-export interface CutoutPair {
-  /** The source photo, shown as a small inset. */
-  original: string;
-  /** Transparent webp of the subject alone. */
-  cutout: string;
-  /** Describes the subject; the component adds "background removed" / "original photo". */
-  alt: string;
-  framing: CutoutFraming;
 }
 
 export type ToolMedia =
@@ -80,32 +63,6 @@ export function getLandingStats(): Stat[] {
 export const STATS: Stat[] = getLandingStats();
 
 const galleryItems = galleryData as GalleryItem[];
-
-const CUTOUT_FULL_FRAME: CutoutFraming = { zoom: 1, focusX: 50, focusY: 50 };
-
-/** Measured from the cutout's alpha: the sneakers span ~68% of the frame, centred at 52% / 63%. */
-const CUTOUT_SNEAKERS_FRAMING: CutoutFraming = { zoom: 1.4, focusX: 52, focusY: 56 };
-
-const REMOVE_BG_PAIRS: CutoutPair[] = [
-  {
-    original: '/landing/remove-bg-person.360ed339.webp',
-    cutout: '/landing/remove-bg-person-cutout.eff56965.webp',
-    alt: 'Woman in a mustard wool coat',
-    framing: CUTOUT_FULL_FRAME,
-  },
-  {
-    original: '/landing/remove-bg-product.54a6f505.webp',
-    cutout: '/landing/remove-bg-product-cutout.9943c670.webp',
-    alt: 'Pair of white leather sneakers',
-    framing: CUTOUT_SNEAKERS_FRAMING,
-  },
-  {
-    original: '/landing/remove-bg-pet.1b314262.webp',
-    cutout: '/landing/remove-bg-pet-cutout.bd1d723c.webp',
-    alt: 'Golden retriever sitting',
-    framing: CUTOUT_FULL_FRAME,
-  },
-];
 
 /** A curated slice of real generated images for the showcase wall. */
 export const SHOWCASE: GalleryItem[] = galleryItems.slice(0, 12);
@@ -140,11 +97,7 @@ export const TOOLS: ToolChapter[] = [
     ],
     ctaLabel: 'Try the upscaler',
     ctaTo: '/image-upscaler',
-    media: {
-      kind: 'compare',
-      before: '/landing/upscale-1.769d2c02.webp',
-      after: '/landing/upscale-1.1.d76f06d3.webp',
-    },
+    media: { kind: 'compare', before: UPSCALE_SAMPLES[0].before, after: UPSCALE_SAMPLES[0].after },
   },
   {
     id: 'colorize',
@@ -160,8 +113,8 @@ export const TOOLS: ToolChapter[] = [
     ctaTo: '/colorize-photo',
     media: {
       kind: 'compare',
-      before: '/landing/colorize-1.144e6229.webp',
-      after: '/landing/colorize-1.1.382dd645.webp',
+      before: COLORIZE_SAMPLES[0].before,
+      after: COLORIZE_SAMPLES[0].after,
     },
   },
   {
@@ -176,11 +129,7 @@ export const TOOLS: ToolChapter[] = [
     ],
     ctaLabel: 'Revive a photo',
     ctaTo: '/photo-restorer',
-    media: {
-      kind: 'compare',
-      before: '/landing/revive-1.001ae842.webp',
-      after: '/landing/revive-1.1.fe6b12b1.webp',
-    },
+    media: { kind: 'compare', before: REVIVE_SAMPLES[0].before, after: REVIVE_SAMPLES[0].after },
   },
   {
     id: 'remove-bg',
@@ -237,12 +186,25 @@ export const FAQS: Faq[] = [
   },
 ];
 
-export const NAV_LINKS = [
+export interface NavLink {
+  label: string;
+  href: string;
+}
+
+export const NAV_LINKS: NavLink[] = [
   { label: 'Tools', href: '#tools' },
   { label: 'Showcase', href: '#showcase' },
   { label: 'Models', href: '#models' },
   { label: 'Pricing', href: '#pricing' },
   { label: 'FAQ', href: '#faq' },
 ];
+
+/** Product pages carry only anchors that exist there: the steps section and the FAQ. */
+export function featureNavLinks(feature: string): NavLink[] {
+  return [
+    { label: 'How it works', href: `#how-${feature}` },
+    { label: 'FAQ', href: '#faq' },
+  ];
+}
 
 export const HERO_IMAGE = '/landing/hero.0053f405.webp';

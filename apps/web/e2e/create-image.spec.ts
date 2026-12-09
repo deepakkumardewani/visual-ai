@@ -101,10 +101,35 @@ async function stubUserProfile(
   });
 }
 
-async function confirmChainAction(page: Page, actionName: string) {
-  const dialog = page.getByRole('dialog').filter({ hasText: actionName });
+/** Clicks the dialog's verb CTA ("Upscale", "Remove background", "Create variations"). */
+async function confirmChainAction(page: Page, ctaLabel: string) {
+  const dialog = page.getByRole('dialog').filter({ hasText: ctaLabel });
   await expect(dialog).toBeVisible({ timeout: 15_000 });
-  await dialog.getByRole('button', { name: 'Continue' }).click();
+  await dialog.getByRole('button', { name: ctaLabel, exact: true }).click();
+}
+
+/**
+ * Chain actions start the tool job straight from the confirm dialog, so its POST must be
+ * stubbed. The progress stream is held until released, keeping the pending card on screen.
+ */
+async function stubChainTransform(page: Page, endpoint: RegExp) {
+  let requestCount = 0;
+  await page.route(endpoint, async (route) => {
+    if (route.request().method() === 'OPTIONS') {
+      return route.fulfill({ status: 204, headers: API_CORS });
+    }
+    requestCount += 1;
+    return route.fulfill({ status: 202, headers: API_CORS, json: { jobId: 'e2e-chain-job' } });
+  });
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/progress\?jobId=/, async (route) => {
+    await held;
+    await route.fallback();
+  });
+  return { requestCount: () => requestCount, releaseProgress: () => release() };
 }
 
 async function clickChainAction(page: Page, label: string) {
@@ -358,7 +383,7 @@ test.describe('create image scenarios', () => {
     await expectStubbedResult(page, PROMPT);
 
     await clickChainAction(page, 'More like this');
-    await confirmChainAction(page, 'More like this');
+    await confirmChainAction(page, 'Create variations');
     await expect(page.getByTestId('generation-error')).toHaveCount(0);
     expect(generationStub.generateRequestCount()).toBe(2);
   });
@@ -374,11 +399,16 @@ test.describe('create image scenarios', () => {
       /e2e-fixture\.png/,
     );
 
+    const transform = await stubChainTransform(page, /\/generate\/upscale\/image$/);
     await clickChainAction(page, 'Upscale this');
     await confirmChainAction(page, 'Upscale');
     await expect(page).toHaveURL(/\/create\/upscale/, { timeout: 20_000 });
     await expect(page.getByTestId('upscale-aside')).toBeVisible();
     await expect(page.getByRole('img', { name: 'Upload preview' })).toBeVisible();
+    await expect(page.getByTestId('pending-generation-row')).toContainText('Upscaling');
+    expect(transform.requestCount()).toBe(1);
+    transform.releaseProgress();
+    await expect(page.getByTestId('pending-generation-row')).toHaveCount(0);
   });
 
   test('remove background opens remove-bg with the result image', async ({
@@ -390,11 +420,16 @@ test.describe('create image scenarios', () => {
     await fillAndGenerate(page, PROMPT);
     await expectStubbedResult(page, PROMPT);
 
+    const transform = await stubChainTransform(page, /\/generate\/remove-bg\/image$/);
     await clickChainAction(page, 'Remove background');
     await confirmChainAction(page, 'Remove background');
     await expect(page).toHaveURL(/\/create\/remove_bg/, { timeout: 20_000 });
     await expect(page.getByTestId('remove-bg-aside')).toBeVisible();
     await expect(page.getByRole('img', { name: 'Upload preview' })).toBeVisible();
+    await expect(page.getByTestId('pending-generation-row')).toContainText('Removing background');
+    expect(transform.requestCount()).toBe(1);
+    transform.releaseProgress();
+    await expect(page.getByTestId('pending-generation-row')).toHaveCount(0);
   });
 
   test('unknown create tool slug returns to image generator', async ({ page }) => {

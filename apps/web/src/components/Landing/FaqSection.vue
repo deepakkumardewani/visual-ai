@@ -165,10 +165,18 @@ function toggle(i: number) {
   color: rgb(var(--tw-ink-muted));
 }
 
-/* Centred variant: home type and hairline tokens, matching the home scenes. */
+/*
+ * Home variant: home type and hairline tokens, on the same edges as the other
+ * home scenes (`.home-section` + `.home-container`). Stacked and centred on
+ * narrow screens; heading left and accordion right from 900px.
+ */
 .faq--centered {
+  --faq-answer-measure: 65ch;
+
+  width: min(100% - 2 * var(--home-gutter), var(--home-max-width));
   max-width: none;
-  padding: var(--home-section-y) var(--home-gutter);
+  margin-inline: auto;
+  padding: var(--home-section-y) 0;
 
   .faq__head {
     text-align: center;
@@ -194,9 +202,31 @@ function toggle(i: number) {
     font-size: var(--home-text-lede);
   }
   .faq__a {
-    max-width: none;
+    max-width: var(--faq-answer-measure);
     font-size: var(--home-text-body);
     line-height: var(--home-leading-body);
+  }
+}
+
+@media (min-width: 900px) {
+  .faq--centered {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: var(--home-space-4xl);
+    align-items: start;
+
+    .faq__head {
+      position: sticky;
+      top: calc(var(--home-nav-height) + var(--home-space-xl));
+      margin-bottom: 0;
+      text-align: left;
+    }
+    .faq__list {
+      max-width: none;
+      margin-inline: 0;
+      /* The first question's padding sits above its text; lift it onto the eyebrow line. */
+      margin-top: calc(-1 * var(--home-space-lg));
+    }
   }
 }
 

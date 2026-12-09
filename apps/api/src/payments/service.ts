@@ -17,6 +17,7 @@ import {
     CHECKOUT_SESSION_STATUS,
     MINOR_UNITS_PER_MAJOR,
     NORMALIZED_EVENT_TYPE,
+    PAYMENT_DESCRIPTION,
     PAYMENT_PROVIDER_DODO,
     PAYMENT_STATUS,
     PAYMENTS_MESSAGES,
@@ -27,6 +28,7 @@ import { type ParsedWebhookEvent } from "./dodo/eventMapper.js"
 import { AlreadySubscribedError, asProviderApiError, UnknownPackError } from "./errors.js"
 import { packCharge, resolveWebhookCharge, type PackCharge } from "./packCharge.js"
 import { getPaymentProvider } from "./providerFactory.js"
+import { buildCheckoutReturnUrl } from "./returnUrl.js"
 import type {
     NormalizedPaymentEvent,
     NormalizedSubscriptionEvent,
@@ -41,6 +43,13 @@ export interface CreateCheckoutInput {
     /** Decided server-side from the buyer's country; never a client value. */
     currency: PackCurrency
     email?: string
+    /** Client-sent app path to return to; validated, falls back to the default. */
+    returnPath?: unknown
+}
+
+/** `PAYMENT_RETURN_URL` (required with Dodo by the env schema) supplies the web origin. */
+function checkoutReturnUrl(returnPath: unknown): string {
+    return buildCheckoutReturnUrl(env.PAYMENT_RETURN_URL as string, returnPath)
 }
 
 export async function createCheckout({
@@ -48,6 +57,7 @@ export async function createCheckout({
     packId,
     currency,
     email,
+    returnPath,
 }: CreateCheckoutInput): Promise<{ checkoutUrl: string; sessionId: string }> {
     const pack = getCreditPack(packId)
     if (!pack) {
@@ -63,7 +73,7 @@ export async function createCheckout({
             pack,
             currency,
             email,
-            returnUrl: env.PAYMENT_RETURN_URL as string,
+            returnUrl: checkoutReturnUrl(returnPath),
         })
     } catch (error) {
         throw asProviderApiError(error, PAYMENTS_MESSAGES.PROVIDER_REQUEST_FAILED)
@@ -100,17 +110,25 @@ async function assertNotActivelySubscribed(userId: string): Promise<void> {
     }
 }
 
-export async function createSubscriptionCheckout(
-    userId: string,
-    email?: string,
-): Promise<{ checkoutUrl: string; sessionId: string }> {
+export interface CreateSubscriptionCheckoutInput {
+    userId: string
+    email?: string
+    /** Client-sent app path to return to; validated, falls back to the default. */
+    returnPath?: unknown
+}
+
+export async function createSubscriptionCheckout({
+    userId,
+    email,
+    returnPath,
+}: CreateSubscriptionCheckoutInput): Promise<{ checkoutUrl: string; sessionId: string }> {
     await assertNotActivelySubscribed(userId)
 
     try {
         return await getPaymentProvider().createSubscriptionCheckout({
             userId,
             email,
-            returnUrl: env.PAYMENT_RETURN_URL as string,
+            returnUrl: checkoutReturnUrl(returnPath),
         })
     } catch (error) {
         throw asProviderApiError(error, PAYMENTS_MESSAGES.PROVIDER_REQUEST_FAILED)
@@ -203,18 +221,33 @@ function normalizePaymentMethod(method: string | null): string {
     return "other"
 }
 
+/**
+ * What a webhook payment records. Pack charges carry the pack and its credits; subscription
+ * charges carry neither (Pro perks come from the subscription lifecycle events).
+ */
+type RecordedCharge = Omit<PackCharge, "packId" | "credits"> & {
+    packId?: string
+    credits?: number
+}
+
+/** Pack fields only when the charge is a pack, so subscription rows carry no empty pack keys. */
+function packFields(charge: RecordedCharge) {
+    return charge.packId ? { packId: charge.packId, credits: charge.credits } : {}
+}
+
+type FinalPaymentStatus = typeof PAYMENT_STATUS.COMPLETED | typeof PAYMENT_STATUS.FAILED
+
 function buildEmbeddedPaymentRecord(
     event: ParsedWebhookEvent,
-    charge: PackCharge,
-    status: typeof PAYMENT_STATUS.COMPLETED | typeof PAYMENT_STATUS.FAILED,
+    charge: RecordedCharge,
+    status: FinalPaymentStatus,
 ) {
     return {
         userId: event.userId,
         provider: PAYMENT_PROVIDER_DODO,
         providerPaymentId: event.providerPaymentId,
         providerSessionId: event.providerSessionId ?? undefined,
-        packId: charge.packId,
-        credits: charge.credits,
+        ...packFields(charge),
         currency: charge.currency,
         amount: charge.amountMinor / MINOR_UNITS_PER_MAJOR,
         status,
@@ -254,15 +287,14 @@ function noExistingPaymentGuard(paymentId: string) {
 
 async function syncCheckoutPaymentRow(
     event: ParsedWebhookEvent,
-    charge: PackCharge,
-    status: typeof PAYMENT_STATUS.COMPLETED | typeof PAYMENT_STATUS.FAILED,
+    charge: RecordedCharge,
+    status: FinalPaymentStatus,
 ) {
     const rowUpdate = {
         status,
         provider: PAYMENT_PROVIDER_DODO,
         providerPaymentId: event.providerPaymentId,
-        packId: charge.packId,
-        credits: charge.credits,
+        ...packFields(charge),
         currency: charge.currency,
         amount: charge.amountMinor / MINOR_UNITS_PER_MAJOR,
         transactionId: event.providerPaymentId,
@@ -270,7 +302,8 @@ async function syncCheckoutPaymentRow(
         description: charge.description,
     }
 
-    if (event.providerSessionId) {
+    // Only pack checkouts pre-create a pending row keyed by session; subscriptions upsert below.
+    if (event.providerSessionId && charge.packId) {
         await Payment.updateOne(
             { providerSessionId: event.providerSessionId, userId: event.userId },
             { $set: rowUpdate },
@@ -285,7 +318,7 @@ async function syncCheckoutPaymentRow(
     )
 }
 
-async function recordFailedPayment(event: ParsedWebhookEvent, charge: PackCharge) {
+async function recordFailedPayment(event: ParsedWebhookEvent, charge: RecordedCharge) {
     const result = await User.updateOne(
         { userId: event.userId, ...noExistingPaymentGuard(event.providerPaymentId) },
         { $push: { payments: buildEmbeddedPaymentRecord(event, charge, PAYMENT_STATUS.FAILED) } },
@@ -296,25 +329,66 @@ async function recordFailedPayment(event: ParsedWebhookEvent, charge: PackCharge
     }
 }
 
-async function grantSucceeded(event: ParsedWebhookEvent, charge: PackCharge) {
-    const logCtx = webhookLogContext(event)
+/** Records a completed payment once per provider payment id and grants the charge's credits. */
+async function recordCompletedPayment(
+    event: ParsedWebhookEvent,
+    charge: RecordedCharge,
+): Promise<boolean> {
     const result = await User.updateOne(
         { userId: event.userId, ...completedPaymentGuard(event.providerPaymentId) },
         {
             $push: {
                 payments: buildEmbeddedPaymentRecord(event, charge, PAYMENT_STATUS.COMPLETED),
             },
-            $inc: { credits: charge.credits },
+            ...(charge.credits ? { $inc: { credits: charge.credits } } : {}),
         },
     )
 
     if (result.modifiedCount === 0) {
-        paymentsLogger.info(logCtx, "Duplicate webhook delivery ignored")
+        paymentsLogger.info(webhookLogContext(event), "Duplicate webhook delivery ignored")
+        return false
+    }
+    await syncCheckoutPaymentRow(event, charge, PAYMENT_STATUS.COMPLETED)
+    return true
+}
+
+async function grantSucceeded(event: ParsedWebhookEvent, charge: PackCharge) {
+    if (await recordCompletedPayment(event, charge)) {
+        paymentsLogger.info(
+            { ...webhookLogContext(event), credits: charge.credits },
+            "Payment credits granted",
+        )
+    }
+}
+
+/** A subscription charge is billed at whatever the provider charged; it grants no credits. */
+function subscriptionCharge(event: ParsedWebhookEvent): RecordedCharge {
+    return {
+        amountMinor: event.amountMinor,
+        currency: event.currency.toUpperCase(),
+        description: PAYMENT_DESCRIPTION.PRO_SUBSCRIPTION,
+    }
+}
+
+/**
+ * Adds a subscription charge (first payment or renewal) to the buyer's payment history. Pro
+ * access itself comes only from `subscription.*` events, so cancel and expiry stay authoritative.
+ */
+async function recordSubscriptionPayment(event: ParsedWebhookEvent): Promise<void> {
+    const logCtx = { ...webhookLogContext(event), subscriptionId: event.providerSubscriptionId }
+    if (!event.userId) {
+        paymentsLogger.warn({ ...logCtx, reason: "missing_user_id" }, "Webhook missing userId")
         return
     }
 
-    paymentsLogger.info({ ...logCtx, credits: charge.credits }, "Payment credits granted")
-    await syncCheckoutPaymentRow(event, charge, PAYMENT_STATUS.COMPLETED)
+    const charge = subscriptionCharge(event)
+    if (event.type === NORMALIZED_EVENT_TYPE.PAYMENT_FAILED) {
+        await recordFailedPayment(event, charge)
+        return
+    }
+    if (await recordCompletedPayment(event, charge)) {
+        paymentsLogger.info(logCtx, "Subscription payment recorded")
+    }
 }
 
 async function resolveWebhookGrant(
@@ -509,10 +583,19 @@ async function applySubscriptionEvent(event: NormalizedSubscriptionEvent): Promi
     paymentsLogger.info(logCtx, "Subscription event applied")
 }
 
+/** A renewal charge carries a subscription id but no pack, so it is recorded rather than granted as a pack. */
+function isSubscriptionPayment(event: NormalizedPaymentEvent): boolean {
+    return !event.packId && Boolean(asParsedEvent(event).providerSubscriptionId)
+}
+
 /** Provider-agnostic webhook handler (idempotent credit grant and subscription lifecycle). */
 export async function applyEvent(event: NormalizedWebhookEvent): Promise<void> {
     if (isSubscriptionEvent(event)) {
         await applySubscriptionEvent(event)
+        return
+    }
+    if (isSubscriptionPayment(event)) {
+        await recordSubscriptionPayment(asParsedEvent(event))
         return
     }
     const resolved = await resolveWebhookGrant(event)

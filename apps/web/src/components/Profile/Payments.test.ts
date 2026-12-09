@@ -125,4 +125,28 @@ describe('Payments', () => {
     expect(wrapper.text()).toContain('—');
     expect(wrapper.text()).toContain('pending');
   });
+
+  it('lists Pro subscription payments, which carry no pack or credits', () => {
+    const store = useUserStore();
+    store.isReady = true;
+    store.payments = [
+      {
+        transactionId: 'pay_sub_1',
+        providerPaymentId: 'pay_sub_1',
+        provider: 'dodo',
+        humanReadableDate: '3 Dec 2026',
+        amount: 9.99,
+        currency: 'USD',
+        status: 'completed',
+        paymentMethod: 'card',
+        description: 'Pro subscription',
+      },
+    ] as never;
+
+    const wrapper = mount(Payments);
+    const row = wrapper.get('tbody tr');
+    expect(row.text()).toContain('Pro subscription');
+    expect(row.text()).toContain('$9.99');
+    expect(row.get('.status--ok').text()).toBe('completed');
+  });
 });

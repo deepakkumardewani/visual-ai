@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
+import ImagePlaceholder from '@/components/primitives/ImagePlaceholder.vue';
 import SideBySide from '@/components/SideBySide.vue';
+import { useImageStatus } from '@/composables/useImageStatus';
 import { faChevronLeft, faChevronRight } from '@/plugins/icons';
 
 const props = defineProps<{
@@ -21,6 +23,8 @@ const emit = defineEmits<{
   prev: [];
   next: [];
 }>();
+
+const { status: imageStatus, onLoad, onError } = useImageStatus(() => props.imageUrl);
 
 const showCompare = computed(() => Boolean(props.originalUrl && props.resultUrl));
 const glowUrl = computed(() => props.resultUrl || props.imageUrl);
@@ -49,11 +53,18 @@ const imageStyle = computed(() => ({
     <div v-else class="viewer-stage__frame">
       <div class="viewer-stage__media">
         <img
+          v-if="imageStatus !== 'error'"
+          :key="imageUrl"
           :src="imageUrl"
           :alt="alt"
           class="viewer-stage__image tw-shadow-elevated"
           decoding="async"
+          @load="onLoad"
+          @error="onError"
         />
+        <div v-else class="viewer-stage__missing tw-shadow-elevated">
+          <ImagePlaceholder />
+        </div>
         <div v-if="processing" class="viewer-stage__shimmer" aria-hidden="true" />
       </div>
     </div>
@@ -165,6 +176,16 @@ const imageStyle = computed(() => ({
   transition:
     filter 500ms cubic-bezier(0.16, 1, 0.3, 1),
     opacity 500ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Intrinsic-size images can't hold a footprint once broken; the placeholder gets a square stage. */
+.viewer-stage__missing {
+  position: relative;
+  width: min(100%, 32rem);
+  max-height: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 0.5rem;
 }
 
 .viewer-stage--processing .viewer-stage__image {

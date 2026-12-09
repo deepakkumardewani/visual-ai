@@ -8,7 +8,6 @@ const UPSCALE_PATH = '/create/upscale';
 const COLORIZE_PATH = '/create/colorize';
 const REVIVE_PATH = '/create/revive';
 const REMOVE_BG_PATH = '/create/remove_bg';
-const RESULT_PROMPT = 'e2e transform result';
 const FIXTURE_IMAGE_URL = `${E2E_WEB_ORIGIN}/e2e-fixture.png`;
 
 const TINY_PNG = Buffer.from(
@@ -56,21 +55,21 @@ async function stubUserProfile(
   });
 }
 
-function progressBody(prompt: string, userCreditsRemaining: number | null) {
-  const image = {
-    _id: 'e2e-transform-job',
+type TransformFeature = 'upscale' | 'colorize' | 'remove_bg' | 'revive';
+
+/** The API's real transform result shape: the "after" image lives in enhanced*, not aiImage*. */
+function transformResult(feature: TransformFeature) {
+  return {
+    _id: `e2e-${feature}-job`,
     userId: process.env.E2E_CLERK_USER_ID ?? '',
-    prompt,
-    featureType: 'image',
+    prompt: '',
+    featureType: feature,
     createdAt: new Date().toISOString(),
-    modelName: 'E2E Stub',
-    imageType: 'horizontal',
     images: [
       {
         name: 'e2e-fixture',
-        aiImageUrl: FIXTURE_IMAGE_URL,
-        resolution: '1x1',
-        aspectRatio: '1:1',
+        originalImageUrl: FIXTURE_IMAGE_URL,
+        enhancedImageUrl: FIXTURE_IMAGE_URL,
         width: 1,
         height: 1,
         format: 'png',
@@ -78,27 +77,33 @@ function progressBody(prompt: string, userCreditsRemaining: number | null) {
       },
     ],
   };
+}
+
+function sseEvents(...events: unknown[]) {
+  return events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join('');
+}
+
+function progressBody(feature: TransformFeature, userCreditsRemaining: number | null) {
+  const image = transformResult(feature);
   const processing = {
     status: 'processing',
     image,
     ...(userCreditsRemaining !== null ? { userCreditsRemaining } : {}),
   };
-  const completed = { status: 'completed', image };
-  return `data: ${JSON.stringify(processing)}\n\ndata: ${JSON.stringify(completed)}\n\n`;
+  return sseEvents(processing, { status: 'completed', image });
 }
 
-async function stubTransforms(page: Page, prompt: string, creditsAfter: number | null) {
+function fulfillProgress(route: Route, body: string) {
+  return route.fulfill({
+    status: 200,
+    headers: { ...API_CORS, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' },
+    body,
+  });
+}
+
+async function stubTransforms(page: Page, feature: TransformFeature, creditsAfter: number | null) {
   let requestCount = 0;
-  const fulfillSse = (route: Route) =>
-    route.fulfill({
-      status: 200,
-      headers: {
-        ...API_CORS,
-        'Content-Type': 'text/event-stream',
-        'Cache-Control': 'no-cache',
-      },
-      body: progressBody(prompt, creditsAfter),
-    });
+  const fulfillSse = (route: Route) => fulfillProgress(route, progressBody(feature, creditsAfter));
 
   for (const pattern of TRANSFORM_ENDPOINTS) {
     await page.route(pattern, async (route) => {
@@ -156,27 +161,19 @@ test.describe('image transforms', () => {
   });
 
   test('upscale an uploaded image shows the result and decreases credits', async ({ page }) => {
-    const transforms = await stubTransforms(page, RESULT_PROMPT, null);
+    const transforms = await stubTransforms(page, 'upscale', null);
     await gotoSignedIn(page, UPSCALE_PATH);
     const before = await readCreditTotal(page);
     const cost = await readCtaCost(page, 'upscale-cta');
     await page.unroute(/\/progress\?/);
     await page.route(/\/progress\?/, (route) =>
-      route.fulfill({
-        status: 200,
-        headers: {
-          ...API_CORS,
-          'Content-Type': 'text/event-stream',
-          'Cache-Control': 'no-cache',
-        },
-        body: progressBody(RESULT_PROMPT, before - cost),
-      }),
+      fulfillProgress(route, progressBody('upscale', before - cost)),
     );
 
     await uploadTinyPng(page);
     await page.getByTestId('upscale-cta').dispatchEvent('click');
 
-    await expect(page.getByAltText(RESULT_PROMPT).first()).toBeVisible();
+    await expect(page.getByTestId('transform-label')).toHaveText(/^Upscaled \d×$/);
     expect(transforms.requestCount()).toBe(1);
     await expect(page.getByTestId('credits-chip')).toContainText(String(before - cost));
   });
@@ -187,34 +184,92 @@ test.describe('image transforms', () => {
   });
 
   test('colorize an uploaded image shows a result', async ({ page }) => {
-    const transforms = await stubTransforms(page, RESULT_PROMPT, null);
+    const transforms = await stubTransforms(page, 'colorize', null);
     await gotoSignedIn(page, COLORIZE_PATH);
     await uploadTinyPng(page);
     await page.getByTestId('colorize-cta').dispatchEvent('click');
-    await expect(page.getByAltText(RESULT_PROMPT).first()).toBeVisible();
+    await expect(page.getByTestId('transform-label')).toHaveText('Colorized');
     expect(transforms.requestCount()).toBe(1);
   });
 
   test('revive an uploaded image shows a restored result', async ({ page }) => {
-    const transforms = await stubTransforms(page, RESULT_PROMPT, null);
+    const transforms = await stubTransforms(page, 'revive', null);
     await gotoSignedIn(page, REVIVE_PATH);
     await uploadTinyPng(page);
     await page.getByTestId('revive-cta').dispatchEvent('click');
-    await expect(page.getByAltText(RESULT_PROMPT).first()).toBeVisible();
+    await expect(page.getByTestId('transform-label')).toHaveText('Restored');
     expect(transforms.requestCount()).toBe(1);
   });
 
   test('remove background shows a result', async ({ page }) => {
-    const transforms = await stubTransforms(page, RESULT_PROMPT, null);
+    const transforms = await stubTransforms(page, 'remove_bg', null);
     await gotoSignedIn(page, REMOVE_BG_PATH);
     await uploadTinyPng(page);
     await page.getByTestId('remove-bg-cta').dispatchEvent('click');
-    await expect(page.getByAltText(RESULT_PROMPT).first()).toBeVisible();
+    await expect(page.getByTestId('transform-label')).toHaveText('Background removed');
     expect(transforms.requestCount()).toBe(1);
   });
 
+  test('the progress card shows at once and becomes the result', async ({ page }) => {
+    await stubTransforms(page, 'remove_bg', null);
+    let releaseProgress: () => void = () => {};
+    const progressHeld = new Promise<void>((resolve) => {
+      releaseProgress = resolve;
+    });
+    await page.unroute(/\/progress\?/);
+    await page.route(/\/progress\?/, async (route) => {
+      await progressHeld;
+      await fulfillProgress(route, progressBody('remove_bg', null));
+    });
+    await gotoSignedIn(page, REMOVE_BG_PATH);
+    await uploadTinyPng(page);
+    await page.getByTestId('remove-bg-cta').dispatchEvent('click');
+
+    const pending = page.getByTestId('pending-generation-row');
+    await expect(pending).toContainText('Removing background');
+    releaseProgress();
+
+    await expect(pending).toHaveCount(0);
+    const card = page.getByTestId('user-generation-card').first();
+    await expect(card.getByTestId('transform-label')).toHaveText('Background removed');
+    await expect(card.locator('.checkerboard img')).toBeVisible();
+
+    const compare = card.getByTestId('compare-toggle');
+    await expect(compare).toHaveAttribute('aria-pressed', 'false');
+    await compare.focus();
+    await page.keyboard.press('Enter');
+    await expect(compare).toHaveAttribute('aria-pressed', 'true');
+    await expect(card.getByTestId('transform-compare')).toBeVisible();
+  });
+
+  test('a failed tool job shows the error and retries without a second upload', async ({
+    page,
+  }) => {
+    const transforms = await stubTransforms(page, 'colorize', null);
+    let progressCalls = 0;
+    await page.unroute(/\/progress\?/);
+    await page.route(/\/progress\?/, (route) => {
+      progressCalls += 1;
+      const body =
+        progressCalls === 1
+          ? sseEvents({ status: 'error', message: 'The model could not process this image.' })
+          : progressBody('colorize', null);
+      return fulfillProgress(route, body);
+    });
+    await gotoSignedIn(page, COLORIZE_PATH);
+    await uploadTinyPng(page);
+    await page.getByTestId('colorize-cta').dispatchEvent('click');
+
+    await expect(page.getByTestId('generation-error')).toContainText('could not process');
+    await page.getByTestId('generation-error-retry').click();
+
+    await expect(page.getByTestId('transform-label')).toHaveText('Colorized');
+    await expect(page.getByTestId('generation-error')).toHaveCount(0);
+    expect(transforms.requestCount()).toBe(2);
+  });
+
   test('upscale without an image does not run', async ({ page }) => {
-    const transforms = await stubTransforms(page, RESULT_PROMPT, null);
+    const transforms = await stubTransforms(page, 'upscale', null);
     await gotoSignedIn(page, UPSCALE_PATH);
     await expect(page.getByTestId('upscale-cta')).toBeDisabled();
     await page.getByTestId('upscale-cta').dispatchEvent('click');
@@ -222,7 +277,7 @@ test.describe('image transforms', () => {
   });
 
   test('a file that is not an image is rejected', async ({ page }) => {
-    const transforms = await stubTransforms(page, RESULT_PROMPT, null);
+    const transforms = await stubTransforms(page, 'upscale', null);
     await gotoSignedIn(page, UPSCALE_PATH);
     await uploadImage(page, {
       name: 'notes.txt',
@@ -235,7 +290,7 @@ test.describe('image transforms', () => {
   });
 
   test('an image over 5MB is rejected', async ({ page }) => {
-    const transforms = await stubTransforms(page, RESULT_PROMPT, null);
+    const transforms = await stubTransforms(page, 'upscale', null);
     await gotoSignedIn(page, UPSCALE_PATH);
     await uploadImage(page, {
       name: 'huge.png',
@@ -247,7 +302,7 @@ test.describe('image transforms', () => {
   });
 
   test('an unreadable image file is rejected', async ({ page }) => {
-    const transforms = await stubTransforms(page, RESULT_PROMPT, null);
+    const transforms = await stubTransforms(page, 'upscale', null);
     await gotoSignedIn(page, UPSCALE_PATH);
     await page.evaluate(() => {
       const original = FileReader.prototype.readAsDataURL;
@@ -266,7 +321,7 @@ test.describe('image transforms', () => {
   });
 
   test('low credits blocks a transform', async ({ page }) => {
-    const transforms = await stubTransforms(page, RESULT_PROMPT, null);
+    const transforms = await stubTransforms(page, 'upscale', null);
     await stubUserProfile(page, { credits: 0, dailyCredits: 0, history: [] });
     await gotoSignedIn(page, COLORIZE_PATH);
     await uploadTinyPng(page);

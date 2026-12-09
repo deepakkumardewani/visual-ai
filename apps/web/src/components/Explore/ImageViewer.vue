@@ -21,6 +21,7 @@ import {
 import { useShareActions } from '@/composables/useShareActions';
 import { useViewerTransform } from '@/composables/useViewerTransform';
 import { faChevronLeft, faLink } from '@/plugins/icons';
+import { getAuthorDisplayName } from '@/utils/authorAvatarColor';
 import { detectMonochrome } from '@/utils/detectMonochrome';
 import { getTransformCreditCost } from '@/utils/generationCredits';
 import { APP_SURFACE, createFeatureLocation } from '@/utils/dashboardRoutes';
@@ -66,7 +67,8 @@ const canNext = computed(
 );
 
 const imageAlt = computed(
-  () => `Generation by ${props.item.author}: ${props.item.prompt.slice(0, 80)}`,
+  () =>
+    `Generation by ${getAuthorDisplayName(props.item.author)}: ${(props.item.prompt ?? '').slice(0, 80)}`,
 );
 
 const stageImageUrl = computed(() =>
@@ -149,7 +151,7 @@ async function handleShare() {
 }
 
 async function handleUpscale() {
-  await sendToUpscale(props.item.imageUrl, { navigateToDashboard: true });
+  await sendToUpscale(props.item.imageUrl);
 }
 
 async function handleColorize() {
@@ -171,7 +173,7 @@ async function handleColorize() {
 }
 
 async function handleRemoveBg() {
-  await sendToRemoveBg(props.item.imageUrl, { navigateToDashboard: true });
+  await sendToRemoveBg(props.item.imageUrl);
 }
 
 useExploreViewerNav(

@@ -21,7 +21,12 @@ function paymentRowKey(item: PaymentRecord) {
 
 function statusClass(status: string) {
   const normalized = status?.toLowerCase() ?? '';
-  if (normalized.includes('success') || normalized.includes('paid') || normalized === 'captured') {
+  if (
+    normalized.includes('success') ||
+    normalized.includes('paid') ||
+    normalized === 'captured' ||
+    normalized === 'completed'
+  ) {
     return 'status status--ok';
   }
   if (normalized.includes('fail') || normalized.includes('cancel')) {
@@ -43,7 +48,9 @@ function statusClass(status: string) {
 
     <div v-else-if="!hasPayments" class="payments__empty">
       <p class="payments__empty-title">No receipts yet</p>
-      <p class="payments__empty-copy">Credit purchases will appear here.</p>
+      <p class="payments__empty-copy">
+        Credit purchases and Pro subscription payments will appear here.
+      </p>
       <LandingButton type="button" class="payments__cta" @click="dialogStore.showBuyCredits()">
         Buy credits
       </LandingButton>

@@ -6,3 +6,4 @@ export * from './schemas/index.js';
 export * from './models/index.js';
 export * from './pricing/currencyMap.js';
 export * from './pricing/format.js';
+export * from './utils/cloudinaryUrl.js';

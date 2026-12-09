@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import CommunityFeed from '@/components/Dashboard/Canvas/CommunityFeed.vue';
 import { useAsideStore } from '@/stores/aside';
-import { useExploreStore } from '@/stores/explore';
+import { FEED_LOAD_ERROR, useExploreStore } from '@/stores/explore';
 import { useUserStore } from '@/stores/user';
 import { COMMUNITY_FEED } from '@/utils/communityMock';
 
@@ -190,5 +190,35 @@ describe('CommunityFeed', () => {
     userStore.userId = 'user-43';
     await Promise.resolve();
     expect(loadFeed).not.toHaveBeenCalled();
+  });
+
+  it('keeps loaded cards and offers a retry when a later page fails', async () => {
+    const exploreStore = useExploreStore();
+    exploreStore.nextCursor = 'cursor-2';
+    exploreStore.error = FEED_LOAD_ERROR;
+    const loadMore = vi.spyOn(exploreStore, 'loadMore').mockResolvedValue();
+    const wrapper = mount(CommunityFeed, { props: { showLoadMore: true } });
+
+    expect(wrapper.findAll('[data-testid="community-card"]')).toHaveLength(COMMUNITY_FEED.length);
+    expect(wrapper.get('[data-testid="community-feed-load-more-error"]').attributes('role')).toBe(
+      'alert',
+    );
+    const retry = wrapper.get('[data-testid="community-feed-load-more"]');
+    expect(retry.text()).toBe('Try again');
+
+    await retry.trigger('click');
+    expect(loadMore).toHaveBeenCalledOnce();
+  });
+
+  it('marks the end of the list once there are no more pages', () => {
+    const wrapper = mount(CommunityFeed, { props: { showLoadMore: true } });
+
+    expect(wrapper.find('[data-testid="community-feed-load-more"]').exists()).toBe(false);
+    expect(wrapper.get('[data-testid="community-feed-end"]').text()).toContain('reached the end');
+  });
+
+  it('does not mark the end on the compact Create feed', () => {
+    const wrapper = mount(CommunityFeed);
+    expect(wrapper.find('[data-testid="community-feed-end"]').exists()).toBe(false);
   });
 });

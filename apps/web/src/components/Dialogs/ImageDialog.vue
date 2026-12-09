@@ -36,6 +36,8 @@ import {
   favoriteImage,
   getDownloadImageUrl,
 } from '@/utils/helpers';
+import { getStoredImageUrl } from '@/utils/storedImageUrl';
+import { getEnhancedImageUrl, getOriginalImageUrl } from '@/utils/transformImageUrls';
 
 const isMobile = useMediaQuery('(max-width: 600px)');
 const dialogStore = useDialogStore();
@@ -92,14 +94,7 @@ const shareUrl = computed(() => {
 });
 
 function getImageUrl(index: number): string {
-  const images = props.item?.images;
-  if (!images?.[index]) return '';
-  const cloudinaryBaseUrl = import.meta.env.VITE_CLOUDINARY_BASE_URL;
-  const image = images[index];
-  if (image.aiImagePublicId) {
-    return `${cloudinaryBaseUrl}/q_auto,f_auto/${image.aiImagePublicId}`;
-  }
-  return (image.aiImageUrl as string) || '';
+  return getStoredImageUrl(props.item?.images?.[index], props.item?.featureType);
 }
 
 function downloadAtIndex(event: Event, index: number) {
@@ -121,37 +116,11 @@ function handleToolbarDownload(event: Event) {
   void downloadItemImage(event, props.item);
 }
 
-const originalImageUrl = computed(() => {
-  const image = primaryImage.value;
-  if (!image) return '';
-  const cloudinaryBaseUrl = import.meta.env.VITE_CLOUDINARY_BASE_URL;
-  const remoteOriginal =
-    typeof image.originalImageUrl === 'string' && /^https?:\/\//i.test(image.originalImageUrl)
-      ? image.originalImageUrl
-      : '';
-  // Prefer remote originals; multer filenames are not valid Cloudinary public IDs.
-  if (image.originalPublicId && image.originalPublicId.includes('/')) {
-    return `${cloudinaryBaseUrl}/q_auto,f_auto/${image.originalPublicId}`;
-  }
-  if (remoteOriginal) return remoteOriginal;
-  if (image.originalPublicId) {
-    return `${cloudinaryBaseUrl}/q_auto,f_auto/${image.originalPublicId}`;
-  }
-  return '';
-});
+const originalImageUrl = computed(() => getOriginalImageUrl(primaryImage.value));
 
-const enhancedImageUrl = computed(() => {
-  const image = primaryImage.value;
-  if (!image) return '';
-  const cloudinaryBaseUrl = import.meta.env.VITE_CLOUDINARY_BASE_URL;
-  if (image.enhancedPublicId) {
-    // Preserve alpha for remove-bg — f_auto can flatten to JPEG (black matte).
-    const formatTransform =
-      props.item?.featureType === FeatureType.REMOVE_BG ? 'q_auto,f_png' : 'q_auto,f_auto';
-    return `${cloudinaryBaseUrl}/${formatTransform}/${image.enhancedPublicId}`;
-  }
-  return (image.enhancedImageUrl as string) || '';
-});
+const enhancedImageUrl = computed(() =>
+  getEnhancedImageUrl(primaryImage.value, props.item?.featureType),
+);
 
 const isTransparentEnhance = computed(() => props.item?.featureType === FeatureType.REMOVE_BG);
 

@@ -1,7 +1,6 @@
-import { isEmpty } from 'lodash-es';
 import { v4 as uuidv4 } from 'uuid';
 import { defineStore, storeToRefs } from 'pinia';
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, type Ref } from 'vue';
 import { useStorage } from '@vueuse/core';
 
 import type { IGenerateResponse, IImage, IImageObject, ImageBody } from '@/types';
@@ -15,7 +14,16 @@ import { useLocal } from '@/composables/local';
 import { useFetch } from '@/composables/useFetch';
 
 import { MODEL_REGISTRY, type StyleId, type EnhanceMode } from '@visual-ai/shared';
+import { MODEL_IDS } from '@/utils/constants';
 import { createLogger } from '@/utils/logger';
+import {
+  DEFAULT_UPSCALE_SCALE,
+  TRANSFORM_ENDPOINTS,
+  TRANSFORM_SIGNALS,
+  inProgressStorageKey,
+  jobIdStorageKey,
+  type TransformFeature,
+} from '@/utils/transformFeatures';
 
 import { useAppStore } from './app';
 
@@ -31,7 +39,27 @@ const PREMIUM_MODEL_REQUIRES_PRO = 'PREMIUM_MODEL_REQUIRES_PRO';
 /** Error code the API returns with a 402 when the balance cannot cover the generation. */
 const INSUFFICIENT_CREDITS = 'INSUFFICIENT_CREDITS';
 
-type RetryAction = 'generate' | 'upscale' | 'colorize' | 'remove_bg' | 'revive';
+type RetryAction = 'generate' | TransformFeature;
+
+const DEFAULT_UPSCALE_OUTPUT_FORMAT = 'jpg';
+
+/** What a tool job needs; omitted options fall back to each tool's defaults. */
+export interface TransformRequest {
+  image: File;
+  scale?: number;
+  outputFormat?: string;
+  /** Upscale model key. */
+  model?: string;
+  /** Colorize model id. */
+  modelId?: string;
+}
+
+export interface PendingTransform {
+  jobId: string;
+  /** Object URL of the uploaded file: the pending card's preview and the compare "before". */
+  sourceUrl: string;
+  scale?: number;
+}
 
 interface RetryEntry {
   action: RetryAction;
@@ -64,11 +92,15 @@ export const useGenerateStore = defineStore('generate', () => {
   /** Enhancement mode (persisted) — t2i only */
   const enhanceMode = useStorage<EnhanceMode>('visual-ai-enhance-mode', 'auto');
   const removeBgInProgress = ref<boolean>(false);
+  /** The running (or last) job per tool: drives the pending card and the before/after compare. */
+  const pendingTransforms = ref<Partial<Record<TransformFeature, PendingTransform>>>({});
+  /** Upscale factor per finished result id; the API does not store it on the image. */
+  const transformScaleById = ref<Record<string, number>>({});
   const userStore = useUserStore();
   const dialogStore = useDialogStore();
   const appStore = useAppStore();
   const { userId } = storeToRefs(userStore);
-  const { setLocal } = useLocal();
+  const { setLocal, getLocal, removeLocal } = useLocal();
 
   /** The result that was dismissed, so a new unsaved result shows its notice again. */
   const dismissedUnsavedResult = ref<IImageObject | null>(null);
@@ -172,17 +204,12 @@ export const useGenerateStore = defineStore('generate', () => {
         appStore.imageOpen();
         break;
       }
-      case 'upscale':
-        await upscaleImage(entry.payload);
-        break;
-      case 'colorize':
-        await colorizeImage(entry.payload);
-        break;
-      case 'remove_bg':
-        await removeBgImage(entry.payload as { image: File; jobId: string });
-        break;
-      case 'revive':
-        await reviveOldImage(entry.payload);
+      case FeatureType.UPSCALE:
+      case FeatureType.COLORIZE:
+      case FeatureType.REMOVE_BG:
+      case FeatureType.REVIVE:
+        // A fresh jobId: the queue de-duplicates by id, so reusing the failed one never re-runs.
+        await startTransform(entry.action, entry.payload as TransformRequest);
         break;
       default:
         log.error('retryFailed: unknown action', { feature, action: entry.action });
@@ -322,132 +349,123 @@ export const useGenerateStore = defineStore('generate', () => {
     }
   }
 
-  async function upscaleImage(imgData: any) {
-    appStore.sendSignal('upscale_image');
-    images.value = [];
-    clearFeatureError(FeatureType.UPSCALE);
-    clearJobProgress();
-    if (imgData) rememberRetry(FeatureType.UPSCALE, 'upscale', imgData);
+  const transformInProgressRefs: Record<TransformFeature, Ref<boolean>> = {
+    [FeatureType.UPSCALE]: upscaleInProgress,
+    [FeatureType.COLORIZE]: colorizeInProgress,
+    [FeatureType.REMOVE_BG]: removeBgInProgress,
+    [FeatureType.REVIVE]: reviveInProgress,
+  };
 
-    const url = `/generate/upscale/image`;
-    const { image, format, scale, jobId, outputFormat, model } = imgData;
+  /** One flag per tool, mirrored to localStorage so a reload can resume the job. */
+  function setTransformInProgress(feature: TransformFeature, inProgress: boolean) {
+    transformInProgressRefs[feature].value = inProgress;
+    setLocal(inProgressStorageKey(feature), inProgress);
+  }
+
+  function isTransformInProgress(feature: TransformFeature): boolean {
+    return transformInProgressRefs[feature].value;
+  }
+
+  function buildTransformForm(
+    feature: TransformFeature,
+    jobId: string,
+    request: TransformRequest,
+  ): FormData {
     const formData = new FormData();
-    formData.append('feature', 'upscale');
+    formData.append('feature', feature);
     formData.append('userId', userId.value);
-    formData.append('scale', scale);
-    formData.append('format', format);
-    formData.append('image', image);
     formData.append('jobId', jobId);
-    formData.append('outputFormat', outputFormat);
-    if (model) {
-      formData.append('model', model);
+    formData.append('image', request.image);
+    if (feature === FeatureType.UPSCALE) {
+      formData.append('scale', String(request.scale ?? DEFAULT_UPSCALE_SCALE));
+      formData.append('format', inferUploadFormat(request.image));
+      formData.append('outputFormat', request.outputFormat ?? DEFAULT_UPSCALE_OUTPUT_FORMAT);
+      if (request.model) formData.append('model', request.model);
     }
-    const { error } = await useFetch(url, {
-      method: 'POST',
-      body: formData,
-    }).json();
-
-    if (error.value) {
-      log.error('upscaleImage failed', { error: error.value, jobId });
-      if (typeof error.value === 'object' && !isEmpty(error.value)) {
-        setLocal('upscaleInProgress', false);
-        upscaleInProgress.value = false;
-        isLoading.value = false;
-        setFeatureError(FeatureType.UPSCALE, GENERIC_ERROR);
-      }
-      return;
+    if (feature === FeatureType.COLORIZE) {
+      formData.append('modelId', request.modelId ?? MODEL_IDS.COLORIZE_ADVANCED);
     }
+    return formData;
   }
 
-  async function colorizeImage(data: any) {
-    appStore.sendSignal('colorize_image');
-    images.value = [];
-    clearFeatureError(FeatureType.COLORIZE);
-    clearJobProgress();
-    if (data) rememberRetry(FeatureType.COLORIZE, 'colorize', data);
-
-    const url = `/generate/colorize/image`;
-    const { image, modelId, jobId } = data;
-    const formData = new FormData();
-    formData.append('feature', 'colorize');
-    formData.append('userId', userId.value);
-    formData.append('modelId', modelId);
-    formData.append('image', image);
-    if (jobId) formData.append('jobId', jobId);
-    const { error } = await useFetch(url, {
-      method: 'POST',
-      body: formData,
-    }).json();
-
-    if (error.value) {
-      log.error('colorizeImage failed', { error: error.value, modelId });
-      if (typeof error.value === 'object' && !isEmpty(error.value)) {
-        setLocal('colorizeInProgress', false);
-        colorizeInProgress.value = false;
-        isLoading.value = false;
-        setFeatureError(FeatureType.COLORIZE, GENERIC_ERROR);
-      }
-      return;
-    }
+  function failTransform(feature: TransformFeature, message: string) {
+    setTransformInProgress(feature, false);
+    appStore.closeEventSource(feature);
+    setFeatureError(feature, message);
   }
 
-  async function removeBgImage(data: { image: File; jobId: string }) {
-    appStore.sendSignal('remove_bg_image');
-    images.value = [];
-    clearFeatureError(FeatureType.REMOVE_BG);
-    clearJobProgress();
-    if (data) rememberRetry(FeatureType.REMOVE_BG, 'remove_bg', data);
-
-    const url = `/generate/remove-bg/image`;
-    const formData = new FormData();
-    formData.append('feature', 'remove_bg');
-    formData.append('userId', userId.value);
-    formData.append('image', data.image);
-    formData.append('jobId', data.jobId);
-    const { error } = await useFetch(url, {
-      method: 'POST',
-      body: formData,
-    }).json();
-
-    if (error.value) {
-      log.error('removeBgImage failed', { error: error.value, jobId: data.jobId });
-      if (typeof error.value === 'object' && !isEmpty(error.value)) {
-        setLocal('removeBgInProgress', false);
-        removeBgInProgress.value = false;
-        isLoading.value = false;
-        setFeatureError(FeatureType.REMOVE_BG, GENERIC_ERROR);
-      }
-      return;
+  function trackPendingTransform(feature: TransformFeature, pending: PendingTransform) {
+    const previous = pendingTransforms.value[feature];
+    if (previous && previous.sourceUrl !== pending.sourceUrl) {
+      URL.revokeObjectURL(previous.sourceUrl);
     }
+    pendingTransforms.value = { ...pendingTransforms.value, [feature]: pending };
   }
 
-  async function reviveOldImage(data: any) {
-    appStore.sendSignal('revive_image');
+  /**
+   * Single entry point for every image tool (sidebar, chain actions, viewer, retry):
+   * shows the pending card, opens the progress stream, then queues the job.
+   */
+  async function startTransform(feature: TransformFeature, request: TransformRequest) {
+    const jobId = uuidv4();
+    appStore.sendSignal(TRANSFORM_SIGNALS[feature]);
     images.value = [];
-    clearFeatureError(FeatureType.REVIVE);
+    clearFeatureError(feature);
     clearJobProgress();
-    if (data) rememberRetry(FeatureType.REVIVE, 'revive', data);
+    rememberRetry(feature, feature, request);
+    trackPendingTransform(feature, {
+      jobId,
+      sourceUrl: URL.createObjectURL(request.image),
+      scale: feature === FeatureType.UPSCALE ? (request.scale ?? DEFAULT_UPSCALE_SCALE) : undefined,
+    });
+    setTransformInProgress(feature, true);
+    setLocal(jobIdStorageKey(feature), jobId);
+    appStore.openTransformSource(feature, jobId);
 
-    const { image } = data;
-    const formData = new FormData();
-    formData.append('userId', userId.value);
-    formData.append('feature', 'revive');
-    formData.append('image', image);
-    const url = `/generate/revive/image`;
-    const { error } = await useFetch(url, {
-      method: 'POST',
-      body: formData,
-    }).json();
-    if (error.value) {
-      log.error('reviveOldImage failed', { error: error.value });
-      if (typeof error.value === 'object' && !isEmpty(error.value)) {
-        setLocal('reviveInProgress', false);
-        reviveInProgress.value = false;
-        isLoading.value = false;
-        setFeatureError(FeatureType.REVIVE, GENERIC_ERROR);
-      }
+    const { error, data } = await useFetch(
+      TRANSFORM_ENDPOINTS[feature],
+      { method: 'POST', body: buildTransformForm(feature, jobId, request) },
+      { updateDataOnError: true },
+    ).json<{ code?: string; required?: number; available?: number }>();
+    if (!error.value) return;
+
+    if (data.value?.code === INSUFFICIENT_CREDITS) {
+      setTransformInProgress(feature, false);
+      appStore.closeEventSource(feature);
+      const { required = 0, available = 0 } = data.value;
+      dialogStore.showLowCredits({ required, available });
       return;
     }
+    log.error('transform failed to start', { feature, jobId, error: error.value });
+    failTransform(feature, GENERIC_ERROR);
+  }
+
+  /** Reconnects to a job that was still running when the page reloaded. */
+  function resumeTransform(feature: TransformFeature) {
+    let wasRunning = false;
+    let jobId: string | undefined;
+    try {
+      wasRunning = getLocal(inProgressStorageKey(feature)) === true;
+      jobId = getLocal(jobIdStorageKey(feature));
+    } catch (err) {
+      log.warn('resumeTransform: unreadable saved job, clearing it', { feature, err });
+    }
+    if (!wasRunning || !jobId) {
+      // A flag without a readable job can never resolve; drop it so the tool is usable again.
+      removeLocal(inProgressStorageKey(feature));
+      removeLocal(jobIdStorageKey(feature));
+      transformInProgressRefs[feature].value = false;
+      return;
+    }
+    transformInProgressRefs[feature].value = true;
+    appStore.openTransformSource(feature, jobId);
+  }
+
+  /** Remembers the upscale factor of a finished job so its card can say "Upscaled 4×". */
+  function recordTransformResult(feature: TransformFeature, resultId: string | undefined) {
+    const scale = pendingTransforms.value[feature]?.scale;
+    if (!resultId || !scale) return;
+    transformScaleById.value = { ...transformScaleById.value, [resultId]: scale };
   }
 
   watch(isLoading, (newVal) => {
@@ -458,10 +476,13 @@ export const useGenerateStore = defineStore('generate', () => {
 
   return {
     generateImage,
-    upscaleImage,
-    colorizeImage,
-    removeBgImage,
-    reviveOldImage,
+    startTransform,
+    resumeTransform,
+    setTransformInProgress,
+    isTransformInProgress,
+    recordTransformResult,
+    pendingTransforms,
+    transformScaleById,
     clearFeatureError,
     setFeatureError,
     retryFailed,

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import type { IImageObject } from '@/types';
+import { FeatureType, type IImageObject } from '@/types';
 
 import { useImageChainActions } from '@/composables/useImageChainActions';
 import { useShareActions } from '@/composables/useShareActions';
@@ -26,6 +26,8 @@ const shareUrl = computed(() => {
 });
 
 const hasPrompt = computed(() => Boolean(props.item.prompt?.trim()));
+/** A cut-out has no background left to remove. */
+const canRemoveBg = computed(() => props.item.featureType !== FeatureType.REMOVE_BG);
 
 async function handleDownload(event: Event) {
   event.stopPropagation();
@@ -110,7 +112,12 @@ async function handleMoreLikeThis(event: Event) {
       <font-awesome-icon icon="expand" class="tw-h-3 tw-w-3" aria-hidden="true" />
       Upscale this
     </button>
-    <button type="button" class="action-btn action-btn--accent" @click="handleRemoveBg">
+    <button
+      v-if="canRemoveBg"
+      type="button"
+      class="action-btn action-btn--accent"
+      @click="handleRemoveBg"
+    >
       <font-awesome-icon icon="object-ungroup" class="tw-h-3 tw-w-3" aria-hidden="true" />
       Remove background
     </button>

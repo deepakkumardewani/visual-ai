@@ -9,7 +9,12 @@ vi.mock('@/composables/useFetch', () => ({
 }));
 
 import { useFetch } from '@/composables/useFetch';
-import { CheckoutClientError, createCheckoutSession, fetchCheckoutStatus } from './checkoutClient';
+import {
+  CheckoutClientError,
+  createCheckoutSession,
+  createSubscriptionSession,
+  fetchCheckoutStatus,
+} from './checkoutClient';
 
 type FetchJsonResult = {
   data: { value: unknown };
@@ -41,13 +46,15 @@ describe('checkoutClient', () => {
         },
       });
 
+      window.history.replaceState(null, '', '/create/remove_bg?tab=1');
       const result = await createCheckoutSession('pack_300');
 
+      // Only the path is sent back as the return target; the API validates it.
       expect(useFetch).toHaveBeenCalledWith(
         '/payments/checkout',
         expect.objectContaining({
           method: 'POST',
-          body: JSON.stringify({ packId: 'pack_300' }),
+          body: JSON.stringify({ packId: 'pack_300', returnPath: '/create/remove_bg' }),
         }),
       );
       expect(result).toEqual({
@@ -72,6 +79,25 @@ describe('checkoutClient', () => {
       });
 
       await expect(createCheckoutSession('pack_300')).rejects.toThrow('Invalid checkout response');
+    });
+  });
+
+  describe('createSubscriptionSession', () => {
+    it('sends the current path so checkout returns to the page it started on', async () => {
+      mockFetchJson({
+        data: { value: { checkoutUrl: 'https://pay.example/s', sessionId: 'sess_sub' } },
+      });
+      window.history.replaceState(null, '', '/profile');
+
+      await createSubscriptionSession();
+
+      expect(useFetch).toHaveBeenCalledWith(
+        '/payments/subscribe',
+        expect.objectContaining({
+          method: 'POST',
+          body: JSON.stringify({ returnPath: '/profile' }),
+        }),
+      );
     });
   });
 

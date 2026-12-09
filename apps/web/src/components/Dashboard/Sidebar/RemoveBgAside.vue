@@ -1,18 +1,15 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia';
-import { v4 as uuidv4 } from 'uuid';
 import { computed, onMounted, ref } from 'vue';
 import { useUser } from 'vue-clerk';
 
 import { FeatureType } from '@/types';
 
-import { useAppStore } from '@/stores/app';
 import { useDialogStore } from '@/stores/dialog';
 import { useGenerateStore } from '@/stores/generate';
 import { useUserStore } from '@/stores/user';
 
 import { useFeatureSubmit } from '@/composables/useFeatureSubmit';
-import { useLocal } from '@/composables/local';
 
 import FeatureCta from '@/components/Dashboard/FeatureCta.vue';
 import ImageUpload from '@/components/Dashboard/Sidebar/ImageUpload.vue';
@@ -21,13 +18,10 @@ import { getTransformCreditCost } from '@/utils/generationCredits';
 
 const userStore = useUserStore();
 const dialogStore = useDialogStore();
-const appStore = useAppStore();
 const generateStore = useGenerateStore();
-const localStore = useLocal();
 
 const { isSignedIn } = useUser();
 const { credits } = storeToRefs(userStore);
-const { progressUrl } = storeToRefs(appStore);
 const { removeBgInProgress } = storeToRefs(generateStore);
 
 const imageUpload = ref<InstanceType<typeof ImageUpload> | null>(null);
@@ -45,17 +39,7 @@ async function removeBackground() {
   }
   if (!imageUpload.value?.image) return;
 
-  const jobId = uuidv4();
-  localStore.setLocal('removeBgJobId', jobId);
-
-  generateStore.removeBgImage({
-    image: imageUpload.value.image,
-    jobId,
-  });
-  progressUrl.value = `${import.meta.env.VITE_API_BASEPATH}/progress?jobId=${jobId}`;
-  appStore.removeBgOpen();
-  localStorage.setItem('remove_bgInProgress', 'true');
-  removeBgInProgress.value = true;
+  void generateStore.startTransform(FeatureType.REMOVE_BG, { image: imageUpload.value.image });
 }
 
 useFeatureSubmit(FeatureType.REMOVE_BG, {
@@ -63,22 +47,7 @@ useFeatureSubmit(FeatureType.REMOVE_BG, {
   submit: () => removeBackground(),
 });
 
-onMounted(() => {
-  const raw = localStorage.getItem('remove_bgInProgress');
-  if (!raw) return;
-  try {
-    if (JSON.parse(raw) === true) {
-      removeBgInProgress.value = true;
-      const jobId = localStore.getLocal('removeBgJobId');
-      if (jobId) {
-        progressUrl.value = `${import.meta.env.VITE_API_BASEPATH}/progress?jobId=${jobId}`;
-        appStore.removeBgOpen();
-      }
-    }
-  } catch {
-    localStorage.removeItem('remove_bgInProgress');
-  }
-});
+onMounted(() => generateStore.resumeTransform(FeatureType.REMOVE_BG));
 </script>
 
 <template>
@@ -91,6 +60,7 @@ onMounted(() => {
 
     <FeatureCta
       label="Remove background"
+      busy-label="Removing…"
       test-id="remove-bg-cta"
       :cost="creditCost"
       :loading="removeBgInProgress"

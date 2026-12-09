@@ -6,10 +6,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const sendSignal = vi.fn();
 const closeEventSource = vi.fn();
 const imageOpen = vi.fn();
+const openTransformSource = vi.fn();
 const appStoreState = {
   sendSignal,
   closeEventSource,
   imageOpen,
+  openTransformSource,
   progressUrl: '',
   snackbar: false,
   snackbarText: '',
@@ -322,81 +324,114 @@ describe('useGenerateStore', () => {
     expect(store.showUnsavedNotice).toBe(true);
   });
 
-  it('upscaleImage appends form data and handles object errors', async () => {
-    const store = useGenerateStore();
-    await store.upscaleImage({
-      image: new File(['x'], 'a.png'),
-      format: 'png',
-      scale: '2',
-      jobId: 'job_u',
-      outputFormat: 'png',
-      model: 'UPSCALE_IMAGE',
+  describe('startTransform', () => {
+    const file = new File(['x'], 'a.png', { type: 'image/png' });
+
+    beforeEach(() => {
+      URL.createObjectURL = vi.fn(() => 'blob:source');
+      URL.revokeObjectURL = vi.fn();
     });
-    expect(sendSignal).toHaveBeenCalledWith('upscale_image');
-    const form = vi.mocked(useFetch).mock.calls[0][1]!.body as FormData;
-    expect(form.get('feature')).toBe('upscale');
-    expect(form.get('model')).toBe('UPSCALE_IMAGE');
 
-    mockFetchJson({});
-    await store.upscaleImage({
-      image: new File(['x'], 'a.png'),
-      format: 'png',
-      scale: '2',
-      jobId: 'job_u',
-      outputFormat: 'png',
+    function sentForm(): FormData {
+      return vi.mocked(useFetch).mock.calls[0][1]!.body as FormData;
+    }
+
+    it('shows the pending card and opens the stream before the job is queued', async () => {
+      const store = useGenerateStore();
+      let inProgressWhenPosted = false;
+      vi.mocked(useFetch).mockImplementation(() => {
+        inProgressWhenPosted = store.removeBgInProgress;
+        return { json: async () => ({ data: { value: {} }, error: { value: null } }) } as never;
+      });
+
+      await store.startTransform(FeatureType.REMOVE_BG, { image: file });
+
+      expect(inProgressWhenPosted).toBe(true);
+      const jobId = sentForm().get('jobId');
+      expect(jobId).toBeTruthy();
+      expect(openTransformSource).toHaveBeenCalledWith(FeatureType.REMOVE_BG, jobId);
+      expect(store.pendingTransforms.remove_bg).toEqual({
+        jobId,
+        sourceUrl: 'blob:source',
+        scale: undefined,
+      });
+      expect(sendSignal).toHaveBeenCalledWith('remove_bg_image');
+      expect(vi.mocked(useFetch).mock.calls[0][0]).toBe('/generate/remove-bg/image');
     });
-    expect(store.errMsg.upscale).toBeUndefined();
 
-    mockFetchJson({ message: 'fail' });
-    await store.upscaleImage({
-      image: new File(['x'], 'a.png'),
-      format: 'png',
-      scale: '2',
-      jobId: 'job_u',
-      outputFormat: 'png',
+    it('sends upscale options with defaults and remembers the scale', async () => {
+      const store = useGenerateStore();
+      await store.startTransform(FeatureType.UPSCALE, {
+        image: file,
+        scale: 4,
+        model: 'UPSCALE_IMAGE',
+      });
+
+      const form = sentForm();
+      expect(form.get('feature')).toBe('upscale');
+      expect(form.get('scale')).toBe('4');
+      expect(form.get('format')).toBe('png');
+      expect(form.get('outputFormat')).toBe('jpg');
+      expect(form.get('model')).toBe('UPSCALE_IMAGE');
+      expect(store.pendingTransforms.upscale?.scale).toBe(4);
+
+      store.recordTransformResult(FeatureType.UPSCALE, 'result-1');
+      expect(store.transformScaleById['result-1']).toBe(4);
     });
-    expect(store.upscaleInProgress).toBe(false);
-    expect(store.errMsg.upscale).toBeTruthy();
 
-    mockFetchJson('plain failure');
-    await store.upscaleImage({
-      image: new File(['x'], 'a.png'),
-      format: 'png',
-      scale: '2',
-      jobId: 'job_u2',
-      outputFormat: 'png',
+    it('sends the colorize model and every tool its own endpoint and jobId', async () => {
+      const store = useGenerateStore();
+      await store.startTransform(FeatureType.COLORIZE, { image: file });
+      expect(sentForm().get('modelId')).toBe('COLORIZE_ADVANCED');
+
+      await store.startTransform(FeatureType.REVIVE, { image: file });
+      const reviveCall = vi.mocked(useFetch).mock.calls[1];
+      expect(reviveCall[0]).toBe('/generate/revive/image');
+      expect((reviveCall[1]!.body as FormData).get('jobId')).toBeTruthy();
     });
-    expect(store.errMsg.upscale).toBeUndefined();
-  });
 
-  it('colorizeImage, removeBgImage, and reviveOldImage handle success and errors', async () => {
-    const store = useGenerateStore();
-    const file = new File(['x'], 'a.png');
+    it('fails visibly when the job cannot be queued', async () => {
+      const store = useGenerateStore();
+      mockFetchJson({ message: 'boom' });
+      await store.startTransform(FeatureType.COLORIZE, { image: file });
 
-    await store.colorizeImage({ image: file, modelId: 'COLORIZE', jobId: 'j1' });
-    expect(sendSignal).toHaveBeenCalledWith('colorize_image');
+      expect(store.colorizeInProgress).toBe(false);
+      expect(store.errMsg.colorize).toBeTruthy();
+      expect(closeEventSource).toHaveBeenCalledWith(FeatureType.COLORIZE);
+    });
 
-    await store.removeBgImage({ image: file, jobId: 'j2' });
-    expect(sendSignal).toHaveBeenCalledWith('remove_bg_image');
+    it('opens the low-credits dialog instead of an error when credits ran out', async () => {
+      const store = useGenerateStore();
+      vi.mocked(useFetch).mockReturnValue({
+        json: async () => ({
+          data: { value: { code: 'INSUFFICIENT_CREDITS', required: 8, available: 2 } },
+          error: { value: 'Payment Required' },
+        }),
+      } as never);
+      await store.startTransform(FeatureType.UPSCALE, { image: file });
 
-    await store.reviveOldImage({ image: file });
-    expect(sendSignal).toHaveBeenCalledWith('revive_image');
+      expect(store.upscaleInProgress).toBe(false);
+      expect(store.errMsg.upscale).toBeUndefined();
+      expect(useDialogStore().showLowCreditsDialog).toBe(true);
+    });
 
-    mockFetchJson({ message: 'fail' });
-    await store.colorizeImage({ image: file, modelId: 'COLORIZE' });
-    expect(store.errMsg.colorize).toBeTruthy();
-    await store.removeBgImage({ image: file, jobId: 'j2' });
-    expect(store.errMsg.remove_bg).toBeTruthy();
-    await store.reviveOldImage({ image: file });
-    expect(store.errMsg.revive).toBeTruthy();
+    it('retry starts a fresh job for the same file', async () => {
+      const store = useGenerateStore();
+      await store.startTransform(FeatureType.REMOVE_BG, { image: file });
+      const firstJob = sentForm().get('jobId');
+      vi.mocked(useFetch).mockClear();
 
-    mockFetchJson('plain failure');
-    await store.colorizeImage({ image: file, modelId: 'COLORIZE' });
-    expect(store.errMsg.colorize).toBeUndefined();
-    await store.removeBgImage({ image: file, jobId: 'j2' });
-    expect(store.errMsg.remove_bg).toBeUndefined();
-    await store.reviveOldImage({ image: file });
-    expect(store.errMsg.revive).toBeUndefined();
+      await store.retryFailed(FeatureType.REMOVE_BG);
+
+      const retryForm = sentForm();
+      expect(retryForm.get('image')).toBeInstanceOf(File);
+      expect(retryForm.get('jobId')).not.toBe(firstJob);
+      expect(store.removeBgInProgress).toBe(true);
+      expect(openTransformSource).toHaveBeenLastCalledWith(
+        FeatureType.REMOVE_BG,
+        retryForm.get('jobId'),
+      );
+    });
   });
 
   it('retryFailed rebuilds an image payload from the active prompt when none was stored', async () => {
@@ -505,17 +540,17 @@ describe('useGenerateStore', () => {
     expect(useFetch).not.toHaveBeenCalled();
 
     mockFetchJson(null);
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
     await store.generateImage(imageBody);
-    await store.upscaleImage({
-      image: new File(['x'], 'a.png'),
-      format: 'png',
-      scale: '2',
-      jobId: 'job_u',
-      outputFormat: 'png',
-    });
-    await store.colorizeImage({ image: new File(['x'], 'a.png'), modelId: 'm', jobId: 'c' });
-    await store.removeBgImage({ image: new File(['x'], 'a.png'), jobId: 'r' });
-    await store.reviveOldImage({ image: new File(['x'], 'a.png') });
+    for (const feature of [
+      FeatureType.UPSCALE,
+      FeatureType.COLORIZE,
+      FeatureType.REMOVE_BG,
+      FeatureType.REVIVE,
+    ] as const) {
+      await store.startTransform(feature, { image: new File(['x'], 'a.png') });
+    }
 
     vi.mocked(useFetch).mockClear();
     await store.retryFailed(FeatureType.IMAGE);

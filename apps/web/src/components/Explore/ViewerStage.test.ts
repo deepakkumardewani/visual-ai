@@ -41,4 +41,26 @@ describe('ViewerStage', () => {
 
     expect(wrapper.find('.compare-stub').exists()).toBe(true);
   });
+
+  it('replaces a broken main image with the placeholder and retries on the next image', async () => {
+    const wrapper = mount(ViewerStage, {
+      props: {
+        imageUrl: 'https://cdn.example.com/gone.jpg',
+        alt: 'A mountain lake',
+        canPrev: false,
+        canNext: true,
+      },
+      global: { stubs: { SideBySide: true } },
+    });
+
+    await wrapper.get('img.viewer-stage__image').trigger('error');
+    expect(wrapper.find('img.viewer-stage__image').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="image-placeholder"]').exists()).toBe(true);
+    expect(wrapper.text()).not.toContain('A mountain lake');
+
+    await wrapper.setProps({ imageUrl: 'https://cdn.example.com/next.jpg' });
+    expect(wrapper.get('img.viewer-stage__image').attributes('src')).toBe(
+      'https://cdn.example.com/next.jpg',
+    );
+  });
 });

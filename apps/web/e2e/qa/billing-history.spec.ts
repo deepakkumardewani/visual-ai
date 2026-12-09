@@ -135,7 +135,9 @@ test('@medium Empty state when the user has no payments', async ({ page }) => {
   await openProfilePayments(page);
 
   await expect(page.getByText('No receipts yet')).toBeVisible();
-  await expect(page.getByText('Credit purchases will appear here.')).toBeVisible();
+  await expect(
+    page.getByText('Credit purchases and Pro subscription payments will appear here.'),
+  ).toBeVisible();
 });
 
 test('@medium Payment rows persist after reload', async ({ page, request, postSignedWebhook }) => {

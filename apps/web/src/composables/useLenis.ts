@@ -11,6 +11,15 @@ gsap.registerPlugin(ScrollTrigger);
 // without creating a second Lenis instance.
 let instance: Lenis | null = null;
 
+/** Breathing room above a target that has no `scroll-margin-top` of its own. */
+const DEFAULT_SCROLL_OFFSET_PX = 8;
+
+/** Reads the target's CSS `scroll-margin-top` so Lenis clears fixed bars like native scrolling does. */
+function scrollMarginTop(el: Element | null): number {
+  if (!el) return 0;
+  return Number.parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+}
+
 export interface ScrollToSectionOptions {
   /** Runs once the scroll has landed, e.g. to move focus without interrupting it. */
   onComplete?: () => void;
@@ -21,11 +30,12 @@ export function scrollToSection(
   target: string | HTMLElement,
   options: ScrollToSectionOptions = {},
 ) {
+  const el = typeof target === 'string' ? document.querySelector(target) : target;
   if (instance) {
-    instance.scrollTo(target, { offset: -8, onComplete: () => options.onComplete?.() });
+    const offset = -(scrollMarginTop(el) || DEFAULT_SCROLL_OFFSET_PX);
+    instance.scrollTo(target, { offset, onComplete: () => options.onComplete?.() });
     return;
   }
-  const el = typeof target === 'string' ? document.querySelector(target) : target;
   el?.scrollIntoView({ behavior: 'auto', block: 'start' });
   // The native fallback jumps instantly, so the scroll has already landed.
   options.onComplete?.();

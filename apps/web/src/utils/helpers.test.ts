@@ -170,6 +170,17 @@ describe('store-backed helpers', () => {
     expect(hideImage).toHaveBeenCalled();
   });
 
+  it('deleteImage untracks only the deleted id, keeping other in-flight deletes', async () => {
+    const generate = useGenerateStore();
+    useUserStore().history = [imageObject()];
+    generate.deletingImageIds = ['other'];
+    mockFetchJson({ data: { value: { imageId: 'gen_1' } }, error: { value: null } });
+
+    await deleteImage({ stopPropagation: vi.fn() } as unknown as Event, imageObject());
+
+    expect(generate.deletingImageIds).toEqual(['other']);
+  });
+
   it('deleteImage clears the deleting flag when the request fails', async () => {
     const generate = useGenerateStore();
     mockFetchJson({ data: { value: null }, error: { value: { message: 'nope' } } });

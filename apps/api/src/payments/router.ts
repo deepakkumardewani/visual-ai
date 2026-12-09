@@ -60,7 +60,13 @@ paymentsApiRouter.post(
         const currency = packCurrencyForCountry(await resolveCountry(req, req.query.country))
 
         try {
-            const result = await createCheckout({ userId, packId, currency, email })
+            const result = await createCheckout({
+                userId,
+                packId,
+                currency,
+                email,
+                returnPath: req.body?.returnPath,
+            })
             res.status(201).json(result)
         } catch (error) {
             if (error instanceof UnknownPackError) {
@@ -86,7 +92,11 @@ paymentsApiRouter.post(
         const email = getSessionEmail(req)
 
         try {
-            const result = await createSubscriptionCheckout(userId, email)
+            const result = await createSubscriptionCheckout({
+                userId,
+                email,
+                returnPath: req.body?.returnPath,
+            })
             res.status(201).json(result)
         } catch (error) {
             if (error instanceof AlreadySubscribedError) {

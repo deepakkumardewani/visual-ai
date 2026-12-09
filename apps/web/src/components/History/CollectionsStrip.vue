@@ -14,6 +14,7 @@ import Popover from '@/components/primitives/Popover.vue';
 import Tooltip from '@/components/primitives/Tooltip.vue';
 
 import { thumbUrl } from '@/utils/cloudinaryUrl';
+import { getStoredImageUrl } from '@/utils/storedImageUrl';
 import { ENABLE_COLLECTION_ALL, ENABLE_COLLECTION_CREATE } from '@/utils/history-collection-ui';
 
 const collectionsStore = useCollectionsStore();
@@ -44,13 +45,7 @@ onMounted(() => {
 });
 
 function getThumbUrl(image: IImage | undefined) {
-  if (!image) return '';
-  const cloudinaryBaseUrl = import.meta.env.VITE_CLOUDINARY_BASE_URL;
-  const publicId = image.aiImagePublicId ?? image.enhancedPublicId;
-  if (publicId) {
-    return thumbUrl(`${cloudinaryBaseUrl}/${publicId}`);
-  }
-  return thumbUrl(image.aiImageUrl ?? image.enhancedImageUrl);
+  return thumbUrl(getStoredImageUrl(image));
 }
 
 function coverUrls(collection: CollectionListItem): string[] {

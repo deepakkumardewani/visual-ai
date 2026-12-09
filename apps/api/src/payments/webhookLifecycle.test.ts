@@ -398,54 +398,59 @@ describe("subscription top-up of the daily balance (webhook level)", () => {
     })
 })
 
+/** Legacy pack_200 price; legacy packs need no currency in metadata. */
+const PACK_200_PRICE_MINOR = 13_000
+
+function sendPayment(overrides: {
+    id: string
+    type: string
+    paymentId?: string
+    amount?: number
+    currency?: string
+    sessionId?: string
+    method?: string
+    subscriptionId?: string
+    metadata?: Record<string, string>
+}) {
+    const {
+        id,
+        type,
+        paymentId = "pay_1",
+        amount = PACK_200_PRICE_MINOR,
+        currency = "INR",
+        sessionId,
+        method,
+        subscriptionId,
+        metadata = { userId: "user_1", packId: "pack_200" },
+    } = overrides
+    const body = JSON.stringify({
+        type,
+        timestamp: "2026-04-01T10:00:00.000Z",
+        business_id: "biz_1",
+        data: {
+            payment_id: paymentId,
+            total_amount: amount,
+            currency,
+            checkout_session_id: sessionId,
+            payment_method: method,
+            subscription_id: subscriptionId,
+            metadata,
+        },
+    })
+    return request(app)
+        .post("/webhooks/payments")
+        .set("content-type", "application/json")
+        .set(sign(body, id))
+        .send(body)
+}
+
 describe("credit pack payment webhooks (signed payload through router and service)", () => {
-    const PACK_200_PRICE_MINOR = 13_000
     const PACK_200_CREDITS = 200
 
     beforeEach(() => {
         db.state.user = freshUser()
         db.state.paymentRowUpdates = []
     })
-
-    function sendPayment(overrides: {
-        id: string
-        type: string
-        paymentId?: string
-        amount?: number
-        currency?: string
-        sessionId?: string
-        method?: string
-        metadata?: Record<string, string>
-    }) {
-        const {
-            id,
-            type,
-            paymentId = "pay_1",
-            amount = PACK_200_PRICE_MINOR,
-            currency = "INR",
-            sessionId,
-            method,
-            metadata = { userId: "user_1", packId: "pack_200" },
-        } = overrides
-        const body = JSON.stringify({
-            type,
-            timestamp: "2026-04-01T10:00:00.000Z",
-            business_id: "biz_1",
-            data: {
-                payment_id: paymentId,
-                total_amount: amount,
-                currency,
-                checkout_session_id: sessionId,
-                payment_method: method,
-                metadata,
-            },
-        })
-        return request(app)
-            .post("/webhooks/payments")
-            .set("content-type", "application/json")
-            .set(sign(body, id))
-            .send(body)
-    }
 
     it("grants the pack once and ignores a replay of the same payment", async () => {
         await sendPayment({ id: "p1", type: "payment.succeeded", sessionId: "cks_1" }).expect(200)
@@ -502,6 +507,100 @@ describe("credit pack payment webhooks (signed payload through router and servic
         await sendPayment({ id: "p1", type: "payment.succeeded", metadata }).expect(200)
 
         expect(user().credits).toBe(0)
+        expect(user().payments).toEqual([])
+    })
+})
+
+describe("Pro subscription payment webhooks (signed payload through router and service)", () => {
+    const PRO_CHARGE_MINOR = 57_027
+
+    beforeEach(() => {
+        db.state.user = freshUser()
+        db.state.paymentRowUpdates = []
+    })
+
+    function sendProPayment(id: string, type = "payment.succeeded", paymentId = "pay_sub_1") {
+        return sendPayment({
+            id,
+            type,
+            paymentId,
+            amount: PRO_CHARGE_MINOR,
+            sessionId: "cks_sub_1",
+            method: "card",
+            subscriptionId: "sub_1",
+            metadata: { userId: "user_1" },
+        })
+    }
+
+    it("upgrades to Pro and records the payment for the staging checkout sequence", async () => {
+        await sendProPayment("p1").expect(200)
+        await send({
+            id: "s1",
+            type: "subscription.active",
+            at: "2026-04-01T10:00:05.000Z",
+        }).expect(200)
+
+        expect(user()).toMatchObject({
+            plan: "pro",
+            dailyCredits: 50,
+            credits: 0,
+            subscription: { status: "active", providerSubscriptionId: "sub_1" },
+            payments: [
+                {
+                    providerPaymentId: "pay_sub_1",
+                    status: "completed",
+                    amount: PRO_CHARGE_MINOR / 100,
+                    currency: "INR",
+                    description: "Pro subscription",
+                    paymentMethod: "card",
+                },
+            ],
+        })
+        expect(user().payments[0]).not.toHaveProperty("packId")
+    })
+
+    it("records a subscription payment without granting credits or changing the plan", async () => {
+        await sendProPayment("p1").expect(200)
+
+        expect(user()).toMatchObject({ plan: "free", credits: 0 })
+        expect(user().payments).toHaveLength(1)
+        expect(db.state.paymentRowUpdates).toEqual([
+            [
+                { providerPaymentId: "pay_sub_1", userId: "user_1" },
+                { $set: expect.objectContaining({ status: "completed", amount: 570.27 }) },
+                { upsert: true },
+            ],
+        ])
+    })
+
+    it("records each renewal once, even when re-delivered", async () => {
+        await sendProPayment("p1").expect(200)
+        await sendProPayment("p1").expect(200)
+        await sendProPayment("p2", "payment.succeeded", "pay_sub_2").expect(200)
+
+        expect(user().payments.map((row) => row.providerPaymentId)).toEqual([
+            "pay_sub_1",
+            "pay_sub_2",
+        ])
+    })
+
+    it("records a failed subscription charge as failed", async () => {
+        await sendProPayment("p1", "payment.failed").expect(200)
+
+        expect(user().payments).toMatchObject([
+            { status: "failed", description: "Pro subscription" },
+        ])
+    })
+
+    it("rejects an unsigned subscription payment", async () => {
+        const body = JSON.stringify({ type: "payment.succeeded", data: {} })
+        await request(app)
+            .post("/webhooks/payments")
+            .set("content-type", "application/json")
+            .set(sign(body, "p1", "whsec_" + Buffer.from("wrong").toString("base64")))
+            .send(body)
+            .expect(401)
+
         expect(user().payments).toEqual([])
     })
 })

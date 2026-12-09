@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { faGem } from '@/plugins/icons';
+import { faGem, faSpinner } from '@/plugins/icons';
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
 
 import { useHeaderBreakpoint } from '@/composables/useHeaderBreakpoint';
+import { isPaymentProcessing } from '@/payments/usePaymentReturn';
 import { useDialogStore } from '@/stores/dialog';
 import { useUserStore } from '@/stores/user';
 
@@ -13,17 +14,29 @@ import UserMenu from '@/components/Header/UserMenu.vue';
 import Tooltip from '@/components/primitives/Tooltip.vue';
 
 const UPGRADE_LABEL = 'Upgrade to Pro';
+const PROCESSING_LABEL = 'Payment processing…';
 
 const { isMobile, isTablet } = useHeaderBreakpoint();
 const dialogStore = useDialogStore();
 const { isPro, isReady } = storeToRefs(useUserStore());
 
 const isIconOnly = computed(() => isMobile.value || isTablet.value);
-const showUpgrade = computed(() => isReady.value && !isPro.value);
+const showUpgrade = computed(() => isReady.value && !isPro.value && !isPaymentProcessing.value);
 </script>
 
 <template>
   <ReferralOffer v-if="!isMobile" :icon-only="isIconOnly" />
+
+  <span
+    v-if="isPaymentProcessing"
+    data-testid="payment-processing"
+    role="status"
+    :aria-label="PROCESSING_LABEL"
+    class="upgrade-button tw-inline-flex tw-h-11 tw-items-center tw-gap-1.5 tw-rounded-full tw-border tw-border-gold/40 tw-bg-gold/10 tw-px-3 tw-text-sm tw-font-semibold tw-text-gold"
+  >
+    <font-awesome-icon :icon="faSpinner" spin class="tw-text-xs" aria-hidden="true" />
+    <span v-if="!isIconOnly">{{ PROCESSING_LABEL }}</span>
+  </span>
 
   <template v-if="showUpgrade">
     <Tooltip v-if="isIconOnly" :text="UPGRADE_LABEL" placement="bottom">

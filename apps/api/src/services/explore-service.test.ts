@@ -1,7 +1,8 @@
+import sift from "sift"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { UserModel as User } from "../models/user.js"
-import { getExploreFeed, getExploreItemById } from "./explore-service.js"
+import { getExploreFeed, getExploreItemById, UPLOADED_IMAGE_FILTER } from "./explore-service.js"
 
 const VALID_ID = "507f1f77bcf86cd799439011"
 const VALID_ID_2 = "507f191e810c19729de860ea"
@@ -75,6 +76,57 @@ describe("getExploreFeed", () => {
             createdAt: CREATED_AT.toISOString(),
         })
         expect(result.nextCursor).toBeNull()
+    })
+
+    it("prefers the stored Cloudinary URL so rows from another cloud still resolve", async () => {
+        const prodUrl =
+            "https://res.cloudinary.com/prod-cloud/image/upload/v1790973302/user1/img-abc.jpg"
+        vi.mocked(User.aggregate).mockResolvedValue([exploreRow({ aiImageUrl: prodUrl })])
+
+        const result = await getExploreFeed({ excludeUserId: "viewer_1" })
+
+        expect(result.items[0]?.imageUrl).toBe(
+            "https://res.cloudinary.com/prod-cloud/image/upload/q_auto,f_auto/v1790973302/user1/img-abc.jpg",
+        )
+    })
+
+    it("only lists rows whose image finished uploading", async () => {
+        vi.mocked(User.aggregate).mockResolvedValue([])
+
+        await getExploreFeed({ excludeUserId: "viewer_1" })
+
+        const [pipeline] = vi.mocked(User.aggregate).mock.calls[0]
+        expect(pipeline[1]).toEqual({
+            $match: expect.objectContaining(UPLOADED_IMAGE_FILTER),
+        })
+    })
+
+    it.each([
+        ["a missing public id", undefined, false],
+        ["a null public id", null, false],
+        ["an empty public id (upload pending or failed)", "", false],
+        ["an uploaded public id", "user1/img-abc", true],
+    ])("the uploaded-image filter treats %s as listable=%s", (_label, publicId, listable) => {
+        // sift is the matcher Mongoose itself uses, so this evaluates the real query operators.
+        const matches = sift(UPLOADED_IMAGE_FILTER as Parameters<typeof sift>[0])
+        const row = {
+            history: {
+                images: [
+                    { aiImagePublicId: publicId, aiImageUrl: "https://replicate.delivery/x.webp" },
+                ],
+            },
+        }
+        expect(matches(row)).toBe(listable)
+    })
+
+    it("keeps legacy rows that stored a Cloudinary URL without a public id", () => {
+        const matches = sift(UPLOADED_IMAGE_FILTER as Parameters<typeof sift>[0])
+        const row = {
+            history: {
+                images: [{ aiImageUrl: "https://res.cloudinary.com/c/image/upload/a.jpg" }],
+            },
+        }
+        expect(matches(row)).toBe(true)
     })
 
     it("falls back to aiImageUrl when public id is absent", async () => {
@@ -193,13 +245,16 @@ describe("getExploreFeed", () => {
             $match: Record<string, unknown>
         }
         expect(matchStage.$match.userId).toEqual({ $ne: "viewer_1" })
-        expect(matchStage.$match.$or).toEqual([
-            { "history.createdAt": { $lt: CREATED_AT } },
+        expect(matchStage.$match.$and).toEqual([
             {
-                "history.createdAt": CREATED_AT,
-                "history._id": { $lt: expect.anything() },
+                $or: [
+                    { "history.createdAt": { $lt: CREATED_AT } },
+                    { "history.createdAt": CREATED_AT, "history._id": { $lt: expect.anything() } },
+                ],
             },
         ])
+        // The cursor must not replace the uploaded-image `$or`.
+        expect(matchStage.$match.$or).toEqual(UPLOADED_IMAGE_FILTER.$or)
     })
 
     it("rejects invalid cursors", async () => {
@@ -263,7 +318,10 @@ describe("getExploreItemById", () => {
 
         const [pipeline] = vi.mocked(User.aggregate).mock.calls[0]
         expect(pipeline[1]).toEqual({
-            $match: expect.objectContaining({ "history.isPrivate": { $ne: true } }),
+            $match: expect.objectContaining({
+                "history.isPrivate": { $ne: true },
+                ...UPLOADED_IMAGE_FILTER,
+            }),
         })
     })
 

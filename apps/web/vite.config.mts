@@ -84,6 +84,7 @@ export default defineConfig(({ mode }) => ({
     // Mirrors the root config so tests pass without a local .env (e.g. in CI).
     env: {
       VITE_TELEMETRYDECK_APP_ID: 'vitest-test-app-id',
+      VITE_CLOUDINARY_BASE_URL: 'https://res.cloudinary.com/test/image/upload',
     },
     // Node 25+ ships an experimental global localStorage that throws without --localstorage-file
     // and shadows happy-dom's implementation; disable it in test workers (mirrors the root config).

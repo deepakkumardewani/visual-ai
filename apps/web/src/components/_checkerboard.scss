@@ -1,0 +1,33 @@
+// Checkerboard behind transparent images (remove-bg cut-outs), tuned per theme so the
+// pattern reads on both dark and light surfaces.
+$dark-base: #161411;
+$dark-square: #2a2622;
+$light-base: #ece7df;
+$light-square: #ddd6cb;
+$square-size: 16px;
+
+@mixin pattern($base, $square) {
+  background-color: $base;
+  background-image:
+    linear-gradient(45deg, $square 25%, transparent 25%),
+    linear-gradient(-45deg, $square 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, $square 75%),
+    linear-gradient(-45deg, transparent 75%, $square 75%);
+  background-size: $square-size $square-size;
+  background-position:
+    0 0,
+    0 calc($square-size / 2),
+    calc($square-size / 2) calc($square-size / -2),
+    calc($square-size / -2) 0;
+}
+
+// Use inside a scoped selector: dark by default, light when the app is not in dark mode.
+// No :global() here — Vue rewrites `:global(x) .y` to a bare `x`, which painted <html>.
+// Scoped CSS only tags the last compound, so a plain ancestor `html` selector is safe.
+@mixin checkerboard {
+  @include pattern($dark-base, $dark-square);
+
+  html:not(.tw-dark) & {
+    @include pattern($light-base, $light-square);
+  }
+}

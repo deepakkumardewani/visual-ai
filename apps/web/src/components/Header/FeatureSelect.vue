@@ -137,7 +137,8 @@ void iconComponent;
       data-testid="feature-select-trigger"
       aria-haspopup="listbox"
       :aria-expanded="isOpen"
-      class="feature-select__trigger tw-flex tw-h-11 tw-w-full tw-items-center tw-gap-2 tw-rounded-md tw-border tw-border-border/60 tw-bg-surface-1/50 tw-pl-2.5 tw-pr-1.5 md:tw-pl-3 md:tw-pr-2 tw-text-left tw-transition-colors tw-duration-fast hover:tw-border-accent/40 hover:tw-bg-surface-2 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent"
+      class="feature-select__trigger tw-flex tw-h-11 tw-items-center tw-gap-1 tw-rounded-md tw-border tw-border-border/60 tw-bg-surface-1/50 tw-px-2 sm:tw-w-full sm:tw-gap-2 sm:tw-pl-2.5 sm:tw-pr-1.5 md:tw-pl-3 md:tw-pr-2 tw-text-left tw-transition-colors tw-duration-fast hover:tw-border-accent/40 hover:tw-bg-surface-2 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent"
+      :title="feature.title"
       @click="toggle"
       @keydown="onTriggerKeydown"
     >
@@ -147,12 +148,12 @@ void iconComponent;
         <component :is="resolveIcon(feature.icon)" />
       </span>
       <span
-        class="feature-select__label tw-min-w-0 tw-flex-1 tw-truncate tw-text-sm tw-font-medium tw-text-ink-primary"
+        class="feature-select__label tw-sr-only sm:tw-not-sr-only sm:tw-min-w-0 sm:tw-flex-1 sm:tw-truncate tw-text-sm tw-font-medium tw-text-ink-primary"
       >
         {{ feature.title }}
       </span>
       <span
-        class="tw-flex tw-h-6 tw-w-6 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-sm tw-bg-surface-2/80 tw-text-ink-muted tw-transition-transform tw-duration-fast"
+        class="tw-flex tw-h-6 tw-w-4 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-sm sm:tw-w-6 sm:tw-bg-surface-2/80 tw-text-ink-muted tw-transition-transform tw-duration-fast"
         :class="{ 'tw-rotate-180': isOpen }"
         aria-hidden="true"
       >
@@ -161,11 +162,12 @@ void iconComponent;
     </button>
 
     <transition name="feature-select-fade">
+      <!-- Below sm the trigger sits ~4.25rem from the viewport edge; cap the panel so it keeps a 1rem gutter. -->
       <div
         v-if="isOpen"
         role="listbox"
         data-testid="feature-select-menu"
-        class="feature-select__panel tw-absolute tw-left-0 tw-top-full tw-z-50 tw-mt-2 tw-min-w-[17rem] tw-overflow-hidden tw-rounded-md tw-border tw-border-border tw-bg-surface-1 tw-p-1.5 tw-shadow-elevated"
+        class="feature-select__panel tw-absolute tw-left-0 tw-top-full tw-z-50 tw-mt-2 tw-w-[calc(100vw-5.25rem)] tw-max-w-[17rem] sm:tw-w-auto sm:tw-min-w-[17rem] sm:tw-max-w-none tw-overflow-hidden tw-rounded-md tw-border tw-border-border tw-bg-surface-1 tw-p-1.5 tw-shadow-elevated"
       >
         <button
           v-for="(item, index) in features"

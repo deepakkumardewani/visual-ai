@@ -56,10 +56,14 @@ describe("createSubscriptionCheckout", () => {
         })
     })
 
-    it("creates a checkout for a free user and passes the return URL", async () => {
+    it("creates a checkout for a free user and returns to the requested page", async () => {
         const { select } = mockStoredUser({ plan: PLAN.FREE })
 
-        const result = await createSubscriptionCheckout("user_1", "a@b.com")
+        const result = await createSubscriptionCheckout({
+            userId: "user_1",
+            email: "a@b.com",
+            returnPath: "/create/remove_bg",
+        })
 
         expect(result).toEqual({ checkoutUrl: "https://pay.example/sub", sessionId: "cks_sub_1" })
         expect(User.findOne).toHaveBeenCalledWith({ userId: "user_1" })
@@ -67,13 +71,23 @@ describe("createSubscriptionCheckout", () => {
         expect(mockProvider.createSubscriptionCheckout).toHaveBeenCalledWith({
             userId: "user_1",
             email: "a@b.com",
-            returnUrl: "https://visual-ai.app/checkout/return",
+            returnUrl: "https://visual-ai.app/create/remove_bg",
         })
+    })
+
+    it("falls back to /create when the requested return path points off-site", async () => {
+        mockStoredUser({ plan: PLAN.FREE })
+
+        await createSubscriptionCheckout({ userId: "user_1", returnPath: "//evil.com/create" })
+
+        expect(mockProvider.createSubscriptionCheckout).toHaveBeenCalledWith(
+            expect.objectContaining({ returnUrl: "https://visual-ai.app/create" }),
+        )
     })
 
     it("creates a checkout when the user record does not exist", async () => {
         mockStoredUser(null)
-        await expect(createSubscriptionCheckout("ghost")).resolves.toMatchObject({
+        await expect(createSubscriptionCheckout({ userId: "ghost" })).resolves.toMatchObject({
             sessionId: "cks_sub_1",
         })
     })
@@ -88,7 +102,7 @@ describe("createSubscriptionCheckout", () => {
             },
         })
 
-        await expect(createSubscriptionCheckout("user_1")).rejects.toMatchObject({
+        await expect(createSubscriptionCheckout({ userId: "user_1" })).rejects.toMatchObject({
             name: "AlreadySubscribedError",
             message: PAYMENTS_MESSAGES.ALREADY_SUBSCRIBED,
         })
@@ -104,7 +118,7 @@ describe("createSubscriptionCheckout", () => {
                 currentPeriodEnd: FUTURE,
             },
         })
-        await expect(createSubscriptionCheckout("user_1")).resolves.toBeDefined()
+        await expect(createSubscriptionCheckout({ userId: "user_1" })).resolves.toBeDefined()
     })
 
     it("allows resubscribing after a cancelled subscription", async () => {
@@ -116,7 +130,7 @@ describe("createSubscriptionCheckout", () => {
                 currentPeriodEnd: FUTURE,
             },
         })
-        await expect(createSubscriptionCheckout("user_1")).resolves.toBeDefined()
+        await expect(createSubscriptionCheckout({ userId: "user_1" })).resolves.toBeDefined()
     })
 
     it("allows resubscribing after the subscription expired", async () => {
@@ -124,14 +138,14 @@ describe("createSubscriptionCheckout", () => {
             plan: PLAN.FREE,
             subscription: { status: SUBSCRIPTION_STATUS.EXPIRED, currentPeriodEnd: PAST },
         })
-        await expect(createSubscriptionCheckout("user_1")).resolves.toBeDefined()
+        await expect(createSubscriptionCheckout({ userId: "user_1" })).resolves.toBeDefined()
     })
 
     it("wraps provider failures as sanitized ProviderApiError", async () => {
         mockStoredUser({ plan: PLAN.FREE })
         mockProvider.createSubscriptionCheckout.mockRejectedValue(new Error("down sk_live_abc"))
 
-        await expect(createSubscriptionCheckout("user_1")).rejects.toMatchObject({
+        await expect(createSubscriptionCheckout({ userId: "user_1" })).rejects.toMatchObject({
             name: "ProviderApiError",
             message: "down [redacted]",
         })
@@ -141,7 +155,9 @@ describe("createSubscriptionCheckout", () => {
         const lean = vi.fn().mockRejectedValue(new Error("mongo offline"))
         User.findOne.mockReturnValue({ select: () => ({ lean }) })
 
-        await expect(createSubscriptionCheckout("user_1")).rejects.toThrow("mongo offline")
+        await expect(createSubscriptionCheckout({ userId: "user_1" })).rejects.toThrow(
+            "mongo offline",
+        )
         expect(mockProvider.createSubscriptionCheckout).not.toHaveBeenCalled()
     })
 })

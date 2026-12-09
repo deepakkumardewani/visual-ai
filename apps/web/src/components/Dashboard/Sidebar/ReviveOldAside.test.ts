@@ -82,7 +82,7 @@ describe('ReviveOldAside', () => {
     const { wrapper, pinia } = mountAside(null);
     useUserStore(pinia).credits = 20;
     const revive = vi
-      .spyOn(useGenerateStore(pinia), 'reviveOldImage')
+      .spyOn(useGenerateStore(pinia), 'startTransform')
       .mockImplementation(async () => {});
     await wrapper.getComponent(FeatureCta).vm.$emit('click');
     expect(revive).not.toHaveBeenCalled();
@@ -94,23 +94,25 @@ describe('ReviveOldAside', () => {
     useUserStore(pinia).credits = 20;
     useUserStore(pinia).userId = 'user-9';
     const generate = useGenerateStore(pinia);
-    const revive = vi.spyOn(generate, 'reviveOldImage').mockImplementation(async () => {});
-    vi.spyOn(useAppStore(pinia), 'reviveOpen').mockImplementation(async () => {});
+    const revive = vi
+      .spyOn(generate, 'startTransform')
+      .mockImplementation(async (feature) => generate.setTransformInProgress(feature, true));
+    vi.spyOn(useAppStore(pinia), 'openTransformSource').mockImplementation(async () => {});
 
     await wrapper.getComponent(FeatureCta).vm.$emit('click');
 
-    expect(revive).toHaveBeenCalledWith({ image: photo });
+    expect(revive).toHaveBeenCalledWith(FeatureType.REVIVE, { image: photo });
     expect(generate.reviveInProgress).toBe(true);
     expect(localStorage.getItem('reviveInProgress')).toBe('true');
-    expect(useAppStore(pinia).progressUrl).toContain('userId=user-9');
     expect(trySubmitFeature(FeatureType.REVIVE)).toBe(false);
   });
 
   it('restores an in-progress revive from localStorage', () => {
     localStorage.setItem('reviveInProgress', 'true');
+    localStorage.setItem('reviveJobId', JSON.stringify('saved-job'));
     const pinia = createPinia();
     setActivePinia(pinia);
-    vi.spyOn(useAppStore(pinia), 'reviveOpen').mockImplementation(async () => {});
+    vi.spyOn(useAppStore(pinia), 'openTransformSource').mockImplementation(async () => {});
     mount(ReviveOldAside, {
       global: {
         plugins: [pinia],

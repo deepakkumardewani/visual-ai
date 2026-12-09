@@ -11,6 +11,10 @@ export const PAYMENT_STATUS = {
 
 export type PaymentStatus = (typeof PAYMENT_STATUS)[keyof typeof PAYMENT_STATUS]
 
+export const PAYMENT_DESCRIPTION = {
+    PRO_SUBSCRIPTION: "Pro subscription",
+} as const
+
 export const CHECKOUT_SESSION_STATUS = {
     PENDING: "pending",
     SUCCEEDED: "succeeded",

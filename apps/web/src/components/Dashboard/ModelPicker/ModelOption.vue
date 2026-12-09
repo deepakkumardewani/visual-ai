@@ -9,15 +9,26 @@ import { useUserStore } from '@/stores/user';
 
 import { useDashboardMotion } from '@/composables/useDashboardMotion';
 import { getModelBestForHint, getModelLogoUrl } from '@/utils/models';
+import { pluralize } from '@/utils/pluralize';
 
 import PremiumLockBadge from '@/components/Dashboard/ModelPicker/PremiumLockBadge.vue';
 import ProviderIcon from '@/components/primitives/ProviderIcon.vue';
 import Tooltip from '@/components/primitives/Tooltip.vue';
 
-const props = defineProps<{
-  model: Model;
-  selected?: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    model: Model;
+    selected?: boolean;
+    /** Off under a company header, which already shows the logo once for the whole group. */
+    showLogo?: boolean;
+  }>(),
+  { selected: false, showLogo: true },
+);
+
+// The tip clears the picker surface (popover or sheet) instead of covering neighbouring rows.
+const TOOLTIP_BOUNDARY = '[role="dialog"]';
+// 8px header padding + 20px logo + 8px gap: the model name lines up under the company name.
+const INDENT_UNDER_HEADER_CLASS = 'tw-pl-9';
 
 const emit = defineEmits<{
   select: [];
@@ -33,7 +44,10 @@ const creditCost = computed(() => props.model.creditCost ?? 1);
 // Only models whose registry entry accepts a reference image show the icon.
 // Missing `max` means a single image, matching stores/aside.ts.
 const imageInput = computed(() => MODEL_REGISTRY[props.model.id as ModelKey]?.fields?.imageInput);
-const referenceTooltip = computed(() => `Up to ${imageInput.value?.max ?? 1} reference images`);
+const referenceTooltip = computed(() => {
+  const max = imageInput.value?.max ?? 1;
+  return max === 1 ? 'Accepts 1 reference image' : `Up to ${pluralize(max, 'reference image')}`;
+});
 const bestFor = computed(() => getModelBestForHint(props.model));
 const isLocked = computed(() => !isPro.value && requiresPro(props.model.id));
 // Not aria-disabled: a locked option stays actionable (it opens the upgrade prompt).
@@ -55,23 +69,26 @@ function onClick() {
     role="option"
     :aria-selected="selected"
     data-testid="model-option"
-    class="tw-flex tw-h-11 tw-w-full tw-items-center tw-gap-3 tw-rounded-chip tw-px-2 tw-text-left hover:tw-bg-surface-2 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-accent focus-visible:tw-outline-offset-[3px]"
+    class="tw-flex tw-h-11 tw-w-full tw-items-center tw-gap-3 tw-rounded-chip tw-pr-2 tw-text-left hover:tw-bg-surface-2 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-accent focus-visible:tw-outline-offset-[3px]"
     :class="[
       interactiveTransition,
       pressable,
+      showLogo ? 'tw-pl-2' : INDENT_UNDER_HEADER_CLASS,
       selected ? 'tw-bg-surface-2 tw-ring-1 tw-ring-accent/30' : '',
     ]"
     :data-locked="isLocked || undefined"
     :aria-describedby="isLocked ? lockHintId : undefined"
     @click="onClick"
   >
-    <img
-      v-if="logoUrl"
-      :src="logoUrl"
-      :alt="`${model.title} logo`"
-      class="tw-h-7 tw-w-7 tw-shrink-0 tw-rounded tw-object-contain tw-bg-surface-2"
-    />
-    <ProviderIcon v-else :provider="model.provider" size="sm" />
+    <template v-if="showLogo">
+      <img
+        v-if="logoUrl"
+        :src="logoUrl"
+        :alt="`${model.title} logo`"
+        class="tw-h-7 tw-w-7 tw-shrink-0 tw-rounded tw-object-contain tw-bg-surface-2"
+      />
+      <ProviderIcon v-else :provider="model.provider" size="sm" />
+    </template>
 
     <span
       data-testid="model-option-label"
@@ -92,7 +109,12 @@ function onClick() {
       >
     </span>
 
-    <Tooltip v-if="imageInput" :text="referenceTooltip">
+    <Tooltip
+      v-if="imageInput"
+      :text="referenceTooltip"
+      placement="side"
+      :side-boundary="TOOLTIP_BOUNDARY"
+    >
       <span
         data-testid="reference-image-icon"
         class="tw-inline-flex tw-text-xs tw-text-ink-muted"

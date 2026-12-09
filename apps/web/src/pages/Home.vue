@@ -58,15 +58,4 @@ useScrollTriggerHygiene();
 :deep(.nav__theme-btn) {
   display: none;
 }
-
-/*
- * The FAQ is shared with the FAQ page and feature landers, so its block
- * rhythm and left edge are brought in line with the scenes from the outside:
- * same half-gap padding. The column stays centred, so only the gutters are
- * set as margin; a left --home-edge margin pushed it right on wide screens.
- */
-.home :deep(.faq) {
-  margin: 0 var(--home-gutter);
-  padding: var(--home-section-y) 0;
-}
 </style>

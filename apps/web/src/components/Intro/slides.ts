@@ -1,3 +1,5 @@
+import type { ComingSoonEntry } from '@/utils/comingSoon';
+
 export interface IntroSlideData {
   id: string;
   title: string;
@@ -9,6 +11,8 @@ export interface IntroSlideData {
   /** Intrinsic media size; reserves layout space so the stage never shifts. */
   width: number;
   height: number;
+  /** Upcoming tool: a still poster, never played, with no tour action. */
+  soon?: boolean;
 }
 
 const MEDIA_WIDTH = 960;
@@ -115,4 +119,17 @@ export const INTRO_SLIDES: readonly IntroSlideData[] = [
   ),
 ];
 
-export const INTRO_SLIDE_COUNT = INTRO_SLIDES.length;
+/** Static poster slides for flagged surfaces that are still off; flipping a flag drops its slide. */
+export function comingSoonSlides(entries: readonly ComingSoonEntry[]): IntroSlideData[] {
+  return entries.map((entry) => ({
+    id: `soon-${entry.flagKey}`,
+    title: entry.label,
+    description: entry.tagline,
+    sources: [],
+    poster: `/intro/coming-soon-${entry.flagKey}.webp`,
+    alt: `Illustration for ${entry.label}, coming soon`,
+    width: MEDIA_WIDTH,
+    height: MEDIA_HEIGHT,
+    soon: true,
+  }));
+}

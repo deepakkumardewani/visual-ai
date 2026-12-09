@@ -2,6 +2,8 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CHAIN_ACTION_LABELS, useDialogStore } from '@/stores/dialog';
+import { useUserStore } from '@/stores/user';
+import { CHAIN_CONFIRM_SKIP_UNDER, writeChainConfirmSkip } from '@/utils/chainConfirmSkip';
 
 describe('useDialogStore', () => {
   beforeEach(() => {
@@ -133,5 +135,51 @@ describe('useDialogStore', () => {
     const store = useDialogStore();
     store.resolveChainAction(true);
     expect(store.showChainActionDialog).toBe(false);
+  });
+
+  describe("don't ask again", () => {
+    beforeEach(() => {
+      localStorage.clear();
+      const user = useUserStore();
+      user.userId = 'user_1';
+      user.credits = 100;
+    });
+
+    it('confirms cheap actions without opening the dialog once the user opted out', async () => {
+      writeChainConfirmSkip('user_1', true);
+      const store = useDialogStore();
+      await expect(store.confirmChainAction({ action: 'upscale', creditCost: 2 })).resolves.toBe(
+        true,
+      );
+      expect(store.showChainActionDialog).toBe(false);
+    });
+
+    it('still asks for actions at the threshold, for other users, and when credits are short', () => {
+      writeChainConfirmSkip('user_1', true);
+      const store = useDialogStore();
+      void store.confirmChainAction({ action: 'upscale', creditCost: CHAIN_CONFIRM_SKIP_UNDER });
+      expect(store.showChainActionDialog).toBe(true);
+      store.resolveChainAction(false);
+
+      useUserStore().userId = 'user_2';
+      void store.confirmChainAction({ action: 'upscale', creditCost: 2 });
+      expect(store.showChainActionDialog).toBe(true);
+      store.resolveChainAction(false);
+
+      useUserStore().userId = 'user_1';
+      useUserStore().credits = 1;
+      void store.confirmChainAction({ action: 'upscale', creditCost: 2 });
+      expect(store.showChainActionDialog).toBe(true);
+    });
+
+    it('asks when storage is unavailable', () => {
+      const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+        throw new Error('blocked');
+      });
+      const store = useDialogStore();
+      void store.confirmChainAction({ action: 'upscale', creditCost: 2 });
+      expect(store.showChainActionDialog).toBe(true);
+      getItem.mockRestore();
+    });
   });
 });

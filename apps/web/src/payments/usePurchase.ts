@@ -1,7 +1,5 @@
-import { storeToRefs } from 'pinia';
 import { ref } from 'vue';
 
-import { useAppStore } from '@/stores/app';
 import { useUserStore } from '@/stores/user';
 import type { CreditPackId } from '@visual-ai/shared';
 
@@ -15,6 +13,8 @@ import {
 } from './checkoutClient';
 import { PAYMENT_POLL_INTERVAL_MS, PAYMENT_POLL_TIMEOUT_MS, PAYMENT_TOAST } from './constants';
 import { openDodoCheckout } from './dodoOverlay';
+import { showPaymentToast as showToast } from './paymentToast';
+import { clearPendingCheckout, savePendingCheckout } from './pendingCheckout';
 
 export type PurchaseOutcome = 'succeeded' | 'failed' | 'timeout' | 'cancelled';
 export type SubscribeOutcome = PurchaseOutcome | 'already_pro';
@@ -25,14 +25,6 @@ function sleep(ms: number) {
   return new Promise<void>((resolve) => {
     setTimeout(resolve, ms);
   });
-}
-
-function showToast(message: string) {
-  const appStore = useAppStore();
-  const { snackbar, snackbarTimeout, snackbarText } = storeToRefs(appStore);
-  snackbarText.value = message;
-  snackbarTimeout.value = 4000;
-  snackbar.value = true;
 }
 
 async function pollUntilTerminal(sessionId: string): Promise<CheckoutSessionStatus> {
@@ -73,9 +65,12 @@ export function usePurchase() {
 
     try {
       const { checkoutUrl, sessionId } = await createCheckoutSession(packId);
+      // Dodo may redirect the whole page back; the return handler needs to know what was bought.
+      savePendingCheckout({ kind: 'pack', sessionId });
       await openDodoCheckout(checkoutUrl);
 
       const terminal = await pollUntilTerminal(sessionId);
+      clearPendingCheckout();
 
       if (terminal === 'succeeded') {
         await userStore.getUserDetails();
@@ -109,10 +104,13 @@ export function usePurchase() {
     isPurchasing.value = true;
 
     try {
-      const { checkoutUrl } = await createSubscriptionSession();
+      const { checkoutUrl, sessionId } = await createSubscriptionSession();
+      savePendingCheckout({ kind: 'subscription', sessionId });
       await openDodoCheckout(checkoutUrl);
 
-      if (await pollUntilPro()) {
+      const becamePro = await pollUntilPro();
+      clearPendingCheckout();
+      if (becamePro) {
         showToast(PAYMENT_TOAST.SUBSCRIBED);
         return 'succeeded';
       }

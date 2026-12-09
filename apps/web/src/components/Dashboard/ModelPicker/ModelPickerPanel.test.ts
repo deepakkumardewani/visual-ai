@@ -12,6 +12,9 @@ const mountPanel = () =>
     props: { models: MODELS, selectedModel: MODELS[0] },
   });
 
+// A model logo image, or the ProviderIcon fallback when the model has none.
+const LOGO = 'img, [aria-label$="provider icon"]';
+
 const idsIn = (wrapper: ReturnType<typeof mountPanel>, section: string) =>
   wrapper.get(`[data-testid="model-section-${section}"]`).findAll('[data-testid="model-option"]')
     .length;
@@ -62,7 +65,7 @@ describe('ModelPickerPanel', () => {
     for (const section of ['free', 'pro']) {
       const root = wrapper.get(`[data-testid="model-section-${section}"]`);
       const headers = root.findAll('[data-testid="model-company-header"]');
-      const names = headers.map((h) => h.text());
+      const names = headers.map((h) => h.get('[data-testid="model-company-name"]').text());
       expect(names.length).toBeGreaterThan(0);
       expect(new Set(names).size).toBe(names.length);
       expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
@@ -81,6 +84,35 @@ describe('ModelPickerPanel', () => {
         .findAll('[data-testid="model-company-header"]').length;
     expect(count('free')).toBe(new Set(free.map(company)).size);
     expect(count('pro')).toBe(new Set(premium.map(company)).size);
+  });
+
+  it('wraps each company as a group labelled by its header', () => {
+    const groups = mountPanel().findAll('[data-testid="model-company-group"]');
+    expect(groups.length).toBeGreaterThan(0);
+    const ids = new Set<string>();
+    for (const group of groups) {
+      expect(group.attributes('role')).toBe('group');
+      const header = group.get('[data-testid="model-company-header"]');
+      expect(group.attributes('aria-labelledby')).toBe(header.attributes('id'));
+      ids.add(header.attributes('id')!);
+    }
+    expect(ids.size).toBe(groups.length);
+  });
+
+  it('shows the logo once on the company header, not on its model rows', () => {
+    const groups = mountPanel().findAll('[data-testid="model-company-group"]');
+    for (const group of groups) {
+      for (const option of group.findAll('[data-testid="model-option"]')) {
+        expect(option.find(LOGO).exists()).toBe(false);
+      }
+    }
+  });
+
+  it('keeps per-model logos in Featured, which mixes providers without headers', () => {
+    const featured = mountPanel().get('[data-testid="model-section-featured"]');
+    for (const option of featured.findAll('[data-testid="model-option"]')) {
+      expect(option.find(LOGO).exists()).toBe(true);
+    }
   });
 
   it('has no company headers in the Featured section', () => {
@@ -148,6 +180,17 @@ describe('ModelPickerPanel', () => {
       );
     });
 
+    it('company header counts reflect only the filtered models', async () => {
+      const wrapper = mountPanel();
+      const target = MODELS.find((m) => !PREMIUM_MODEL_KEYS.includes(m.id as ModelKey))!;
+      await search(wrapper, target.title);
+      for (const group of wrapper.findAll('[data-testid="model-company-group"]')) {
+        const rows = group.findAll('[data-testid="model-option"]').length;
+        const label = rows === 1 ? '1 model' : `${rows} models`;
+        expect(group.get('[data-testid="model-company-count"]').text()).toBe(label);
+      }
+    });
+
     it('shows the empty state with the trimmed query when nothing matches', async () => {
       const wrapper = mountPanel();
       await search(wrapper, '  zzzz-no-such-model  ');
@@ -184,6 +227,27 @@ describe('ModelPickerPanel', () => {
       await search(wrapper, target.title);
       await wrapper.get('[data-testid="model-option"]').trigger('click');
       expect(wrapper.emitted('selectModel')).toHaveLength(1);
+    });
+  });
+
+  describe('scroll container', () => {
+    it('is the positioning context for sticky headers and contains overscroll', () => {
+      const classes = mountPanel().get('div').classes();
+      expect(classes).toContain('tw-relative');
+      expect(classes).toContain('tw-overscroll-contain');
+      expect(classes).toContain('tw-overflow-y-auto');
+    });
+
+    it('caps its height to the room the popover reports as available', () => {
+      const classes = mountPanel().get('div').classes().join(' ');
+      expect(classes).toContain('var(--popover-available-h');
+    });
+
+    it('does not apply the popover height cap in sheet mode', () => {
+      const wrapper = mount(ModelPickerPanel, {
+        props: { models: MODELS, selectedModel: MODELS[0], sheet: true },
+      });
+      expect(wrapper.get('div').classes().join(' ')).not.toContain('--popover-available-h');
     });
   });
 });

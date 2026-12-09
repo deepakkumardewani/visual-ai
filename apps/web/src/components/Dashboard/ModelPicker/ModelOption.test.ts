@@ -152,9 +152,29 @@ describe('ModelOption', () => {
       const icon = mount(ModelOption, { props: { model } }).find(REF_ICON);
       expect(icon.exists()).toBe(Boolean(imageInput));
       if (imageInput) {
-        expect(icon.attributes('aria-label')).toBe(`Up to ${imageInput.max ?? 1} reference images`);
+        const max = imageInput.max ?? 1;
+        expect(icon.attributes('aria-label')).toBe(
+          max === 1 ? 'Accepts 1 reference image' : `Up to ${max} reference images`,
+        );
       }
     }
+  });
+
+  it('places the reference tooltip beside the picker surface so it never covers other rows', () => {
+    const model = MODELS.find((m) => MODEL_REGISTRY[m.id as ModelKey]?.fields?.imageInput)!;
+    const tooltip = mount(ModelOption, { props: { model } }).findComponent({ name: 'Tooltip' });
+    expect(tooltip.props('placement')).toBe('side');
+    expect(tooltip.props('sideBoundary')).toBe('[role="dialog"]');
+  });
+
+  it('hides the logo and indents the row when showLogo is false', () => {
+    const model = FLUX_MODES[2];
+    const wrapper = mount(ModelOption, { props: { model, showLogo: false } });
+    expect(wrapper.find('img').exists()).toBe(false);
+    expect(wrapper.findComponent({ name: 'ProviderIcon' }).exists()).toBe(false);
+    const option = wrapper.get('[data-testid="model-option"]');
+    expect(option.classes()).toContain('tw-pl-9');
+    expect(option.text()).toContain(model.title);
   });
 
   it('renders every row at the same fixed height class', () => {

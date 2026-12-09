@@ -8,7 +8,7 @@ import { useFlagsStore } from '@/stores/flags';
 
 import {
   tabFromRouteName,
-  visibleNavGroups,
+  navGroupsWithSoon,
   type NavMenuGroupDef,
   type NavMenuItem,
 } from '@/utils/dashboardRoutes';
@@ -20,8 +20,8 @@ const router = useRouter();
 /** One group open at a time keeps the sticky mobile header short. */
 const openGroupId = ref<NavMenuGroupDef['id'] | null>(null);
 
-const activeTab = computed(() => tabFromRouteName(route.name));
-const navGroups = computed(() => visibleNavGroups(flagsStore.isEnabled));
+const activeTab = computed(() => tabFromRouteName(route.name, route.params));
+const navGroups = computed(() => navGroupsWithSoon(flagsStore.isEnabled));
 const openGroup = computed(() => navGroups.value.find((group) => group.id === openGroupId.value));
 
 const panelId = (group: NavMenuGroupDef) => `nav-accordion-panel-${group.id}`;
@@ -68,7 +68,11 @@ function navigate(item: NavMenuItem) {
           type="button"
           :data-testid="`nav-accordion-item-${item.routeName}`"
           :aria-current="route.name === item.routeName ? 'page' : undefined"
-          class="tw-flex tw-min-h-11 tw-w-full tw-items-center tw-gap-3 tw-rounded-chip tw-border-0 tw-bg-transparent tw-px-2 tw-text-left tw-text-sm tw-text-ink-primary tw-transition-colors tw-duration-fast hover:tw-bg-surface-2 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-accent motion-reduce:tw-transition-none"
+          :aria-disabled="item.soon ? 'true' : undefined"
+          :aria-label="item.soon ? `${item.label}, coming soon` : undefined"
+          :data-soon="item.soon ? 'true' : undefined"
+          :class="item.soon ? 'tw-text-ink-muted' : 'tw-text-ink-primary'"
+          class="tw-flex tw-min-h-11 tw-w-full tw-items-center tw-gap-3 tw-rounded-chip tw-border-0 tw-bg-transparent tw-px-2 tw-text-left tw-text-sm tw-transition-colors tw-duration-fast hover:tw-bg-surface-2 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-accent motion-reduce:tw-transition-none"
           @click="navigate(item)"
         >
           <svg
@@ -88,6 +92,13 @@ function navigate(item: NavMenuItem) {
           <span class="tw-min-w-0 tw-flex-1 tw-truncate">
             {{ item.label }}
             <span class="tw-text-xs tw-text-ink-muted">{{ item.description }}</span>
+          </span>
+          <span
+            v-if="item.soon"
+            aria-hidden="true"
+            class="tw-shrink-0 tw-rounded-full tw-border tw-border-border tw-bg-surface-2 tw-px-2 tw-py-0.5 tw-text-[0.6875rem] tw-font-semibold tw-uppercase tw-tracking-wider tw-text-ink-muted"
+          >
+            Soon
           </span>
         </button>
       </li>

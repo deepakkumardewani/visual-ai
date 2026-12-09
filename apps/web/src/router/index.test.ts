@@ -44,15 +44,30 @@ describe('router feature flags', () => {
     expect(router.resolve(path).meta.flag).toBe(flag);
   });
 
-  it.each(FLAGGED_PATHS)('redirects %s to /create when its flag is off', async (path) => {
-    await router.push(path);
-    expect(router.currentRoute.value.path).toBe('/create');
-  });
+  it.each(FLAGGED_PATHS)(
+    'shows the coming-soon page for %s when its flag is off',
+    async (path, flag) => {
+      await router.push(path);
+      expect(router.currentRoute.value.name).toBe('coming-soon');
+      expect(router.currentRoute.value.path).toBe(`/coming-soon/${flag}`);
+    },
+  );
 
-  it('redirects signed-out visitors to /create, not signin, when the flag is off', async () => {
+  it('shows coming soon, not signin, to signed-out visitors when the flag is off', async () => {
     isSignedIn.value = false;
     await router.push('/video');
-    expect(router.currentRoute.value.path).toBe('/create');
+    expect(router.currentRoute.value.path).toBe('/coming-soon/video');
+  });
+
+  it('sends a stale coming-soon URL to the live surface once the flag is on', async () => {
+    setFlags(['video']);
+    await router.push('/coming-soon/video');
+    expect(router.currentRoute.value.path).toBe('/video');
+  });
+
+  it('404s an unknown coming-soon flag', async () => {
+    await router.push('/coming-soon/nope');
+    expect(router.currentRoute.value.name).toBe('not-found');
   });
 
   it.each(FLAGGED_PATHS)('opens %s when only its flag is on', async (path, flag) => {
