@@ -44,7 +44,12 @@ defineExpose({ focusSelected: () => stage.value?.focusSelected() });
     </div>
 
     <div v-if="samples" id="feature-stage" class="hero__media">
-      <FeatureStage ref="stage" v-model:selected="selected" :samples="samples" :hint-key="landing.feature" />
+      <FeatureStage
+        ref="stage"
+        v-model:selected="selected"
+        :samples="samples"
+        :hint-key="landing.feature"
+      />
     </div>
   </header>
 </template>

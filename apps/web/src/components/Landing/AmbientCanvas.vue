@@ -171,7 +171,11 @@ onBeforeUnmount(() => {
   &__vignette {
     position: absolute;
     inset: 0;
-    background: radial-gradient(120% 90% at 50% 35%, transparent 55%, rgb(var(--tw-canvas) / 0.55) 100%);
+    background: radial-gradient(
+      120% 90% at 50% 35%,
+      transparent 55%,
+      rgb(var(--tw-canvas) / 0.55) 100%
+    );
   }
 }
 </style>
