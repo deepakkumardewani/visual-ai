@@ -63,7 +63,12 @@ vi.mock("./lib/errors.js", async () => {
     return actual
 })
 
-vi.mock("./lib/logger.js", () => ({ logger }))
+vi.mock("./lib/logger.js", () => ({ logger, createLogger: () => logger }))
+const logsRouter = Object.assign(
+    vi.fn((_req: unknown, _res: unknown, next: () => void) => next()),
+    { use: vi.fn() },
+)
+vi.mock("./routes/logs.js", () => ({ logsRouter }))
 
 vi.mock("./services/flag-service.js", () => ({ seedFlags }))
 
@@ -87,6 +92,7 @@ const paymentsWebhookRouter = Object.assign(
 vi.mock("./payments/webhookRouter.js", () => ({ paymentsWebhookRouter }))
 
 const { app } = await import("./app.js")
+const reqLog = { error: vi.fn(), warn: vi.fn() }
 const { HttpError } = await import("./lib/errors.js")
 
 function errorHandlers() {
@@ -117,6 +123,14 @@ describe("app", () => {
         })
     })
 
+    it("mounts /logs before the global body parsers", () => {
+        const layers = app._router.stack as Array<{ name?: string; handle: unknown }>
+        const logsIndex = layers.findIndex((layer) => layer.handle === logsRouter)
+        const jsonIndex = layers.findIndex((layer) => layer.name === "jsonParser")
+        expect(logsIndex).toBeGreaterThan(-1)
+        expect(logsIndex).toBeLessThan(jsonIndex)
+    })
+
     it("mounts webhook, health, and application routers", () => {
         const handles = app._router.stack.map((layer: { handle: unknown }) => layer.handle)
         expect(handles).toContain(webhookRouter)
@@ -137,19 +151,22 @@ describe("app", () => {
     it("maps HttpError to the error status and message", () => {
         const handler = errorHandlers().at(-1).handle
         const res = { status: vi.fn().mockReturnThis(), json: vi.fn() }
-        const req = { method: "GET", url: "/fail" }
+        const req = { method: "GET", url: "/fail", log: reqLog }
 
         handler(new HttpError(403, "nope"), req, res, vi.fn())
 
         expect(res.status).toHaveBeenCalledWith(403)
         expect(res.json).toHaveBeenCalledWith({ error: "nope" })
-        expect(logger.error).toHaveBeenCalled()
+        // 4xx is client noise, so it logs at warn; only 5xx is an error.
+        expect(reqLog.warn).toHaveBeenCalledTimes(1)
+        expect(reqLog.error).not.toHaveBeenCalled()
+        expect(logger.error).not.toHaveBeenCalled()
     })
 
     it("maps unknown errors to 500", () => {
         const handler = errorHandlers().at(-1).handle
         const res = { status: vi.fn().mockReturnThis(), json: vi.fn() }
-        const req = { method: "POST", url: "/boom" }
+        const req = { method: "POST", url: "/boom", log: reqLog }
 
         handler(new Error("kaboom"), req, res, vi.fn())
 
@@ -160,7 +177,7 @@ describe("app", () => {
     it("uses a fallback message when the thrown value is not an Error", () => {
         const handler = errorHandlers().at(-1).handle
         const res = { status: vi.fn().mockReturnThis(), json: vi.fn() }
-        const req = { method: "GET", url: "/weird" }
+        const req = { method: "GET", url: "/weird", log: reqLog }
 
         handler("string-error", req, res, vi.fn())
 
@@ -203,6 +220,7 @@ describe("app", () => {
         expect(ignore({ url: "/health" })).toBe(true)
         expect(ignore({ url: "/progress?jobId=1" })).toBe(true)
         expect(ignore({ url: "/generate/image" })).toBe(true)
+        expect(ignore({ url: "/logs" })).toBe(true)
         expect(ignore({ url: "/users" })).toBe(false)
         expect(ignore({})).toBe(false)
     })
@@ -216,7 +234,10 @@ describe("app", () => {
         )
         expect(pinoCapture.options.serializers.req()).toBeUndefined()
         expect(pinoCapture.options.serializers.res()).toBeUndefined()
-        expect(typeof pinoCapture.options.genReqId()).toBe("string")
+        const idRes = { setHeader: vi.fn() }
+        const id = pinoCapture.options.genReqId({ headers: {} }, idRes)
+        expect(typeof id).toBe("string")
+        expect(idRes.setHeader).toHaveBeenCalledWith("X-Request-Id", id)
     })
 
     it("adds origin to access logs when the client sends Origin", () => {

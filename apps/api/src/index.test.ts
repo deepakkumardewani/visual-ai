@@ -9,6 +9,8 @@ const closeWorker = vi.fn().mockResolvedValue(undefined)
 const quit = vi.fn().mockResolvedValue("OK")
 const startGenerationWorker = vi.fn(() => ({ close: closeWorker }))
 const logger = { error: vi.fn(), info: vi.fn() }
+const closeLogTransports = vi.fn().mockResolvedValue(undefined)
+const STATUS_MESSAGE = "Remote logging disabled (test)"
 
 vi.mock("./app.js", () => ({
     app: { use, listen },
@@ -27,7 +29,11 @@ vi.mock("./lib/errors.js", async () => {
     return actual
 })
 
-vi.mock("./lib/logger.js", () => ({ logger }))
+vi.mock("./lib/logger.js", () => ({
+    logger,
+    closeLogTransports,
+    remoteLoggingStatusMessage: STATUS_MESSAGE,
+}))
 
 vi.mock("./queue/generation-worker.js", () => ({
     startGenerationWorker,
@@ -67,46 +73,13 @@ describe("API bootstrap", () => {
         expect(logger.info).toHaveBeenCalledWith(
             "API listening on port 9090 (http://api.test:9090)",
         )
+        expect(logger.info).toHaveBeenCalledWith(STATUS_MESSAGE)
     })
 
-    it("registers an error handler that returns HttpError status", async () => {
-        await import("./index.js")
-        const { HttpError } = await import("./lib/errors.js")
-
-        const errorMw = use.mock.calls.find((call) => call[0].length === 4)?.[0]
-        const res = { status: vi.fn().mockReturnThis(), json: vi.fn() }
-
-        errorMw(new HttpError(401, "no token"), { path: "/x", method: "GET" }, res, vi.fn())
-
-        expect(res.status).toHaveBeenCalledWith(401)
-        expect(res.json).toHaveBeenCalledWith({ message: "no token", status: 401 })
-    })
-
-    it("registers an error handler that returns 500 for unknown errors", async () => {
+    it("does not register its own error or 404 handlers (app.ts owns them)", async () => {
         await import("./index.js")
 
-        const errorMw = use.mock.calls.find((call) => call[0].length === 4)?.[0]
-        const res = { status: vi.fn().mockReturnThis(), json: vi.fn() }
-
-        errorMw(new Error("boom"), { path: "/x", method: "POST" }, res, vi.fn())
-
-        expect(res.status).toHaveBeenCalledWith(500)
-        expect(res.json).toHaveBeenCalledWith({
-            message: "Internal server error",
-            status: 500,
-        })
-    })
-
-    it("registers a 404 catch-all", async () => {
-        await import("./index.js")
-
-        const notFound = use.mock.calls.find((call) => call[0].length === 2)?.[0]
-        const res = { status: vi.fn().mockReturnThis(), json: vi.fn() }
-
-        notFound({}, res)
-
-        expect(res.status).toHaveBeenCalledWith(404)
-        expect(res.json).toHaveBeenCalledWith({ message: "404 - Not Found" })
+        expect(use).not.toHaveBeenCalled()
     })
 
     it("closes the worker and Redis on SIGTERM", async () => {
@@ -117,6 +90,7 @@ describe("API bootstrap", () => {
         await vi.waitFor(() => {
             expect(closeWorker).toHaveBeenCalledTimes(1)
             expect(quit).toHaveBeenCalledTimes(1)
+            expect(closeLogTransports).toHaveBeenCalledTimes(1)
             expect(process.exit).toHaveBeenCalledWith(0)
         })
         expect(logger.info).toHaveBeenCalledWith("SIGTERM signal received")
@@ -130,8 +104,39 @@ describe("API bootstrap", () => {
         await vi.waitFor(() => {
             expect(closeWorker).toHaveBeenCalledTimes(1)
             expect(quit).toHaveBeenCalledTimes(1)
+            expect(closeLogTransports).toHaveBeenCalledTimes(1)
             expect(process.exit).toHaveBeenCalledWith(0)
         })
         expect(logger.info).toHaveBeenCalledWith("SIGINT signal received")
+    })
+
+    it("flushes log transports last, after the worker and Redis have closed", async () => {
+        const order: string[] = []
+        closeWorker.mockImplementationOnce(async () => void order.push("worker"))
+        quit.mockImplementationOnce(async () => void order.push("redis"))
+        closeLogTransports.mockImplementationOnce(async () => void order.push("transports"))
+        await import("./index.js")
+
+        listeners.SIGTERM[0]()
+
+        await vi.waitFor(() => expect(process.exit).toHaveBeenCalledWith(0))
+        expect(order).toEqual(["worker", "redis", "transports"])
+    })
+
+    it("still flushes log transports when closing the worker fails", async () => {
+        closeWorker.mockRejectedValueOnce(new Error("worker stuck"))
+        await import("./index.js")
+
+        listeners.SIGTERM[0]()
+
+        await vi.waitFor(() => expect(process.exit).toHaveBeenCalledWith(1))
+        expect(closeLogTransports).toHaveBeenCalledTimes(1)
+    })
+
+    it("does not register extra signal handlers beyond SIGTERM and SIGINT", async () => {
+        await import("./index.js")
+
+        expect(listeners.SIGTERM).toHaveLength(1)
+        expect(listeners.SIGINT).toHaveLength(1)
     })
 })

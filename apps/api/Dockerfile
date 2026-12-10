@@ -55,6 +55,11 @@ COPY --from=builder /app/node_modules ./node_modules
 # We keep node_modules to ensure the exact same dependency resolution as build time
 RUN find ./node_modules -type d -name '.bin' -prune -o -type d -name '*.test.*' -prune
 
+# Placed late so a new git sha only invalidates the layers after it, not the copies above.
+# Git sha stamped on every log event (passed by scripts/deploy.sh); never set RELEASE in .env.prod/.env.staging
+ARG RELEASE=unknown
+ENV RELEASE=$RELEASE
+
 # Switch to non-root user
 USER nodejs
 

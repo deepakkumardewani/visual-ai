@@ -110,4 +110,44 @@ describe("resolveErrorStatus", () => {
         expect(resolveErrorStatus(new Error("boom"))).toBe(500)
         expect(resolveErrorStatus("boom")).toBe(500)
     })
+
+    it("maps body-parser 413 entity.too.large to 413", () => {
+        const error = Object.assign(new Error("request entity too large"), {
+            status: 413,
+            statusCode: 413,
+            type: "entity.too.large",
+        })
+
+        expect(resolveErrorStatus(error)).toBe(413)
+    })
+
+    it("maps body-parser 400 entity.parse.failed to 400", () => {
+        const error = Object.assign(new SyntaxError("Unexpected token"), {
+            status: 400,
+            type: "entity.parse.failed",
+        })
+
+        expect(resolveErrorStatus(error)).toBe(400)
+    })
+
+    it("keeps 500 when a 4xx status has no string type", () => {
+        expect(resolveErrorStatus(Object.assign(new Error("x"), { status: 413 }))).toBe(500)
+        expect(resolveErrorStatus(Object.assign(new Error("x"), { status: 413, type: 5 }))).toBe(500)
+    })
+
+    it("keeps 500 for non-4xx statuses even with a type", () => {
+        for (const status of [200, 302, 399, 500, 503, 99999]) {
+            expect(resolveErrorStatus({ status, type: "entity.too.large" })).toBe(500)
+        }
+    })
+
+    it("keeps 500 when status is not a number", () => {
+        expect(resolveErrorStatus({ status: "413", type: "entity.too.large" })).toBe(500)
+    })
+
+    it("prefers an HttpError status over body-parser fields", () => {
+        const error = Object.assign(new NotFoundError(), { status: 413, type: "entity.too.large" })
+
+        expect(resolveErrorStatus(error)).toBe(404)
+    })
 })

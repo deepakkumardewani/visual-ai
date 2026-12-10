@@ -7,3 +7,4 @@ export * from './models/index.js';
 export * from './pricing/currencyMap.js';
 export * from './pricing/format.js';
 export * from './utils/cloudinaryUrl.js';
+export * from './logs/contract.js';
