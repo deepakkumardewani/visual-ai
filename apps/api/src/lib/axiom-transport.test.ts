@@ -88,7 +88,8 @@ describe("axiom-transport", () => {
         it("reports both flags enabled outside test with a token and datasets", async () => {
             envMock.AXIOM_DATASET_API = "api-ds"
             envMock.AXIOM_DATASET_WEB = "web-ds"
-            const { isRemoteLoggingEnabled, isWebShippingEnabled } = await import("./axiom-transport.js")
+            const { isRemoteLoggingEnabled, isWebShippingEnabled } =
+                await import("./axiom-transport.js")
 
             expect(isRemoteLoggingEnabled).toBe(true)
             expect(isWebShippingEnabled).toBe(true)
@@ -196,7 +197,8 @@ describe("axiom-transport", () => {
         it("ends every open transport and resolves once they close", async () => {
             const first = nextTransport()
             const second = nextTransport()
-            const { createAxiomTransport, closeLogTransports } = await import("./axiom-transport.js")
+            const { createAxiomTransport, closeLogTransports } =
+                await import("./axiom-transport.js")
             createAxiomTransport("a")
             createAxiomTransport("b")
 
@@ -214,7 +216,8 @@ describe("axiom-transport", () => {
 
         it("only ends a transport once across repeated calls", async () => {
             const transport = nextTransport()
-            const { createAxiomTransport, closeLogTransports } = await import("./axiom-transport.js")
+            const { createAxiomTransport, closeLogTransports } =
+                await import("./axiom-transport.js")
             createAxiomTransport("a")
 
             await closeLogTransports()

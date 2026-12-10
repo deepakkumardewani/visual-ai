@@ -52,7 +52,10 @@ describe("web-log-service (remote logging disabled)", () => {
     beforeEach(() => {
         vi.resetModules()
         transportMock.mockReset()
-        redisExec.mockResolvedValue([[null, 1], [null, 1]])
+        redisExec.mockResolvedValue([
+            [null, 1],
+            [null, 1],
+        ])
         envMock.AXIOM_TOKEN = undefined
         envMock.AXIOM_DATASET_WEB = undefined
         envMock.NODE_ENV = "test"
@@ -75,7 +78,9 @@ describe("web-log-service (remote logging disabled)", () => {
         Object.assign(envMock, overrides)
         const { forwardWebLogs } = await import("./web-log-service.js")
 
-        expect(() => forwardWebLogs([event, { ...event, level: "warn" }], { ip: "1.2.3.4" })).not.toThrow()
+        expect(() =>
+            forwardWebLogs([event, { ...event, level: "warn" }], { ip: "1.2.3.4" }),
+        ).not.toThrow()
 
         expect(transportMock).not.toHaveBeenCalled()
     })

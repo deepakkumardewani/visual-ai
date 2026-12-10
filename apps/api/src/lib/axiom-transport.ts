@@ -97,7 +97,9 @@ export function createAxiomLogger({
         {
             level: "trace",
             base: omitBaseRelease ? baseWithoutRelease : buildBaseFields(service),
-            ...(levelAsLabel ? { formatters: { level: (label: string) => ({ level: label }) } } : {}),
+            ...(levelAsLabel
+                ? { formatters: { level: (label: string) => ({ level: label }) } }
+                : {}),
         },
         transport,
     )

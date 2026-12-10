@@ -35,7 +35,11 @@ describe("axiom-transport-target", () => {
 
         expect(result).toEqual({ stream: true })
         expect(axiomTransportMock).toHaveBeenCalledWith(
-            expect.objectContaining({ token: TOKEN, dataset: DATASET, onError: expect.any(Function) }),
+            expect.objectContaining({
+                token: TOKEN,
+                dataset: DATASET,
+                onError: expect.any(Function),
+            }),
         )
     })
 

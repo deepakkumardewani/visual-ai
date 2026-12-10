@@ -73,7 +73,16 @@ export async function isWithinDailyCap(eventCount: number, now = new Date()): Pr
 }
 
 function buildRecord(event: WebLogEvent, context: ForwardContext) {
-    const { level: _level, message: _message, meta, stack, route, component, source, ...rest } = event
+    const {
+        level: _level,
+        message: _message,
+        meta,
+        stack,
+        route,
+        component,
+        source,
+        ...rest
+    } = event
     return {
         ...rest,
         ...(route !== undefined && { route: redactString(route) }),

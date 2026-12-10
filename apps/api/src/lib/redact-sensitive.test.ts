@@ -30,7 +30,9 @@ describe("redactString", () => {
     })
 
     it("leaves harmless text untouched", () => {
-        expect(redactString("Failed to load /explore at 12:00")).toBe("Failed to load /explore at 12:00")
+        expect(redactString("Failed to load /explore at 12:00")).toBe(
+            "Failed to load /explore at 12:00",
+        )
     })
 })
 
@@ -66,7 +68,8 @@ describe("redactDeep", () => {
         for (let i = 0; i < LOGS_REDACT_MAX_DEPTH + 2; i += 1) value = { next: value }
 
         let cursor = redactDeep(value) as Record<string, unknown>
-        for (let i = 0; i < LOGS_REDACT_MAX_DEPTH; i += 1) cursor = cursor.next as Record<string, unknown>
+        for (let i = 0; i < LOGS_REDACT_MAX_DEPTH; i += 1)
+            cursor = cursor.next as Record<string, unknown>
 
         expect(cursor as unknown).toBe("[depth-limit]")
     })

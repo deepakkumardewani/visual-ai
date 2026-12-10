@@ -107,9 +107,7 @@ function post(options: { ip?: string; origin?: string | null } = {}) {
 }
 
 function postBatch(events: unknown[], options: Parameters<typeof post>[0] = {}) {
-    return post(options)
-        .set("Content-Type", "application/json")
-        .send(JSON.stringify({ events }))
+    return post(options).set("Content-Type", "application/json").send(JSON.stringify({ events }))
 }
 
 function lastRecord(level: "warn" | "error" = "error") {
@@ -120,7 +118,10 @@ function lastRecord(level: "warn" | "error" = "error") {
 beforeEach(() => {
     vi.clearAllMocks()
     envMock.LOGS_IP_SALT = undefined
-    redisExec.mockResolvedValue([[null, 1], [null, 1]])
+    redisExec.mockResolvedValue([
+        [null, 1],
+        [null, 1],
+    ])
 })
 
 describe("POST /logs accepted payloads", () => {
@@ -409,9 +410,7 @@ describe("POST /logs redaction", () => {
     const JWT = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJl"
 
     it("redacts emails, Bearer tokens and JWTs in the message", async () => {
-        await postBatch([
-            makeEvent({ message: `user a@b.com sent Bearer abc123 and ${JWT}` }),
-        ])
+        await postBatch([makeEvent({ message: `user a@b.com sent Bearer abc123 and ${JWT}` })])
 
         const [, message] = lastRecord()
         expect(message).toBe("user [email] sent Bearer [redacted] and [jwt]")
@@ -419,7 +418,9 @@ describe("POST /logs redaction", () => {
 
     it("redacts nested meta values", async () => {
         await postBatch([
-            makeEvent({ meta: { user: { email: "a@b.com" }, headers: ["Bearer abc123"], jwt: JWT } }),
+            makeEvent({
+                meta: { user: { email: "a@b.com" }, headers: ["Bearer abc123"], jwt: JWT },
+            }),
         ])
 
         expect(lastRecord()[0].meta).toEqual({
@@ -453,7 +454,10 @@ describe("POST /logs redaction", () => {
 
 describe("POST /logs daily cap", () => {
     it("forwards events while under the cap", async () => {
-        redisExec.mockResolvedValue([[null, LOGS_DAILY_EVENT_CAP], [null, 1]])
+        redisExec.mockResolvedValue([
+            [null, LOGS_DAILY_EVENT_CAP],
+            [null, 1],
+        ])
 
         const res = await postBatch([makeEvent()])
 
@@ -462,7 +466,10 @@ describe("POST /logs daily cap", () => {
     })
 
     it("returns 204 and drops events over the cap", async () => {
-        redisExec.mockResolvedValue([[null, LOGS_DAILY_EVENT_CAP + 1], [null, 1]])
+        redisExec.mockResolvedValue([
+            [null, LOGS_DAILY_EVENT_CAP + 1],
+            [null, 1],
+        ])
 
         const res = await postBatch([makeEvent()])
 
@@ -473,9 +480,18 @@ describe("POST /logs daily cap", () => {
 
     it("warns once when the cap is crossed, not on later dropped batches", async () => {
         redisExec
-            .mockResolvedValueOnce([[null, LOGS_DAILY_EVENT_CAP + 1], [null, 1]])
-            .mockResolvedValueOnce([[null, LOGS_DAILY_EVENT_CAP + 2], [null, 1]])
-            .mockResolvedValueOnce([[null, LOGS_DAILY_EVENT_CAP + 3], [null, 1]])
+            .mockResolvedValueOnce([
+                [null, LOGS_DAILY_EVENT_CAP + 1],
+                [null, 1],
+            ])
+            .mockResolvedValueOnce([
+                [null, LOGS_DAILY_EVENT_CAP + 2],
+                [null, 1],
+            ])
+            .mockResolvedValueOnce([
+                [null, LOGS_DAILY_EVENT_CAP + 3],
+                [null, 1],
+            ])
 
         await postBatch([makeEvent()])
         await postBatch([makeEvent()])

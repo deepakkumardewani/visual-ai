@@ -132,7 +132,9 @@ describe("resolveErrorStatus", () => {
 
     it("keeps 500 when a 4xx status has no string type", () => {
         expect(resolveErrorStatus(Object.assign(new Error("x"), { status: 413 }))).toBe(500)
-        expect(resolveErrorStatus(Object.assign(new Error("x"), { status: 413, type: 5 }))).toBe(500)
+        expect(resolveErrorStatus(Object.assign(new Error("x"), { status: 413, type: 5 }))).toBe(
+            500,
+        )
     })
 
     it("keeps 500 for non-4xx statuses even with a type", () => {

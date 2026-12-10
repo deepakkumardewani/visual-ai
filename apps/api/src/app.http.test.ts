@@ -224,9 +224,7 @@ describe("trust proxy", () => {
     })
 
     it("trusts only the last hop, ignoring a client-forged earlier entry", async () => {
-        const res = await request(app)
-            .get("/ip")
-            .set("X-Forwarded-For", "6.6.6.6, 203.0.113.7")
+        const res = await request(app).get("/ip").set("X-Forwarded-For", "6.6.6.6, 203.0.113.7")
 
         expect(res.body.ip).toBe("203.0.113.7")
     })
