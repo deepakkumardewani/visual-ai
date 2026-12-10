@@ -12,7 +12,6 @@ import {
   getHistoryItemFeature,
   getHistoryItemId,
   groupHistoryItems,
-  matchesChip,
   mergeHistoryItems,
   useHistoryStore,
   type HistoryGroup,
@@ -37,6 +36,7 @@ import { useImageDialogItem } from '@/composables/useImageDialogItem';
 import { thumbUrl } from '@/utils/cloudinaryUrl';
 import { getStoredImageUrl } from '@/utils/storedImageUrl';
 import { isFeatureEnabled } from '@/utils/featureFlags';
+import { matchesTypeFilter } from '@/utils/historyTypeFilter';
 import { SIZE_CLASSES } from '@/utils/constants';
 
 /** Alt text stays short; the full prompt lives in the viewer. */
@@ -62,7 +62,6 @@ const {
   selectedSize,
   selectedFeatureTypes,
   searchQuery,
-  activeChip,
   mediaAssets,
 } = storeToRefs(historyStore);
 const { selectedCollectionId, collections } = storeToRefs(collectionsStore);
@@ -171,10 +170,7 @@ const isMediaVisible = (asset: MediaAssetDto, searchTerm: string) => {
 };
 
 const isEntryVisible = (entry: HistoryItem, searchTerm: string, featureTypes: string[]) => {
-  if (!matchesChip(entry, activeChip.value)) return false;
-  if (featureTypes.length > 0 && !featureTypes.includes(getHistoryItemFeature(entry))) {
-    return false;
-  }
+  if (!matchesTypeFilter(getHistoryItemFeature(entry), featureTypes)) return false;
   return entry.kind === 'image'
     ? isImageVisible(entry.item, searchTerm)
     : isMediaVisible(entry.item, searchTerm);
@@ -194,7 +190,6 @@ watch(
     mediaAssets,
     selectedFeatureTypes,
     searchQuery,
-    activeChip,
     selectedCollectionId,
     collections,
   ],

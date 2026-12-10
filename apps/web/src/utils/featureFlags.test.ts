@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { isFeatureEnabled, isToolModelEnabled } from '@/utils/featureFlags';
 import { visibleNavGroups } from '@/utils/dashboardRoutes';
-import { visibleHistoryChips } from '@/stores/history';
 
 const none = () => false;
 
@@ -28,14 +27,5 @@ describe('feature flag helpers', () => {
     const groups = visibleNavGroups((k) => k === 'speech');
     expect(groups.map((g) => g.id)).toEqual(['audio']);
     expect(groups[0].items.map((i) => i.label)).toEqual(['Speech']);
-  });
-
-  it('keeps only All and Images chips when no media surface is on', () => {
-    expect(visibleHistoryChips(none).map((c) => c.id)).toEqual(['all', 'images']);
-    expect(visibleHistoryChips((k) => k === 'autocaption').map((c) => c.id)).toEqual([
-      'all',
-      'images',
-      'tools',
-    ]);
   });
 });

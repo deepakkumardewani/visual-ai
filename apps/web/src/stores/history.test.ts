@@ -6,11 +6,8 @@ import {
   getHistoryItemFeature,
   getHistoryItemId,
   groupHistoryItems,
-  HISTORY_CHIPS,
-  matchesChip,
   mergeHistoryItems,
   useHistoryStore,
-  type HistoryChip,
   type HistoryItem,
 } from '@/stores/history';
 import { useUserStore } from '@/stores/user';
@@ -146,54 +143,6 @@ describe('history item helpers', () => {
     expect(mergeHistoryItems([], [])).toEqual([]);
   });
 
-  describe('matchesChip', () => {
-    const img: HistoryItem = { kind: 'image', item: image('i') };
-    const media = (feature: FeatureType): HistoryItem => ({
-      kind: 'media',
-      item: asset('m', feature),
-    });
-
-    it('shows everything under All', () => {
-      expect(matchesChip(img, 'all')).toBe(true);
-      expect(matchesChip(media(FeatureType.VIDEO), 'all')).toBe(true);
-    });
-
-    it('shows only image entries under Images', () => {
-      expect(matchesChip(img, 'images')).toBe(true);
-      expect(matchesChip(media(FeatureType.SONG), 'images')).toBe(false);
-    });
-
-    it.each<[HistoryChip, FeatureType]>([
-      ['song', FeatureType.SONG],
-      ['music', FeatureType.MUSIC],
-      ['speech', FeatureType.SPEECH],
-      ['video', FeatureType.VIDEO],
-      ['tools', FeatureType.WATERMARK_IMAGE],
-      ['tools', FeatureType.WATERMARK_VIDEO],
-      ['tools', FeatureType.AUTOCAPTION],
-    ])('puts %s chip entries for %s', (chip, feature) => {
-      expect(matchesChip(media(feature), chip)).toBe(true);
-      expect(matchesChip(img, chip)).toBe(false);
-    });
-
-    it('does not show a feature under another media chip', () => {
-      expect(matchesChip(media(FeatureType.SONG), 'music')).toBe(false);
-      expect(matchesChip(media(FeatureType.VIDEO), 'tools')).toBe(false);
-    });
-  });
-
-  it('lists every chip once, starting with All', () => {
-    expect(HISTORY_CHIPS.map((chip) => chip.id)).toEqual([
-      'all',
-      'images',
-      'song',
-      'music',
-      'speech',
-      'video',
-      'tools',
-    ]);
-  });
-
   describe('groupHistoryItems', () => {
     it("lists a newer version directly after its original, in the original's date group", () => {
       const original: HistoryItem = {
@@ -293,9 +242,8 @@ describe('useHistoryStore media', () => {
     vi.mocked(useFetch).mockReset();
   });
 
-  it('starts on the All chip with no media', () => {
+  it('starts with no media', () => {
     const store = useHistoryStore();
-    expect(store.activeChip).toBe('all');
     expect(store.mediaAssets).toEqual([]);
     expect(store.isMediaLoading).toBe(false);
   });
