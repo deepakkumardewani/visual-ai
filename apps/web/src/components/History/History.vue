@@ -41,6 +41,8 @@ import { SIZE_CLASSES } from '@/utils/constants';
 
 /** Alt text stays short; the full prompt lives in the viewer. */
 const ALT_PROMPT_LENGTH = 80;
+/** Tiles past this index share the last stagger step so long grids do not trail. */
+const ARRIVAL_STAGGER_CAP = 12;
 
 const props = withDefaults(defineProps<{ isFavorites?: boolean; embedded?: boolean }>(), {
   isFavorites: false,
@@ -226,7 +228,10 @@ watch(
 </script>
 
 <template>
-  <div class="history-container tw-flex tw-flex-col">
+  <div
+    class="history-container tw-flex tw-flex-col"
+    :class="{ 'history-container--embedded': props.embedded }"
+  >
     <div
       v-if="totalCount > 0"
       class="history-toolbar tw-relative tw-flex tw-flex-none tw-items-center tw-border-b tw-border-hairline/70 tw-py-4"
@@ -303,7 +308,7 @@ watch(
         </div>
 
         <div :class="['asset-grid', sizeClasses[selectedSize as keyof typeof sizeClasses]]">
-          <template v-for="entry in item.data" :key="getHistoryItemId(entry)">
+          <template v-for="(entry, entryIndex) in item.data" :key="getHistoryItemId(entry)">
             <div
               v-if="entry.kind === 'image'"
               class="asset-tile tw-relative tw-aspect-square tw-cursor-pointer tw-overflow-hidden tw-rounded-card tw-bg-surface-2"
@@ -314,6 +319,7 @@ watch(
                 'tw-opacity-50':
                   isBulkDeleting || isBulkFavoriting || (isBulkDownloading && isSelecting),
               }"
+              :style="{ '--tile-index': Math.min(entryIndex, ARRIVAL_STAGGER_CAP) }"
               @click="showImage(entry.item)"
             >
               <SafeImage
@@ -480,6 +486,27 @@ watch(
 .history-scroll {
   min-width: 0;
   padding-inline: 2.5rem;
+}
+
+/* Embedded in the Profile panel the panel already supplies the gutter. */
+.history-container--embedded {
+  .history-toolbar,
+  .history-scroll,
+  .history-toolbar__selection {
+    padding-inline: 0;
+  }
+
+  .asset-tile {
+    animation: tile-arrive 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--tile-index, 0) * 40ms);
+  }
+}
+
+@keyframes tile-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 .history-toolbar__title {
@@ -659,6 +686,10 @@ watch(
 
   .asset-tile:hover :deep(.asset-tile__img) {
     transform: none;
+  }
+
+  .history-container--embedded .asset-tile {
+    animation: none;
   }
 }
 </style>

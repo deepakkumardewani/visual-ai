@@ -34,7 +34,7 @@ async function seedFree(dailyCredits: number) {
 async function expectProfileDaily(page: Page, daily: number, allowance: number) {
   await page.goto('/profile');
   const card = page.getByRole('region', { name: 'Credits' });
-  await expect(card).toContainText(`${daily}/${allowance} daily`);
+  await expect(card).toContainText(`${daily} of ${allowance}`);
   return card;
 }
 
@@ -111,7 +111,7 @@ test.describe('daily credits: Free 30, Pro 50, mid-day top-up', () => {
 
     await page.goto('/profile');
     await expect(page.getByRole('region', { name: 'Credits' })).toContainText(
-      `${PRO_DAILY - spent}/${PRO_DAILY} daily`,
+      `${PRO_DAILY - spent} of ${PRO_DAILY}`,
     );
     expect((await readCredits(E2E_USER_ID)).dailyCredits).toBe(PRO_DAILY - spent);
   });

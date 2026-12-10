@@ -149,4 +149,20 @@ describe('Payments', () => {
     expect(row.text()).toContain('$9.99');
     expect(row.get('.status--ok').text()).toBe('completed');
   });
+
+  it('shows a Subscription summary with a cancel entry for Pro users only', async () => {
+    const store = useUserStore();
+    store.isReady = true;
+    store.payments = [];
+    expect(mount(Payments).find('[data-testid="payments-subscription"]').exists()).toBe(false);
+
+    store.plan = 'pro' as never;
+    store.periodEnd = '2027-01-03T00:00:00.000Z';
+    const dialogStore = useDialogStore();
+    const wrapper = mount(Payments);
+    const summary = wrapper.get('[data-testid="payments-subscription"]');
+    expect(summary.text()).toContain('Renews on');
+    await summary.get('[data-testid="payments-cancel-subscription"]').trigger('click');
+    expect(dialogStore.showCancelSubscriptionDialog).toBe(true);
+  });
 });

@@ -183,6 +183,7 @@ declare module 'vue' {
     PricingProCard: typeof import('./components/Pricing/PricingProCard.vue')['default']
     PricingScene: typeof import('./components/Home/PricingScene.vue')['default']
     ProfileCreditsCard: typeof import('./components/Profile/ProfileCreditsCard.vue')['default']
+    ProfilePlanCard: typeof import('./components/Profile/ProfilePlanCard.vue')['default']
     PromptAiMenu: typeof import('./components/Dashboard/ModelPicker/PromptAiMenu.vue')['default']
     PromptAiMenuItem: typeof import('./components/Dashboard/ModelPicker/PromptAiMenuItem.vue')['default']
     PromptBar: typeof import('./components/Dashboard/Composer/PromptBar.vue')['default']
