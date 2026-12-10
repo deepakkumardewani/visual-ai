@@ -9,6 +9,7 @@ import { registerPlugins } from '@/plugins';
 import router from '@/router';
 import { useAppStore } from '@/stores/app';
 import { mountWhenRouterReady } from '@/utils/bootSplash';
+import { installGlobalErrorCapture } from '@/utils/global-error-capture';
 
 import { createApp } from 'vue';
 
@@ -24,6 +25,8 @@ initDodoOverlay();
 const app = createApp(App);
 
 registerPlugins(app);
+
+if (import.meta.env.VITE_REMOTE_LOGS === 'true') installGlobalErrorCapture(app);
 
 // Eagerly init the app store so the theme class runs before first paint.
 useAppStore();

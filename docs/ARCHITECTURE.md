@@ -103,6 +103,30 @@ Note: history is embedded in the User document (not a separate collection querie
 
 **Local URLs:** [portless](https://github.com/vercel-labs/portless) (`portless.json`) — `https://visual-ai.localhost` (web), `https://api.visual-ai.localhost` (API). `MONGO_URI` in `apps/api/.env` must reach a running MongoDB instance.
 
+### Remote logs (Axiom)
+
+- **What ships:** API pino logs go to dataset `visual-ai-api`. Web `warn`/`error` events go `POST /logs` -> API -> dataset `visual-ai-web`. The Axiom token lives only on the API; it is never in the browser.
+- **Fields on every event:** `env`, `service`, `release` (git sha). API access and error lines also carry a numeric `statusCode`. API lines correlate by `reqId`, web events by `requestId`, and web events also carry `ingestReqId` (the `/logs` request that delivered them).
+- **Real client IP:** Cloudflare fronts nginx, so `infra/nginx/cloudflare-real-ip.conf` (install in `/etc/nginx/conf.d/`) trusts `CF-Connecting-IP` from Cloudflare ranges only. Refresh the list from cloudflare.com/ips-v4 and /ips-v6 occasionally. The API keeps `trust proxy` = 1.
+- **Shutdown:** `stop_grace_period: 20s` on the API services leaves time to drain the worker and flush Axiom. Shipping is off under `NODE_ENV=test`, and `/logs` returns 204 immediately when `AXIOM_TOKEN` or `AXIOM_DATASET_WEB` is unset.
+- **API env** (droplet `infra/.env.prod` / `.env.staging`): `AXIOM_TOKEN` (create an ingest-only API token scoped to both datasets), `AXIOM_DATASET_API=visual-ai-api`, `AXIOM_DATASET_WEB=visual-ai-web`, `LOGS_IP_SALT`. Do not set `RELEASE` there: `scripts/deploy.sh` bakes it into the image via `--build-arg`, and an `env_file` value would override it.
+- **Web:** `VITE_REMOTE_LOGS=true` in `apps/web/.env.<env>`, then `scripts/env.sh <env> gh` to sync it to GitHub secrets. `VITE_RELEASE` is set from `github.sha` in `deploy.yml`.
+- **Free plan:** Axiom Personal, 500 GB/month ingest, 30-day retention, datasets soft-limited.
+- **Memory:** each Axiom transport adds one worker thread, roughly +15-30 MB RSS per container. Compare `docker stats` before and after on staging (limits: prod 300m, staging 250m).
+
+Pino levels are numeric in the API dataset (50 = error, 40 = warn); web events use string levels.
+
+```apl
+// errors in prod web, last hour
+['visual-ai-web'] | where _time > ago(1h) and env == "production" and level == "error" | sort by _time desc
+
+// all logs for one request id across both datasets
+['visual-ai-api'] | union ['visual-ai-web'] | where reqId == "<id>" or requestId == "<id>" or ingestReqId == "<id>" | sort by _time asc
+
+// API 5xx in staging
+['visual-ai-api'] | where env == "staging" and statusCode >= 500 | sort by _time desc
+```
+
 ## 7. Commands
 
 ```bash

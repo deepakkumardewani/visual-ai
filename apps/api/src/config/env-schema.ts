@@ -12,6 +12,13 @@ const commaSeparatedList = z
             .filter(Boolean),
     )
 
+/** Optional string where an empty value (e.g. `KEY=` in .env) counts as unset. */
+const optionalNonEmpty = z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => v || undefined)
+
 /**
  * Environment variable schema with zod validation
  * All required environment variables are validated at application boot.
@@ -134,6 +141,17 @@ export const envSchema = z
             .pipe(z.boolean())
             .default("false"),
         QUEUE_PREFIX: z.string().default("prod"),
+
+        // Remote logging (all optional). Shipping to Axiom needs AXIOM_TOKEN plus a dataset.
+        AXIOM_TOKEN: optionalNonEmpty,
+        // Override for non-default regions (e.g. https://api.eu.axiom.co); unset = Axiom cloud default.
+        AXIOM_URL: optionalNonEmpty,
+        AXIOM_DATASET_API: optionalNonEmpty,
+        AXIOM_DATASET_WEB: optionalNonEmpty,
+        // Git SHA injected at build/deploy; tagged on every shipped log line.
+        RELEASE: optionalNonEmpty,
+        // Salt for hashing client IPs in forwarded web logs; unset means the IP is omitted.
+        LOGS_IP_SALT: optionalNonEmpty,
 
         // Comma-separated browser origins allowed to call this API (CORS).
         // Prod lists the apex + www; staging lists staging.visual-ai.app.

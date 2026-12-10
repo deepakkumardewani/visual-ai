@@ -64,6 +64,7 @@ deploy_api() {
   local sha; sha="$(git -C "$REPO_ROOT" rev-parse --short HEAD)"
   info "Building $GHCR_IMAGE:$IMAGE_TAG (also tagged $sha for rollback)"
   docker buildx build --platform linux/amd64 -f "$REPO_ROOT/apps/api/Dockerfile" \
+    --build-arg "RELEASE=$(git -C "$REPO_ROOT" rev-parse HEAD)" \
     -t "$GHCR_IMAGE:$IMAGE_TAG" -t "$GHCR_IMAGE:$sha" \
     --label "org.opencontainers.image.source=https://github.com/deepakkumardewani/visual-ai" \
     --push "$REPO_ROOT"

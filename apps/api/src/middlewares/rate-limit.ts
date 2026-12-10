@@ -80,3 +80,12 @@ export const flagsAdminRateLimiter = createUserRateLimiter({
     max: 120,
     message: "Too many admin requests. Try again later.",
 })
+
+const LOGS_RATE_LIMIT = { windowMs: 60 * 1000, max: 30 } as const
+
+/** Public unauthenticated write path: bound each IP (runs before auth, so it keys on IP). */
+export const logsRateLimiter = createUserRateLimiter({
+    name: "logs",
+    ...LOGS_RATE_LIMIT,
+    message: "Too many log requests. Try again later.",
+})

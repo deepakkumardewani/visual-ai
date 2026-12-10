@@ -76,12 +76,28 @@ export function isHttpError(error: unknown): error is HttpError {
 /** Message Clerk's requireAuth passes to next() when there is no valid session. */
 const CLERK_UNAUTHENTICATED_MESSAGE = "Unauthenticated"
 
+const MIN_CLIENT_ERROR_STATUS = 400
+const MAX_CLIENT_ERROR_STATUS = 499
+
+/** body-parser/raw-body errors carry a 4xx `status` plus a string `type` (e.g. entity.too.large). */
+function isBodyParserClientError(error: unknown): error is { status: number; type: string } {
+    if (typeof error !== "object" || error === null) return false
+    const { status, type } = error as { status?: unknown; type?: unknown }
+    return (
+        typeof type === "string" &&
+        typeof status === "number" &&
+        status >= MIN_CLIENT_ERROR_STATUS &&
+        status <= MAX_CLIENT_ERROR_STATUS
+    )
+}
+
 /**
  * HTTP status for any error reaching the catch-all handler. Clerk's requireAuth
  * forwards a plain Error (not an HttpError), which must surface as 401, not 500.
  */
 export function resolveErrorStatus(error: unknown): number {
     if (isHttpError(error)) return error.statusCode
+    if (isBodyParserClientError(error)) return error.status
     if (error instanceof Error && error.message === CLERK_UNAUTHENTICATED_MESSAGE) return 401
     return 500
 }

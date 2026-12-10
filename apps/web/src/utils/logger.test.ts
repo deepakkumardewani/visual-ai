@@ -57,17 +57,21 @@ describe('createLogger', () => {
   });
 
   it('omits meta when it is undefined', () => {
+    // spyOn on an already-spied method returns the existing spy from beforeEach
+    const infoSpy = vi.spyOn(console, 'info');
     const log = createLogger('app');
     log.info('ready');
 
-    expect(vi.mocked(console.info).mock.calls[0]).toHaveLength(2);
+    expect(infoSpy.mock.calls[0]).toHaveLength(2);
   });
 
   it('exports default app and api loggers', () => {
+    const debugSpy = vi.spyOn(console, 'debug');
+    const infoSpy = vi.spyOn(console, 'info');
     logger.debug('boot');
     apiLogger.info('ping');
-    expect(vi.mocked(console.debug).mock.calls[0][0]).toMatch(/app$/);
-    expect(vi.mocked(console.info).mock.calls[0][0]).toMatch(/api$/);
+    expect(debugSpy.mock.calls[0][0]).toMatch(/app$/);
+    expect(infoSpy.mock.calls[0][0]).toMatch(/api$/);
   });
 });
 
@@ -94,5 +98,87 @@ describe('redactHeaders', () => {
     const headers = { Authorization: 'Bearer secret' };
     redactHeaders(headers);
     expect(headers.Authorization).toBe('Bearer secret');
+  });
+});
+
+describe('remote shipping from the logger', () => {
+  async function load(logLevel?: string) {
+    vi.resetModules();
+    if (logLevel !== undefined) vi.stubEnv('VITE_LOG_LEVEL', logLevel);
+    const shipper = await import('@/utils/remote-log-shipper');
+    const loggerModule = await import('@/utils/logger');
+    shipper.configureShipper({
+      enabled: () => true,
+      fetch: vi.fn() as unknown as typeof fetch,
+      getRoute: () => '/r',
+    });
+    return { shipper, ...loggerModule };
+  }
+
+  beforeEach(() => {
+    vi.spyOn(console, 'debug').mockImplementation(() => undefined);
+    vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it('queues only warn and error, never debug or info', async () => {
+    const { shipper, createLogger } = await load('debug');
+    const log = createLogger('feature');
+    log.debug('d');
+    log.info('i');
+    log.warn('w');
+    log.error('e');
+
+    const events = shipper.getQueuedEvents();
+    expect(events.map((e) => [e.level, e.message, e.scope, e.source])).toEqual([
+      ['warn', 'w', 'feature', 'logger'],
+      ['error', 'e', 'feature', 'logger'],
+    ]);
+    shipper.resetShipper();
+  });
+
+  it('queues nothing when remote logs are disabled', async () => {
+    const { shipper, createLogger } = await load('debug');
+    shipper.configureShipper({ enabled: () => false });
+    createLogger('feature').error('e');
+    expect(shipper.getQueuedEvents()).toHaveLength(0);
+    shipper.resetShipper();
+  });
+
+  it('ships warn even when VITE_LOG_LEVEL=error suppresses the console', async () => {
+    const { shipper, createLogger } = await load('error');
+    const log = createLogger('feature');
+    log.warn('quiet warn');
+    log.error('loud error');
+
+    expect(console.warn).not.toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalledTimes(1);
+    expect(shipper.getQueuedEvents().map((e) => e.message)).toEqual(['quiet warn', 'loud error']);
+    shipper.resetShipper();
+  });
+
+  it('keeps console output unchanged when shipping', async () => {
+    const { shipper, createLogger } = await load('debug');
+    createLogger('feature').warn('careful', { a: 1 });
+    expect(vi.mocked(console.warn).mock.calls[0][1]).toBe('careful');
+    expect(vi.mocked(console.warn).mock.calls[0][2]).toEqual({ a: 1 });
+    shipper.resetShipper();
+  });
+
+  it('ships serialized Error meta with the stack promoted', async () => {
+    const { shipper, createLogger } = await load('debug');
+    const err = new Error('boom');
+    createLogger('feature').error('failed', err);
+
+    const [event] = shipper.getQueuedEvents();
+    expect(event.stack).toBe(err.stack);
+    expect(event.meta).toEqual({ name: 'Error', message: 'boom' });
+    shipper.resetShipper();
   });
 });

@@ -1,3 +1,5 @@
+import { isRemoteLoggingEnabled, shipLog } from '@/utils/remote-log-shipper';
+
 type LogLevel = 'debug' | 'info' | 'warn' | 'error' | 'silent';
 
 const LEVEL_PRIORITY: Record<LogLevel, number> = {
@@ -41,6 +43,16 @@ function safeSerialize(value: unknown): unknown {
 }
 
 function emit(scope: string, level: LogLevel, message: string, meta?: unknown) {
+  // Remote threshold (warn) is independent of, and checked before, the console gate below.
+  if ((level === 'warn' || level === 'error') && isRemoteLoggingEnabled()) {
+    shipLog({
+      level,
+      scope,
+      message,
+      meta: meta === undefined ? undefined : safeSerialize(meta),
+      source: 'logger',
+    });
+  }
   if (LEVEL_PRIORITY[level] < LEVEL_PRIORITY[MIN_LEVEL]) return;
   const ts = new Date().toISOString();
   const prefix = `[${ts}] ${level.toUpperCase().padEnd(5)} ${scope}`;

@@ -1,5 +1,6 @@
 import { test as playwrightTest, expect } from '@playwright/test';
 
+import { API_URL } from '../support/env';
 import {
   createCloudinaryRecorder,
   installCloudinaryMock,
@@ -18,6 +19,8 @@ type BaseFixtures = {
   cloudinaryMock: CloudinaryRecorder;
   /** Auto fixture: blocks and fails the test on un-stubbed paid generation requests. */
   paidCallGuard: PaidCallRecorder;
+  /** Auto fixture: fulfills POST /logs so no spec ever forwards events to the real API / Axiom. */
+  remoteLogsStub: void;
 };
 
 type BaseOptions = {
@@ -54,6 +57,20 @@ export const test = playwrightTest.extend<BaseFixtures & BaseOptions>({
     if (!allowRealPaidCalls) guardApiRequest(request, paidCallGuard);
     await use(request);
   },
+
+  // Context-level, so a spec's own page.route for /logs (page routes win) still takes precedence.
+  remoteLogsStub: [
+    async ({ context }, use) => {
+      await context.route(`${API_URL}/logs`, (route) =>
+        route.fulfill({
+          status: 204,
+          headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' },
+        }),
+      );
+      await use();
+    },
+    { auto: true },
+  ],
 
   cloudinaryMock: [
     async ({ context, allowRealCloudinary }, use) => {
