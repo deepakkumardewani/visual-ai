@@ -9,3 +9,8 @@ declare module '*.vue' {
   const component: DefineComponent<{}, {}, any>;
   export default component;
 }
+
+interface ImportMetaEnv {
+  readonly VITE_REMOTE_LOGS?: string;
+  readonly VITE_RELEASE?: string;
+}

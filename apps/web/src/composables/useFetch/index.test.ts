@@ -31,10 +31,12 @@ vi.mock('@vueuse/core', async (importOriginal) => {
 });
 
 import { CANCELLED_REQUEST, useFetch } from '@/composables/useFetch';
+import { getLastRequestId, resetLastRequestId } from '@/utils/request-id';
 
 describe('useFetch', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetLastRequestId();
   });
 
   it('exports the abort code and a fetch factory', () => {
@@ -98,5 +100,50 @@ describe('useFetch', () => {
       expect.stringContaining('GET /v1/generate/image'),
       expect.anything(),
     );
+  });
+
+  describe('request id capture', () => {
+    const headers = (id: string | null) => ({
+      get: (name: string) => (name === 'X-Request-Id' ? id : null),
+    });
+
+    it('captures X-Request-Id from successful responses', () => {
+      const config = fetchConfig.current!;
+      config.options.afterFetch({
+        data: {},
+        response: { status: 200, url: 'u', headers: headers('req-ok') },
+      });
+      expect(getLastRequestId()).toBe('req-ok');
+    });
+
+    it('keeps the previous id when a response has no header', () => {
+      const config = fetchConfig.current!;
+      config.options.afterFetch({ data: {}, response: { status: 200, headers: headers('first') } });
+      config.options.afterFetch({ data: {}, response: { status: 200, headers: headers(null) } });
+      expect(getLastRequestId()).toBe('first');
+    });
+
+    it('captures the id from error responses before logging the error', () => {
+      const config = fetchConfig.current!;
+      let idAtLogTime: string | undefined;
+      apiLogger.error.mockImplementationOnce(() => {
+        idAtLogTime = getLastRequestId();
+      });
+      config.options.onFetchError({
+        error: new Error('bad'),
+        url: '/v1/x',
+        response: { status: 500, headers: headers('req-err') },
+      });
+      expect(idAtLogTime).toBe('req-err');
+    });
+
+    it('does not capture an id for aborted requests', () => {
+      const config = fetchConfig.current!;
+      config.options.onFetchError({
+        error: { code: CANCELLED_REQUEST },
+        response: { headers: headers('req-abort') },
+      });
+      expect(getLastRequestId()).toBeUndefined();
+    });
   });
 });
