@@ -161,6 +161,8 @@ jobs:
           VITE_DODO_CHECKOUT_MODE: ${{ secrets.VITE_DODO_CHECKOUT_MODE }}
           VITE_DODO_CUSTOMER_PORTAL_URL: ${{ secrets.VITE_DODO_CUSTOMER_PORTAL_URL }}
           VITE_LOG_LEVEL: ${{ secrets.VITE_LOG_LEVEL }}
+          VITE_REMOTE_LOGS: ${{ secrets.VITE_REMOTE_LOGS }}
+          VITE_RELEASE: ${{ github.sha }}
           VITE_TELEMETRYDECK_APP_ID: ${{ secrets.VITE_TELEMETRYDECK_APP_ID }}
           VITE_TELEMETRYDECK_DEBUG: ${{ secrets.VITE_TELEMETRYDECK_DEBUG }}
         run: ./scripts/deploy.sh web "${{ needs.plan.outputs.env }}" --yes-prod
