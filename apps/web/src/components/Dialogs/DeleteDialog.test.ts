@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ref } from 'vue';
 
 const push = vi.fn();
 const useFetch = vi.fn();
@@ -14,6 +15,8 @@ vi.mock('@/composables/useFetch', () => ({
 }));
 
 import DeleteDialog from '@/components/Dialogs/DeleteDialog.vue';
+import { useAppStore } from '@/stores/app';
+import { PAYMENT_TOAST } from '@/payments/constants';
 import { useDialogStore } from '@/stores/dialog';
 import { useUserStore } from '@/stores/user';
 
@@ -61,7 +64,8 @@ describe('DeleteDialog', () => {
   });
 
   it('deletes the account and navigates home on success', async () => {
-    useFetch.mockResolvedValue({ data: { ok: true }, error: null });
+    // Real useFetch resolves to refs; plain values here would hide truthiness bugs.
+    useFetch.mockResolvedValue({ data: ref({ ok: true }), error: ref(null) });
     const pinia = createPinia();
     setActivePinia(pinia);
     const userStore = useUserStore();
@@ -75,16 +79,16 @@ describe('DeleteDialog', () => {
     await flushPromises();
 
     expect(useFetch).toHaveBeenCalledWith(
-      '/api/users/user-1',
+      '/users/user-1',
       expect.objectContaining({ method: 'DELETE' }),
     );
     expect(dialogStore.showDeleteDialog).toBe(false);
     expect(push).toHaveBeenCalledWith('/');
   });
 
-  it('stays open and logs when delete fails', async () => {
+  it('stays open, logs and tells the user when delete fails', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(async () => {});
-    useFetch.mockResolvedValue({ data: null, error: 'failed' });
+    useFetch.mockResolvedValue({ data: ref(null), error: ref('failed') });
     const dialogStore = useDialogStore();
     dialogStore.showDelete();
 
@@ -96,6 +100,7 @@ describe('DeleteDialog', () => {
     expect(dialogStore.showDeleteDialog).toBe(true);
     expect(push).not.toHaveBeenCalled();
     expect(errorSpy).toHaveBeenCalled();
+    expect(useAppStore().snackbarText).toBe(PAYMENT_TOAST.DELETE_ACCOUNT_FAILED);
     errorSpy.mockRestore();
   });
 });

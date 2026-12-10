@@ -12,6 +12,7 @@ vi.mock('./checkoutClient', async (importOriginal) => {
 });
 
 import { useAppStore } from '@/stores/app';
+import { useDialogStore } from '@/stores/dialog';
 import { useUserStore } from '@/stores/user';
 import { PLAN } from '@visual-ai/shared';
 
@@ -85,6 +86,33 @@ describe('usePaymentReturn', () => {
     expect(router.currentRoute.value.query).toEqual({ tab: 'history' });
     expect(useAppStore().snackbar).toBe(false);
     expect(isPaymentProcessing.value).toBe(false);
+    expect(useDialogStore().showProWelcomeDialog).toBe(false);
+  });
+
+  it('opens the Pro welcome dialog once when a redirect return confirms a subscription', async () => {
+    const router = makeRouter();
+    const userStore = signedInUser();
+    vi.spyOn(userStore, 'getUserDetails').mockImplementation(async () => {
+      userStore.plan = PLAN.PRO;
+    });
+    const showProWelcome = vi.spyOn(useDialogStore(), 'showProWelcome');
+
+    await mountAt(router, '/profile?payment_id=pay_1&status=succeeded&subscription_id=sub_1');
+    await vi.runAllTimersAsync();
+
+    expect(showProWelcome).toHaveBeenCalledTimes(1);
+    expect(useDialogStore().showProWelcomeDialog).toBe(true);
+    expect(useAppStore().snackbar).toBe(false);
+  });
+
+  it('keeps the welcome dialog closed for a failed redirect return', async () => {
+    const router = makeRouter();
+    signedInUser();
+
+    await mountAt(router, '/profile?payment_id=pay_1&status=failed');
+    await vi.runAllTimersAsync();
+
+    expect(useDialogStore().showProWelcomeDialog).toBe(false);
   });
 
   it('shows a failure toast and does not poll when the payment failed', async () => {
@@ -113,7 +141,7 @@ describe('settlePaymentReturn', () => {
     vi.useRealTimers();
   });
 
-  it('shows "Payment processing…" until the plan flips to Pro, then the Pro toast', async () => {
+  it('shows "Payment processing…" until the plan flips to Pro, then the Pro welcome dialog', async () => {
     savePendingCheckout({ kind: 'subscription', sessionId: 'sess_sub' });
     const userStore = signedInUser();
     let calls = 0;
@@ -135,7 +163,7 @@ describe('settlePaymentReturn', () => {
     expect(await settled).toBe('confirmed');
     expect(calls).toBe(3);
     expect(isPaymentProcessing.value).toBe(false);
-    expect(useAppStore().snackbarText).toBe(PAYMENT_TOAST.SUBSCRIBED);
+    expect(useDialogStore().showProWelcomeDialog).toBe(true);
     expect(sessionStorage.getItem(PENDING_CHECKOUT_STORAGE_KEY)).toBeNull();
   });
 
@@ -254,5 +282,56 @@ describe('settlePaymentReturn', () => {
 
     expect(await settled).toBe('timeout');
     expect(useAppStore().snackbarText).toBe(PAYMENT_TOAST.RETURN_PROCESSING);
+  });
+
+  it.each(['failed', 'cancelled'] as const)(
+    'a %s subscription return shows no welcome dialog',
+    async (status) => {
+      const userStore = signedInUser();
+      const getUserDetails = vi.spyOn(userStore, 'getUserDetails');
+
+      const result = await settlePaymentReturn({
+        status,
+        isSubscription: true,
+        paymentId: 'pay_1',
+      });
+
+      expect(result).toBe('failed');
+      expect(getUserDetails).not.toHaveBeenCalled();
+      expect(useDialogStore().showProWelcomeDialog).toBe(false);
+    },
+  );
+
+  it('shows no welcome dialog when a subscription return is still processing at the cap', async () => {
+    const userStore = signedInUser();
+    vi.spyOn(userStore, 'getUserDetails').mockResolvedValue(undefined);
+
+    const settled = settlePaymentReturn({
+      status: 'succeeded',
+      isSubscription: true,
+      paymentId: null,
+    });
+    await vi.runAllTimersAsync();
+
+    expect(await settled).toBe('timeout');
+    expect(useDialogStore().showProWelcomeDialog).toBe(false);
+  });
+
+  it('shows the success toast, not the welcome dialog, for a confirmed credit pack', async () => {
+    savePendingCheckout({ kind: 'pack', sessionId: 'sess_pack' });
+    const userStore = signedInUser();
+    vi.spyOn(userStore, 'getUserDetails').mockResolvedValue(undefined);
+    mocks.fetchCheckoutStatus.mockResolvedValueOnce({ status: 'succeeded', credits: 300 });
+
+    const settled = settlePaymentReturn({
+      status: 'succeeded',
+      isSubscription: false,
+      paymentId: 'pay_1',
+    });
+    await vi.runAllTimersAsync();
+
+    expect(await settled).toBe('confirmed');
+    expect(useAppStore().snackbarText).toBe(PAYMENT_TOAST.SUCCESS);
+    expect(useDialogStore().showProWelcomeDialog).toBe(false);
   });
 });

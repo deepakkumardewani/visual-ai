@@ -89,6 +89,35 @@ export async function createSubscriptionSession(): Promise<CheckoutSessionRespon
   return payload;
 }
 
+async function postSubscriptionChange(
+  action: 'cancel' | 'resume',
+  failureMessage: string,
+): Promise<void> {
+  const { error, response } = await useFetch(`/payments/subscription/${action}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({}),
+  }).json();
+
+  if (error.value || !response.value?.ok) {
+    log.error(`${action}Subscription failed`, {
+      error: error.value,
+      status: response.value?.status,
+    });
+    throw new CheckoutClientError(failureMessage);
+  }
+}
+
+/** Ends Pro at the close of the paid period; the user keeps access until then. */
+export function cancelSubscription(): Promise<void> {
+  return postSubscriptionChange('cancel', 'Could not cancel subscription');
+}
+
+/** Undoes a pending cancellation ("Keep Pro"). */
+export function resumeSubscription(): Promise<void> {
+  return postSubscriptionChange('resume', 'Could not keep Pro');
+}
+
 export async function fetchCheckoutStatus(sessionId: string): Promise<CheckoutStatusResponse> {
   const { error, data, response } = await useFetch(
     `/payments/checkout/${encodeURIComponent(sessionId)}/status`,

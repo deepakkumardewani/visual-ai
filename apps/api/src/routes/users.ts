@@ -4,14 +4,20 @@ import nodemailer from "nodemailer"
 
 import { env } from "../config/env.js"
 import { asyncHandler } from "../lib/async-handler.js"
-import { BadRequestError, NotFoundError } from "../lib/errors.js"
+import { BadRequestError, ForbiddenError, NotFoundError, UnauthorizedError } from "../lib/errors.js"
 import { UserModel as User } from "../models/user.js"
 import { ensureUserFromClerk, deleteClerkUserData } from "../services/user-service.js"
 import { deleteCloudinaryUserData } from "../services/cloudinary-service.js"
+import { createLogger } from "../lib/logger.js"
+import { PAYMENTS_MESSAGES } from "../payments/constants.js"
+import { ProviderApiError } from "../payments/errors.js"
+import { cancelSubscriptionForAccountDeletion } from "../payments/service.js"
 import { isPro } from "../lib/isPro.js"
 import { KNOWN_INTRO_VERSIONS, PLAN, REFERRAL_BONUS } from "@visual-ai/shared"
 
 export const userRoutes = Router()
+
+const deleteLogger = createLogger("users-route")
 
 // Flattens the subscription subdoc into the plan fields the client reads (`plan` stays server-derived).
 function toUserWithPlanStatus(user: InstanceType<typeof User>) {
@@ -67,7 +73,28 @@ userRoutes.get(
 userRoutes.delete(
     "/users/:id",
     asyncHandler(async (req: Request, res: Response) => {
-        const userId = req.params.userId as string
+        // Identity comes from the session; the path id must match it so nobody can delete (or
+        // cancel the billing of) another account.
+        const userId = req.auth?.userId
+        if (!userId) {
+            throw new UnauthorizedError()
+        }
+        if (req.params.id !== userId) {
+            throw new ForbiddenError("You can only delete your own account")
+        }
+        try {
+            await cancelSubscriptionForAccountDeletion(userId)
+        } catch (error) {
+            if (error instanceof ProviderApiError) {
+                deleteLogger.error(
+                    { err: error, userId },
+                    "Subscription cancel failed; delete aborted",
+                )
+                res.status(502).json({ message: PAYMENTS_MESSAGES.PROVIDER_UNAVAILABLE })
+                return
+            }
+            throw error
+        }
         await User.deleteOne({ userId })
         await deleteCloudinaryUserData(userId)
         await deleteClerkUserData(userId)

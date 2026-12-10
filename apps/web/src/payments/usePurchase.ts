@@ -1,5 +1,6 @@
 import { ref } from 'vue';
 
+import { useDialogStore } from '@/stores/dialog';
 import { useUserStore } from '@/stores/user';
 import type { CreditPackId } from '@visual-ai/shared';
 
@@ -111,7 +112,8 @@ export function usePurchase() {
       const becamePro = await pollUntilPro();
       clearPendingCheckout();
       if (becamePro) {
-        showToast(PAYMENT_TOAST.SUBSCRIBED);
+        // The welcome dialog replaces the subscribed toast.
+        useDialogStore().showProWelcome();
         return 'succeeded';
       }
 

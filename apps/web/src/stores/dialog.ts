@@ -32,12 +32,14 @@ let copyReferralReturnFocus: HTMLElement | null = null;
 export const useDialogStore = defineStore('dialog', () => {
   const showPricingDialog = ref(false);
   const showProPerksDialog = ref(false);
+  const showProWelcomeDialog = ref(false);
   const showLowCreditsDialog = ref(false);
   const showImageDialog = ref(false);
   const activeImageId = ref<string | null>(null);
   const showReferralDialog = ref(false);
   const showCopyReferralDialog = ref(false);
   const showDeleteDialog = ref(false);
+  const showCancelSubscriptionDialog = ref(false);
   const showBuyCreditsDialog = ref(false);
   const showFeedbackDialog = ref(false);
   const imageUrl = ref('');
@@ -134,6 +136,12 @@ export const useDialogStore = defineStore('dialog', () => {
       requestAnimationFrame(() => restoreTarget.focus());
     }
   }
+  function showCancelSubscription() {
+    showCancelSubscriptionDialog.value = true;
+  }
+  function hideCancelSubscription() {
+    showCancelSubscriptionDialog.value = false;
+  }
   function showDelete() {
     showDeleteDialog.value = true;
   }
@@ -148,6 +156,12 @@ export const useDialogStore = defineStore('dialog', () => {
   }
   function showProPerks() {
     showProPerksDialog.value = true;
+  }
+  function showProWelcome() {
+    showProWelcomeDialog.value = true;
+  }
+  function hideProWelcome() {
+    showProWelcomeDialog.value = false;
   }
   function hideProPerks() {
     showProPerksDialog.value = false;
@@ -168,6 +182,7 @@ export const useDialogStore = defineStore('dialog', () => {
   return {
     showPricingDialog,
     showProPerksDialog,
+    showProWelcomeDialog,
     showImageDialog,
     activeImageId,
     showReferralDialog,
@@ -177,6 +192,7 @@ export const useDialogStore = defineStore('dialog', () => {
     showBuyCreditsDialog,
     showFeedbackDialog,
     showDeleteDialog,
+    showCancelSubscriptionDialog,
     imageUrl,
     originalImage,
     enhancedImage,
@@ -187,6 +203,8 @@ export const useDialogStore = defineStore('dialog', () => {
     showPricing,
     hidePricing,
     showProPerks,
+    showProWelcome,
+    hideProWelcome,
     hideProPerks,
     showLowCredits,
     hideLowCredits,
@@ -194,6 +212,8 @@ export const useDialogStore = defineStore('dialog', () => {
     hideImage,
     showReferral,
     hideReferral,
+    showCancelSubscription,
+    hideCancelSubscription,
     showDelete,
     hideDelete,
     showBuyCredits,

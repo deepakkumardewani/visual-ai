@@ -6,13 +6,17 @@ export const PAYMENT_TOAST = {
   FAILED: 'Payment failed. Please try again.',
   PROCESSING: 'Payment processing — credits will appear shortly after confirmation.',
   CHECKOUT_UNAVAILABLE: 'Checkout is unavailable right now. Please try again.',
-  SUBSCRIBED: 'Welcome to Pro! Your perks are active.',
   ALREADY_PRO: "You're already on Pro. Manage your subscription from your profile.",
   SUBSCRIPTION_PROCESSING:
     'Subscription processing — Pro will activate shortly after confirmation.',
   RETURN_PROCESSING: 'Payment processing… we’ll update your account as soon as it’s confirmed.',
   RETURN_CONFIRMED: 'Payment received — your account is up to date.',
   CANCELLED: 'Checkout cancelled. You have not been charged.',
+  CANCEL_FAILED: 'Could not cancel your subscription right now. Nothing has changed.',
+  RESUME_FAILED: 'Could not keep Pro right now. Nothing has changed.',
+  DELETE_ACCOUNT_FAILED:
+    'We couldn’t delete your account, and any Pro subscription was not cancelled. Nothing has changed. Please try again in a moment.',
+  PRO_KEPT: 'Welcome back. Pro will keep renewing.',
 } as const;
 
 export const PAYMENT_TOAST_TIMEOUT_MS = 4000;
@@ -37,3 +41,6 @@ export const RETURN_POLL = {
 export const PENDING_CHECKOUT_STORAGE_KEY = 'visual-ai:pending-checkout';
 
 export const HTTP_CONFLICT = 409;
+
+export const subscriptionCancelledToast = (endDate: string) =>
+  `Subscription cancelled. Pro stays active until ${endDate}.`;

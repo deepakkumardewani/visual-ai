@@ -6,6 +6,9 @@ import { useRouter } from 'vue-router';
 import { useDialogStore } from '@/stores/dialog';
 import { useUserStore } from '@/stores/user';
 
+import { PAYMENT_TOAST } from '@/payments/constants';
+import { showPaymentToast } from '@/payments/paymentToast';
+
 import AppModal from '@/components/AppModal.vue';
 
 import { useFetch } from '@/composables/useFetch';
@@ -23,19 +26,20 @@ async function deleteAccount() {
   if (!agree.value) return;
   loading.value = true;
   try {
-    const { error, data } = await useFetch(`/api/users/${userId.value}`, {
+    const { error } = await useFetch(`/users/${userId.value}`, {
       method: 'DELETE',
       headers: {
         mode: 'cors',
       },
     });
-    if (data) {
-      dialogStore.hideDelete();
-      router.push('/');
+    // useFetch returns refs, so truthiness of `error` itself would always be true.
+    if (error.value) {
+      console.error(error.value);
+      showPaymentToast(PAYMENT_TOAST.DELETE_ACCOUNT_FAILED);
+      return;
     }
-    if (error) {
-      console.error(error);
-    }
+    dialogStore.hideDelete();
+    router.push('/');
   } finally {
     loading.value = false;
   }

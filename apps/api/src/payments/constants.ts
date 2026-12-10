@@ -63,4 +63,5 @@ export const PAYMENTS_MESSAGES = {
     PROVIDER_REQUEST_FAILED: "Payment provider request failed",
     CHECKOUT_SESSION_NOT_FOUND: "Checkout session not found",
     ALREADY_SUBSCRIBED: "You already have an active Pro subscription",
+    NOT_SUBSCRIBED: "You do not have an active Pro subscription",
 } as const

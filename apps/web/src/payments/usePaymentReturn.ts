@@ -1,6 +1,8 @@
 import { ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
+import { useAppStore } from '@/stores/app';
+import { useDialogStore } from '@/stores/dialog';
 import { useUserStore } from '@/stores/user';
 import { createLogger } from '@/utils/logger';
 
@@ -71,14 +73,9 @@ function checkFor(pending: PendingCheckout | null, returned: PaymentReturn) {
   };
 }
 
-function resultToast(
-  result: PollResult,
-  pending: PendingCheckout | null,
-  returned: PaymentReturn,
-): string {
+function resultToast(result: PollResult, pending: PendingCheckout | null): string {
   if (result === 'failed') return PAYMENT_TOAST.FAILED;
   if (result !== 'confirmed') return PAYMENT_TOAST.RETURN_PROCESSING;
-  if (isSubscriptionReturn(pending, returned)) return PAYMENT_TOAST.SUBSCRIBED;
   // Only a remembered pack checkout proves credits were granted; otherwise stay neutral.
   return pending ? PAYMENT_TOAST.SUCCESS : PAYMENT_TOAST.RETURN_CONFIRMED;
 }
@@ -97,7 +94,13 @@ export async function settlePaymentReturn(returned: PaymentReturn): Promise<Poll
   showPaymentToast(PAYMENT_TOAST.RETURN_PROCESSING);
   try {
     const result = await pollWithBackoff({ check: checkFor(pending, returned) });
-    showPaymentToast(resultToast(result, pending, returned));
+    if (result === 'confirmed' && isSubscriptionReturn(pending, returned)) {
+      // The welcome dialog replaces the subscribed toast; drop the lingering "processing" one.
+      useAppStore().snackbar = false;
+      useDialogStore().showProWelcome();
+    } else {
+      showPaymentToast(resultToast(result, pending));
+    }
     return result;
   } finally {
     isPaymentProcessing.value = false;

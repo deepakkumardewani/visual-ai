@@ -18,6 +18,7 @@ describe('useDialogStore', () => {
     expect(store.activeImageId).toBeNull();
     expect(store.showReferralDialog).toBe(false);
     expect(store.showCopyReferralDialog).toBe(false);
+    expect(store.showProWelcomeDialog).toBe(false);
     expect(store.showLowCreditsDialog).toBe(false);
     expect(store.showBuyCreditsDialog).toBe(false);
     expect(store.showDeleteDialog).toBe(false);
@@ -38,6 +39,16 @@ describe('useDialogStore', () => {
     expect(store.showPricingDialog).toBe(false);
     store.hideProPerks();
     expect(store.showProPerksDialog).toBe(false);
+  });
+
+  it('opens and closes the pro welcome dialog independently of the perks dialog', () => {
+    const store = useDialogStore();
+    expect(store.showProWelcomeDialog).toBe(false);
+    store.showProWelcome();
+    expect(store.showProWelcomeDialog).toBe(true);
+    expect(store.showProPerksDialog).toBe(false);
+    store.hideProWelcome();
+    expect(store.showProWelcomeDialog).toBe(false);
   });
 
   it('toggles pricing, credits, signup, and referral dialogs', () => {

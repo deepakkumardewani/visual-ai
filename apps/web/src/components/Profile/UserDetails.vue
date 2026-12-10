@@ -7,8 +7,13 @@ import { useDialogStore } from '@/stores/dialog';
 import { useUserStore } from '@/stores/user';
 
 import Avatar from '@/components/Avatar.vue';
+import CancelSubscriptionDialog from '@/components/Dialogs/CancelSubscriptionDialog.vue';
 import DeleteDialog from '@/components/Dialogs/DeleteDialog.vue';
 import ProfileCreditsCard from '@/components/Profile/ProfileCreditsCard.vue';
+
+import { resumeSubscription } from '@/payments/checkoutClient';
+import { PAYMENT_TOAST } from '@/payments/constants';
+import { showPaymentToast } from '@/payments/paymentToast';
 
 const SAVE_ERROR_MESSAGE = 'Couldn’t save. Try again.';
 
@@ -17,7 +22,7 @@ const userStore = useUserStore();
 const { userDetails, isUpdatingName, isUpdatingUsername, isPro, periodEnd, cancelAtPeriodEnd } =
   storeToRefs(userStore);
 
-// Dodo hosts the customer portal (cancel / payment method); the URL is per environment.
+// Dodo hosts the customer portal; kept only as an optional "Update payment method" link.
 const billingPortalUrl = import.meta.env.VITE_DODO_CUSTOMER_PORTAL_URL as string | undefined;
 
 const periodEndLabel = computed(() => {
@@ -31,6 +36,23 @@ const proStatusText = computed(() => {
     ? `Pro ends on ${periodEndLabel.value}`
     : `Renews on ${periodEndLabel.value}`;
 });
+
+const isResuming = ref(false);
+
+async function keepPro() {
+  if (isResuming.value) return;
+  isResuming.value = true;
+  try {
+    await resumeSubscription();
+    await userStore.getUserDetails();
+    showPaymentToast(PAYMENT_TOAST.PRO_KEPT);
+  } catch {
+    // The client already logged the failure; the row stays as it was.
+    showPaymentToast(PAYMENT_TOAST.RESUME_FAILED);
+  } finally {
+    isResuming.value = false;
+  }
+}
 
 const firstName = ref('');
 const lastName = ref('');
@@ -129,16 +151,44 @@ watch(
           <p v-if="email" class="user-details__email">{{ email }}</p>
           <p v-if="isPro" class="user-details__plan" data-testid="profile-pro-status">
             <span class="user-details__pro-badge">Pro</span>
-            <span v-if="proStatusText">{{ proStatusText }}</span>
-            <a
-              v-if="billingPortalUrl"
-              :href="billingPortalUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="user-details__portal"
-              data-testid="manage-subscription-link"
-              >Manage subscription</a
-            >
+            <span class="user-details__plan-actions" data-testid="plan-actions">
+              <Transition name="plan-swap" mode="out-in">
+                <span
+                  :key="cancelAtPeriodEnd ? 'ending' : 'active'"
+                  class="user-details__plan-state"
+                >
+                  <span v-if="proStatusText">{{ proStatusText }}</span>
+                  <button
+                    v-if="cancelAtPeriodEnd"
+                    type="button"
+                    class="user-details__link user-details__link--accent"
+                    :disabled="isResuming"
+                    data-testid="keep-pro"
+                    @click="keepPro"
+                  >
+                    {{ isResuming ? 'Restoring…' : 'Keep Pro' }}
+                  </button>
+                  <button
+                    v-else
+                    type="button"
+                    class="user-details__link"
+                    data-testid="cancel-subscription"
+                    @click="dialogStore.showCancelSubscription()"
+                  >
+                    Cancel subscription
+                  </button>
+                </span>
+              </Transition>
+              <a
+                v-if="billingPortalUrl"
+                :href="billingPortalUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="user-details__portal"
+                data-testid="manage-subscription-link"
+                >Update payment method</a
+              >
+            </span>
           </p>
         </div>
       </div>
@@ -277,6 +327,7 @@ watch(
       </div>
     </div>
   </div>
+  <CancelSubscriptionDialog />
   <DeleteDialog />
 </template>
 
@@ -338,9 +389,100 @@ watch(
   text-transform: uppercase;
 }
 
-.user-details__portal {
-  color: rgb(var(--tw-accent));
+.user-details__plan-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.9rem;
+}
+
+.user-details__link {
+  padding: 0.5rem 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: rgb(var(--tw-ink-muted));
   text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    opacity 150ms ease,
+    transform 150ms ease;
+
+  &:hover:not(:disabled) {
+    color: rgb(var(--tw-ink-primary));
+  }
+
+  &:active:not(:disabled) {
+    opacity: 0.7;
+    transform: scale(0.97);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--tw-accent));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.user-details__link--accent {
+  color: rgb(var(--tw-accent));
+  font-weight: 600;
+}
+
+.user-details__portal {
+  color: rgb(var(--tw-ink-muted));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition:
+    color 150ms ease,
+    opacity 150ms ease,
+    transform 150ms ease;
+
+  &:hover {
+    color: rgb(var(--tw-ink-primary));
+  }
+
+  &:active {
+    opacity: 0.7;
+    transform: scale(0.97);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--tw-accent));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.user-details__plan-state {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.9rem;
+}
+
+.plan-swap-enter-active,
+.plan-swap-leave-active {
+  transition:
+    opacity 200ms ease,
+    transform 200ms ease;
+}
+
+.plan-swap-enter-from {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.plan-swap-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
 }
 
 .user-details__form {
@@ -546,8 +688,17 @@ watch(
   .field__input,
   .btn,
   .check-enter-active,
-  .check-leave-active {
+  .check-leave-active,
+  .plan-swap-enter-active,
+  .plan-swap-leave-active,
+  .user-details__link,
+  .user-details__portal {
     transition: none;
+  }
+
+  .user-details__link:active,
+  .user-details__portal:active {
+    transform: none;
   }
 }
 </style>

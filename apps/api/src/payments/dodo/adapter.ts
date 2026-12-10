@@ -152,6 +152,16 @@ export function createDodoPaymentProvider(
                 : mapDodoWebhookEvent(payload, webhookId)
         },
 
+        async setSubscriptionCancellation(providerSubscriptionId, cancelAtPeriodEnd) {
+            try {
+                await client.subscriptions.update(providerSubscriptionId, {
+                    cancel_at_next_billing_date: cancelAtPeriodEnd,
+                })
+            } catch (error) {
+                throw asProviderApiError(error, "Dodo subscription cancellation update failed")
+            }
+        },
+
         async getSessionStatus(sessionId: string) {
             try {
                 const session = await client.checkoutSessions.retrieve(sessionId)

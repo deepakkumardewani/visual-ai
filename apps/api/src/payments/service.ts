@@ -4,6 +4,7 @@ import {
     PLAN,
     SUBSCRIPTION_STATUS,
     type PackCurrency,
+    type SubscriptionStatus,
 } from "@visual-ai/shared"
 import moment from "moment"
 
@@ -25,7 +26,12 @@ import {
     type CheckoutSessionStatus,
 } from "./constants.js"
 import { type ParsedWebhookEvent } from "./dodo/eventMapper.js"
-import { AlreadySubscribedError, asProviderApiError, UnknownPackError } from "./errors.js"
+import {
+    AlreadySubscribedError,
+    asProviderApiError,
+    NotSubscribedError,
+    UnknownPackError,
+} from "./errors.js"
 import { packCharge, resolveWebhookCharge, type PackCharge } from "./packCharge.js"
 import { getPaymentProvider } from "./providerFactory.js"
 import { buildCheckoutReturnUrl } from "./returnUrl.js"
@@ -132,6 +138,96 @@ export async function createSubscriptionCheckout({
         })
     } catch (error) {
         throw asProviderApiError(error, PAYMENTS_MESSAGES.PROVIDER_REQUEST_FAILED)
+    }
+}
+
+const RESUMABLE_STATUSES: SubscriptionStatus[] = [
+    SUBSCRIPTION_STATUS.ACTIVE,
+    SUBSCRIPTION_STATUS.CANCELLED,
+]
+
+export interface SubscriptionCancellationState {
+    cancelAtPeriodEnd: boolean
+    periodEnd: Date | null
+}
+
+/** Only the caller's own stored subscription id is ever sent to the provider. */
+async function loadOwnSubscription(userId: string) {
+    const user = await User.findOne({ userId }).select("plan subscription").lean()
+    const subscription = user?.subscription
+    if (!isPro(user) || !subscription?.providerSubscriptionId) {
+        throw new NotSubscribedError()
+    }
+    return {
+        providerSubscriptionId: subscription.providerSubscriptionId,
+        status: subscription.status,
+        cancelAtPeriodEnd: Boolean(subscription.cancelAtPeriodEnd),
+        periodEnd: subscription.currentPeriodEnd ?? null,
+    }
+}
+
+async function setCancelAtPeriodEnd(
+    userId: string,
+    cancelAtPeriodEnd: boolean,
+): Promise<SubscriptionCancellationState> {
+    const current = await loadOwnSubscription(userId)
+    if (current.cancelAtPeriodEnd === cancelAtPeriodEnd) {
+        return { cancelAtPeriodEnd, periodEnd: current.periodEnd }
+    }
+    // A past_due subscription is in grace, not paid up: resuming must never lift it to active.
+    if (!cancelAtPeriodEnd && !RESUMABLE_STATUSES.includes(current.status as SubscriptionStatus)) {
+        throw new NotSubscribedError()
+    }
+
+    try {
+        await getPaymentProvider().setSubscriptionCancellation(
+            current.providerSubscriptionId,
+            cancelAtPeriodEnd,
+        )
+    } catch (error) {
+        throw asProviderApiError(error, PAYMENTS_MESSAGES.PROVIDER_REQUEST_FAILED)
+    }
+
+    // Written locally too: the webhook may only arrive at the period boundary. A resume also
+    // restores `active`, since an earlier cancelled webhook would otherwise end Pro at period end.
+    // The status filter keeps a concurrent webhook (e.g. past_due) from being overwritten.
+    await User.updateOne(
+        {
+            userId,
+            "subscription.providerSubscriptionId": current.providerSubscriptionId,
+            ...(cancelAtPeriodEnd ? {} : { "subscription.status": { $in: RESUMABLE_STATUSES } }),
+        },
+        {
+            $set: {
+                "subscription.cancelAtPeriodEnd": cancelAtPeriodEnd,
+                ...(cancelAtPeriodEnd ? {} : { "subscription.status": SUBSCRIPTION_STATUS.ACTIVE }),
+            },
+        },
+    )
+    paymentsLogger.info({ userId, cancelAtPeriodEnd }, "Subscription cancellation updated")
+    return { cancelAtPeriodEnd, periodEnd: current.periodEnd }
+}
+
+export function cancelSubscription(userId: string): Promise<SubscriptionCancellationState> {
+    return setCancelAtPeriodEnd(userId, true)
+}
+
+export function resumeSubscription(userId: string): Promise<SubscriptionCancellationState> {
+    return setCancelAtPeriodEnd(userId, false)
+}
+
+/**
+ * Stops billing before an account is deleted. Free users have nothing to cancel; a provider
+ * failure propagates so the caller can abort instead of orphaning a billed subscription.
+ */
+export async function cancelSubscriptionForAccountDeletion(userId: string): Promise<void> {
+    try {
+        await cancelSubscription(userId)
+    } catch (error) {
+        if (error instanceof NotSubscribedError) {
+            return
+        }
+        throw error
     }
 }
 
