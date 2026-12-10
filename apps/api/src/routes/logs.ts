@@ -62,7 +62,8 @@ async function handleLogs(req: Request, res: Response): Promise<void> {
         forwardWebLogs(events, {
             userId: resolveUserId(req),
             ip: req.ip,
-            ingestReqId: String(req.id),
+            // genReqId always yields a string; skip the field rather than stringify anything else
+            ingestReqId: typeof req.id === "string" ? req.id : undefined,
         })
     }
     res.status(NO_CONTENT).end()

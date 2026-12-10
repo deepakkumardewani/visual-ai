@@ -57,17 +57,21 @@ describe('createLogger', () => {
   });
 
   it('omits meta when it is undefined', () => {
+    // spyOn on an already-spied method returns the existing spy from beforeEach
+    const infoSpy = vi.spyOn(console, 'info');
     const log = createLogger('app');
     log.info('ready');
 
-    expect(vi.mocked(console['info']).mock.calls[0]).toHaveLength(2);
+    expect(infoSpy.mock.calls[0]).toHaveLength(2);
   });
 
   it('exports default app and api loggers', () => {
+    const debugSpy = vi.spyOn(console, 'debug');
+    const infoSpy = vi.spyOn(console, 'info');
     logger.debug('boot');
     apiLogger.info('ping');
-    expect(vi.mocked(console['debug']).mock.calls[0][0]).toMatch(/app$/);
-    expect(vi.mocked(console['info']).mock.calls[0][0]).toMatch(/api$/);
+    expect(debugSpy.mock.calls[0][0]).toMatch(/app$/);
+    expect(infoSpy.mock.calls[0][0]).toMatch(/api$/);
   });
 });
 

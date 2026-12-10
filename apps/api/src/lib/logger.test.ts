@@ -36,10 +36,14 @@ const prettyMock = vi.hoisted(() => vi.fn())
 
 vi.mock("pino", async (importOriginal) => {
     const actual = await importOriginal<typeof import("pino")>()
-    const wrapped = Object.assign((...args: unknown[]) => Reflect.apply(actual.default, undefined, args), actual.default, {
-        destination: destinationMock,
-        transport: transportMock,
-    })
+    const wrapped = Object.assign(
+        (...args: unknown[]) => Reflect.apply(actual.default, undefined, args),
+        actual.default,
+        {
+            destination: destinationMock,
+            transport: transportMock,
+        },
+    )
     return { default: wrapped }
 })
 
@@ -47,6 +51,8 @@ vi.mock("pino", async (importOriginal) => {
 vi.mock("node:module", async (importOriginal) => {
     const actual = await importOriginal<typeof import("node:module")>()
     return {
+        // node:module is typed via `export =`, so the rule mistakes this namespace for a class
+        // oxlint-disable-next-line typescript/no-misused-spread
         ...actual,
         createRequire: (url: string) => {
             const realRequire = actual.createRequire(url)
@@ -201,7 +207,8 @@ describe("logger", () => {
             envMock.NODE_ENV = "production"
             Object.assign(envMock, overrides)
 
-            const { logger, isRemoteLoggingEnabled, remoteLoggingStatusMessage } = await loadLogger()
+            const { logger, isRemoteLoggingEnabled, remoteLoggingStatusMessage } =
+                await loadLogger()
             logger.info("hello")
 
             expect(isRemoteLoggingEnabled).toBe(false)
@@ -251,8 +258,16 @@ describe("logger", () => {
             logger.debug("dbg")
             logger.trace("trc")
 
-            expect(stdout().parsed().map((l) => l.msg)).toEqual(["dbg"])
-            expect(axiom().parsed().map((l) => l.msg)).toEqual(["dbg"])
+            expect(
+                stdout()
+                    .parsed()
+                    .map((l) => l.msg),
+            ).toEqual(["dbg"])
+            expect(
+                axiom()
+                    .parsed()
+                    .map((l) => l.msg),
+            ).toEqual(["dbg"])
         })
 
         it("drops lines below LOG_LEVEL=warn on both streams", async () => {
@@ -265,8 +280,16 @@ describe("logger", () => {
             logger.warn("yes")
             logger.error("also")
 
-            expect(stdout().parsed().map((l) => l.msg)).toEqual(["yes", "also"])
-            expect(axiom().parsed().map((l) => l.msg)).toEqual(["yes", "also"])
+            expect(
+                stdout()
+                    .parsed()
+                    .map((l) => l.msg),
+            ).toEqual(["yes", "also"])
+            expect(
+                axiom()
+                    .parsed()
+                    .map((l) => l.msg),
+            ).toEqual(["yes", "also"])
         })
     })
 
