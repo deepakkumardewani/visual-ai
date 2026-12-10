@@ -3,7 +3,7 @@ import axiomTransport from "@axiomhq/pino"
 interface AxiomTargetOptions {
     token: string
     dataset: string
-    url?: string
+    edgeUrl: string
 }
 
 /** An identical ingest error is reported at most once per window, so an outage can't spam stderr. */

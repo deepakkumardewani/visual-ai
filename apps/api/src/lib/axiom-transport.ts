@@ -64,7 +64,7 @@ export function createAxiomTransport(dataset: string | undefined): DestinationSt
 
     const transport = pino.transport({
         target: resolveTransportTarget(),
-        options: { token: env.AXIOM_TOKEN, dataset, url: env.AXIOM_URL },
+        options: { token: env.AXIOM_TOKEN, dataset, edgeUrl: env.AXIOM_EDGE_URL },
     })
     // An unhandled worker 'error' would crash the API; shipping must never do that.
     transport.on("error", (err: Error) => {

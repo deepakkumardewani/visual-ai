@@ -7,7 +7,7 @@ const TOKEN = "xaat-super-secret-token"
 const envMock = vi.hoisted(() => ({
     NODE_ENV: "production" as string,
     AXIOM_TOKEN: undefined as string | undefined,
-    AXIOM_URL: undefined as string | undefined,
+    AXIOM_EDGE_URL: "https://us-east-1.aws.edge.axiom.co",
     AXIOM_DATASET_API: undefined as string | undefined,
     AXIOM_DATASET_WEB: undefined as string | undefined,
     RELEASE: undefined as string | undefined,
@@ -52,7 +52,7 @@ describe("axiom-transport", () => {
         transportMock.mockReset()
         envMock.NODE_ENV = "production"
         envMock.AXIOM_TOKEN = TOKEN
-        envMock.AXIOM_URL = undefined
+        envMock.AXIOM_EDGE_URL = "https://us-east-1.aws.edge.axiom.co"
         envMock.RELEASE = "rel-1"
         envMock.AXIOM_DATASET_API = undefined
         envMock.AXIOM_DATASET_WEB = undefined
@@ -139,7 +139,11 @@ describe("axiom-transport", () => {
 
             expect(transportMock).toHaveBeenCalledWith(
                 expect.objectContaining({
-                    options: { token: TOKEN, dataset: "ds", url: undefined },
+                    options: {
+                        token: TOKEN,
+                        dataset: "ds",
+                        edgeUrl: "https://us-east-1.aws.edge.axiom.co",
+                    },
                 }),
             )
             expect(JSON.parse(transport.lines[0])).toMatchObject({

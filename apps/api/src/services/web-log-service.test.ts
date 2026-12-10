@@ -10,7 +10,7 @@ const envMock = vi.hoisted(() => ({
     LOG_LEVEL: "silent",
     QUEUE_PREFIX: "test",
     AXIOM_TOKEN: undefined as string | undefined,
-    AXIOM_URL: undefined as string | undefined,
+    AXIOM_EDGE_URL: "https://us-east-1.aws.edge.axiom.co",
     AXIOM_DATASET_API: undefined as string | undefined,
     AXIOM_DATASET_WEB: undefined as string | undefined,
     RELEASE: undefined as string | undefined,

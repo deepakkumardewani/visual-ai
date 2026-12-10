@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const TOKEN = "xaat-super-secret-token"
 const DATASET = "api-dataset"
+const EDGE_URL = "https://eu-central-1.aws.edge.axiom.co"
 
 const axiomTransportMock = vi.hoisted(() => vi.fn())
 vi.mock("@axiomhq/pino", () => ({ default: axiomTransportMock }))
@@ -11,7 +12,11 @@ import axiomTarget, { INGEST_ERROR_REPORT_WINDOW_MS } from "./axiom-transport-ta
 type OnError = (error: unknown) => void
 
 async function createTarget() {
-    await axiomTarget({ token: TOKEN, dataset: DATASET, url: "https://api.eu.axiom.co" })
+    await axiomTarget({
+        token: TOKEN,
+        dataset: DATASET,
+        edgeUrl: EDGE_URL,
+    })
     return axiomTransportMock.mock.calls[0][0] as { onError: OnError } & Record<string, unknown>
 }
 
@@ -30,14 +35,15 @@ describe("axiom-transport-target", () => {
         consoleError.mockClear()
     })
 
-    it("returns the Axiom transport and forwards token, dataset and url", async () => {
-        const result = await axiomTarget({ token: TOKEN, dataset: DATASET })
+    it("returns the Axiom transport and forwards token, dataset and edge url", async () => {
+        const result = await axiomTarget({ token: TOKEN, dataset: DATASET, edgeUrl: EDGE_URL })
 
         expect(result).toEqual({ stream: true })
         expect(axiomTransportMock).toHaveBeenCalledWith(
             expect.objectContaining({
                 token: TOKEN,
                 dataset: DATASET,
+                edgeUrl: EDGE_URL,
                 onError: expect.any(Function),
             }),
         )

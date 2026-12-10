@@ -13,6 +13,9 @@ const commaSeparatedList = z
     )
 
 /** Optional string where an empty value (e.g. `KEY=` in .env) counts as unset. */
+// The org's region in Axiom (Settings -> General). EU orgs set https://eu-central-1.aws.edge.axiom.co.
+const DEFAULT_AXIOM_EDGE_URL = "https://us-east-1.aws.edge.axiom.co"
+
 const optionalNonEmpty = z
     .string()
     .trim()
@@ -144,8 +147,8 @@ export const envSchema = z
 
         // Remote logging (all optional). Shipping to Axiom needs AXIOM_TOKEN plus a dataset.
         AXIOM_TOKEN: optionalNonEmpty,
-        // Override for non-default regions (e.g. https://api.eu.axiom.co); unset = Axiom cloud default.
-        AXIOM_URL: optionalNonEmpty,
+        // Newer Axiom orgs must ingest through their region's edge (api.axiom.co rejects them).
+        AXIOM_EDGE_URL: z.string().url().default(DEFAULT_AXIOM_EDGE_URL),
         AXIOM_DATASET_API: optionalNonEmpty,
         AXIOM_DATASET_WEB: optionalNonEmpty,
         // Git SHA injected at build/deploy; tagged on every shipped log line.
