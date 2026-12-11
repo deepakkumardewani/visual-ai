@@ -48,6 +48,8 @@
   --tw-border-light: 42 33 25;
   /* Copper wax-seal — matches Tailwind accent.DEFAULT #C98A5A */
   --tw-accent: 201 138 90;
+  /* Error text: 5.9:1 on the light canvas. */
+  --tw-danger: 185 28 28;
   /* Overlays that sit on photos: the same dark scrim and light ink in both themes. */
   --tw-scrim: 9 7 5;
   --tw-on-scrim: 250 246 241;
@@ -67,4 +69,5 @@
   --tw-border: 64 52 40;
   --tw-border-light: 217 207 198;
   --tw-accent: 201 138 90;
+  --tw-danger: 248 113 113;
 }

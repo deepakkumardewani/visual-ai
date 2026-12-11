@@ -229,19 +229,19 @@ watch(
   >
     <div
       v-if="totalCount > 0"
-      class="history-toolbar tw-relative tw-flex tw-flex-none tw-items-center tw-border-b tw-border-hairline/70 tw-py-4"
+      class="history-toolbar tw-relative tw-flex tw-flex-none tw-items-center tw-pb-2 tw-pt-5"
     >
       <!-- Default chrome always occupies space so selection mode cannot shift layout -->
       <div
-        class="history-toolbar__row tw-flex tw-w-full tw-items-center tw-gap-4"
+        class="history-toolbar__row tw-flex tw-w-full tw-flex-col tw-gap-3 sm:tw-flex-row sm:tw-items-center sm:tw-gap-4"
         :class="{ 'tw-invisible tw-pointer-events-none': isSelecting }"
         :aria-hidden="isSelecting"
         :inert="isSelecting"
       >
-        <h2 v-if="!props.embedded" class="history-toolbar__title">
+        <h2 class="history-toolbar__title">
           {{ props.isFavorites ? 'Favorites' : 'Assets' }}
         </h2>
-        <div class="tw-ml-auto tw-flex tw-min-w-0 tw-flex-1 tw-justify-end sm:tw-flex-none">
+        <div class="tw-flex tw-min-w-0 tw-w-full tw-justify-end sm:tw-ml-auto sm:tw-w-auto">
           <Filter />
         </div>
       </div>
@@ -480,7 +480,11 @@ watch(
 .history-toolbar,
 .history-scroll {
   min-width: 0;
-  padding-inline: 2.5rem;
+  padding-inline: 1rem;
+
+  @media (min-width: 640px) {
+    padding-inline: 2.5rem;
+  }
 }
 
 /* Embedded in the Profile panel the panel already supplies the gutter. */
@@ -514,7 +518,11 @@ watch(
 
 .history-toolbar__selection {
   /* Match parent horizontal padding so overlay aligns with the reserved row */
-  padding-inline: 2.5rem;
+  padding-inline: 1rem;
+
+  @media (min-width: 640px) {
+    padding-inline: 2.5rem;
+  }
 }
 
 .history-date-group {

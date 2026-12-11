@@ -57,8 +57,10 @@ function toggleFeatureType(id: string) {
 </script>
 
 <template>
-  <div class="tw-flex tw-w-full tw-flex-wrap tw-items-center tw-gap-2.5 sm:tw-w-auto">
-    <div class="search-field" data-testid="history-search">
+  <div
+    class="filter-bar tw-flex tw-w-full tw-flex-wrap tw-items-center tw-gap-2 sm:tw-w-auto sm:tw-gap-2.5"
+  >
+    <div class="search-field tw-rounded-chip" data-testid="history-search">
       <font-awesome-icon
         :icon="faSearch"
         class="tw-h-3.5 tw-w-3.5 tw-shrink-0 tw-text-ink-faint"
@@ -162,16 +164,46 @@ function toggleFeatureType(id: string) {
   width: 100%;
   padding: 0 0.875rem;
   border: 1px solid rgb(var(--tw-hairline));
-  border-radius: 9999px;
   background: rgb(var(--tw-surface-1));
   transition: border-color 0.15s ease;
 
+  &:hover {
+    border-color: rgb(var(--tw-accent) / 0.4);
+  }
+
+  /* Ring is instant (no transition on outline); only the border colour eases. */
   &:focus-within {
-    border-color: rgba(201, 138, 90, 0.45);
+    border-color: rgb(var(--tw-accent) / 0.6);
+    outline: 2px solid rgb(var(--tw-accent));
+    outline-offset: 2px;
   }
 
   @media (min-width: 640px) {
     width: 15rem;
+  }
+}
+
+/* Press feedback for the Type and Size triggers, which the Popover primitive styles. */
+.filter-bar :deep(button[aria-haspopup]) {
+  transition:
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms ease,
+    background-color 150ms ease;
+
+  &:active {
+    transform: scale(0.98);
+    background-color: rgb(var(--tw-surface-2));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-field,
+  .filter-bar :deep(button[aria-haspopup]) {
+    transition: none;
+
+    &:active {
+      transform: none;
+    }
   }
 }
 

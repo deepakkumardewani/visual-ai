@@ -39,17 +39,10 @@ describe('Payments', () => {
     store.payments = [];
     const dialogStore = useDialogStore();
 
-    const wrapper = mount(Payments, {
-      global: {
-        stubs: {
-          LandingButton: {
-            template: '<button type="button" @click="$emit(\'click\')"><slot /></button>',
-          },
-        },
-      },
-    });
+    const wrapper = mount(Payments);
 
     expect(wrapper.text()).toContain('No receipts yet');
+    expect(wrapper.text()).toContain('after your first purchase');
     await wrapper
       .findAll('button')
       .find((btn) => btn.text().includes('Buy credits'))!

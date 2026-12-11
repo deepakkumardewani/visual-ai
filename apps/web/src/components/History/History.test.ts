@@ -63,14 +63,14 @@ describe('History', () => {
     expect(wrapper.find('.collections-stub').exists()).toBe(false);
   });
 
-  it('renders assets title, hides it when embedded, and shows Favorites', async () => {
+  it('renders the title in both standalone and embedded mode, and shows Favorites', async () => {
     seedHistory([makeItem()]);
     const wrapper = mountHistory();
     expect(wrapper.text()).toContain('Assets');
     expect(wrapper.find('.collections-stub').exists()).toBe(true);
 
     await wrapper.setProps({ embedded: true });
-    expect(wrapper.find('.history-toolbar__title').exists()).toBe(false);
+    expect(wrapper.find('.history-toolbar__title').text()).toBe('Assets');
 
     await wrapper.setProps({ embedded: false, isFavorites: true });
     expect(wrapper.text()).toContain('Favorites');

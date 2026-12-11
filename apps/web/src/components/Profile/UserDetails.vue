@@ -341,7 +341,6 @@ watch(
       <section class="user-details__section" aria-labelledby="ud-email-title">
         <div class="user-details__intro">
           <h3 id="ud-email-title" class="user-details__legend">Email</h3>
-          <p class="user-details__hint">Email is managed by your sign-in provider.</p>
         </div>
         <div class="user-details__body">
           <label class="field">

@@ -1,5 +1,7 @@
 import { FeatureType, type FeatureFlagKey } from '@visual-ai/shared';
 
+import { featureDisplayName } from '@/utils/featureLabels';
+
 type FlagLookup = (key: FeatureFlagKey) => boolean;
 
 export interface HistoryTypeOption {
@@ -12,11 +14,11 @@ export interface HistoryTypeOption {
 }
 
 export const HISTORY_TYPE_OPTIONS: readonly HistoryTypeOption[] = [
-  { id: 'image', title: 'Text-to-Image' },
-  { id: 'upscale', title: 'Upscale' },
-  { id: 'colorize', title: 'Colorize' },
-  { id: 'revive', title: 'Revive' },
-  { id: 'remove_bg', title: 'Remove BG' },
+  { id: 'image', title: featureDisplayName('image') },
+  { id: 'upscale', title: featureDisplayName('upscale') },
+  { id: 'colorize', title: featureDisplayName('colorize') },
+  { id: 'revive', title: featureDisplayName('revive') },
+  { id: 'remove_bg', title: featureDisplayName('remove_bg') },
   { id: 'video', title: 'Video', features: [FeatureType.VIDEO], flags: ['video'] },
   { id: 'song', title: 'Song', features: [FeatureType.SONG], flags: ['song'] },
   { id: 'music', title: 'Music', features: [FeatureType.MUSIC], flags: ['music'] },

@@ -79,13 +79,4 @@ onBeforeUnmount(generateStore.dismissUnsavedNotice);
 .result-canvas {
   position: relative;
 }
-
-/* With the tool example below, the empty grid is only a header: match the starter grid's rhythm. */
-.result-canvas :deep(.creations-grid:has(+ .tool-feed-empty)) {
-  padding-bottom: 0;
-
-  > header {
-    margin-bottom: 1.25rem;
-  }
-}
 </style>

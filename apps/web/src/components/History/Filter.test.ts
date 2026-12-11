@@ -68,7 +68,7 @@ describe('Filter', () => {
 
     const imageType = wrapper
       .findAll('button')
-      .find((button) => button.text().includes('Text-to-Image'));
+      .find((button) => button.text().includes('Text to image'));
     expect(imageType).toBeTruthy();
 
     await imageType!.trigger('click');

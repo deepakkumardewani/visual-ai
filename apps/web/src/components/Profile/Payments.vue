@@ -3,7 +3,6 @@ import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
 
 import CancelSubscriptionDialog from '@/components/Dialogs/CancelSubscriptionDialog.vue';
-import LandingButton from '@/components/Landing/LandingButton.vue';
 import { useDialogStore } from '@/stores/dialog';
 import { useUserStore } from '@/stores/user';
 import { formatPaymentAmount } from '@/utils/paymentAmount';
@@ -96,11 +95,15 @@ function statusClass(status: string) {
       </span>
       <p class="payments__empty-title">No receipts yet</p>
       <p class="payments__empty-copy">
-        Credit purchases and Pro subscription payments will appear here.
+        Receipts for credit packs and Pro appear here after your first purchase.
       </p>
-      <LandingButton type="button" class="payments__cta" @click="dialogStore.showBuyCredits()">
+      <button
+        type="button"
+        class="payments__cta tw-rounded-chip"
+        @click="dialogStore.showBuyCredits()"
+      >
         Buy credits
-      </LandingButton>
+      </button>
     </div>
 
     <div v-else class="payments__card payments__table-wrap">
@@ -292,7 +295,34 @@ function statusClass(status: string) {
 }
 
 .payments__cta {
+  min-height: 44px;
   margin-top: 0.75rem;
+  padding: 0 1.25rem;
+  border: 1px solid rgb(var(--tw-border));
+  background: transparent;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: rgb(var(--tw-ink-primary));
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    transform 150ms ease;
+
+  &:hover {
+    border-color: rgb(var(--tw-accent) / 0.5);
+    background: rgb(var(--tw-surface-1));
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--tw-accent));
+    outline-offset: 3px;
+  }
 }
 
 .payments__table-wrap {
@@ -429,11 +459,13 @@ function statusClass(status: string) {
 
 @media (prefers-reduced-motion: reduce) {
   .payments__link,
+  .payments__cta,
   .payments__table td {
     transition: none;
   }
 
-  .payments__link:active {
+  .payments__link:active,
+  .payments__cta:active {
     transform: none;
   }
 }

@@ -47,6 +47,9 @@ const {
 
 const { dialogItem: imageDialogItem, openDialog } = useImageDialogItem(imageHistory);
 
+// An empty tool page has nothing to title yet: the empty state below speaks instead.
+const showHeader = computed(() => imageHistory.value.length > 0 || isPending.value);
+
 const groupedHistory = computed(() => groupByDate(imageHistory.value.slice()));
 
 /** A tool job produces one image; a generation produces the requested count. */
@@ -234,8 +237,13 @@ function handleRemix(prompt: string) {
 </script>
 
 <template>
-  <section data-testid="user-generations-grid" aria-label="Your generations" class="creations-grid">
-    <header class="tw-mb-8 tw-flex tw-items-baseline tw-gap-2.5">
+  <section
+    data-testid="user-generations-grid"
+    aria-label="Your generations"
+    class="creations-grid"
+    :class="{ 'creations-grid--bare': !showHeader }"
+  >
+    <header v-if="showHeader" class="tw-mb-8 tw-flex tw-items-baseline tw-gap-2.5">
       <h2 class="tw-text-lg tw-font-semibold tw-tracking-tight tw-text-ink">Your creations</h2>
       <span
         class="tw-rounded-full tw-bg-surface-2 tw-px-2 tw-py-0.5 tw-text-xs tw-font-medium tw-text-ink-muted"
@@ -530,6 +538,11 @@ function handleRemix(prompt: string) {
 }
 .creations-grid {
   padding: 1.5rem 2.5rem 3rem;
+}
+
+/* No header and no rows: only the error banner can show, so keep the gap to the empty state tight. */
+.creations-grid--bare {
+  padding-block: 0;
 }
 
 .creations-stack {

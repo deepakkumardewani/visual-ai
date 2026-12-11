@@ -136,7 +136,7 @@ test('@medium Empty state when the user has no payments', async ({ page }) => {
 
   await expect(page.getByText('No receipts yet')).toBeVisible();
   await expect(
-    page.getByText('Credit purchases and Pro subscription payments will appear here.'),
+    page.getByText('Receipts for credit packs and Pro appear here after your first purchase.'),
   ).toBeVisible();
 });
 

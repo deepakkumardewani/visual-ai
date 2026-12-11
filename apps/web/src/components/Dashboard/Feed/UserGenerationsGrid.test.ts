@@ -54,13 +54,13 @@ describe('UserGenerationsGrid', () => {
     setActivePinia(createPinia());
   });
 
-  it('renders the empty creations header', () => {
+  it('hides the creations header while there are no results and no pending job', () => {
     const wrapper = mount(UserGenerationsGrid, {
       global: { plugins: [createPinia()], stubs },
     });
 
-    expect(wrapper.get('[data-testid="user-generations-grid"]').text()).toContain('Your creations');
-    expect(wrapper.text()).toContain('0');
+    expect(wrapper.find('header').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('Your creations');
     expect(wrapper.find('[data-testid="user-generation-card"]').exists()).toBe(false);
   });
 
@@ -94,6 +94,8 @@ describe('UserGenerationsGrid', () => {
     );
     expect(wrapper.text()).toContain('Flux Basic');
     expect(wrapper.text()).toContain('1024×1024');
+    expect(wrapper.get('header').text()).toContain('Your creations');
+    expect(wrapper.get('header').text()).toContain('1');
 
     await wrapper.get('button.remix-btn').trigger('click');
     expect(useAsideStore().typingPrompt).toBe('A quiet lake at dawn');
@@ -162,6 +164,7 @@ describe('UserGenerationsGrid', () => {
     });
 
     expect(wrapper.get('[data-testid="pending-generation-row"]').text()).toContain('Generating');
+    expect(wrapper.get('header').text()).toContain('Your creations');
     expect(wrapper.findAll('[data-testid="pending-tile"]')).toHaveLength(2);
 
     await wrapper.get('[aria-label^="View image"]').trigger('click');
