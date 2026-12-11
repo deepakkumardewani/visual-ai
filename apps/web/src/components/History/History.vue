@@ -31,6 +31,7 @@ import SelectActionButtons from '@/components/History/SelectActionButtons.vue';
 import HandoffMenu from '@/components/Studio/HandoffMenu.vue';
 import AppModal from '@/components/AppModal.vue';
 import SafeImage from '@/components/primitives/SafeImage.vue';
+import { useDashboardMotion } from '@/composables/useDashboardMotion';
 import { useImageDialogItem } from '@/composables/useImageDialogItem';
 
 import { thumbUrl } from '@/utils/cloudinaryUrl';
@@ -48,6 +49,7 @@ const props = withDefaults(defineProps<{ isFavorites?: boolean; embedded?: boole
   isFavorites: false,
   embedded: false,
 });
+const { imageCard, imageCardZoom, imageCardOverlay, imageCardActions } = useDashboardMotion();
 const userStore = useUserStore();
 const authStore = useAuthStore();
 const collectionsStore = useCollectionsStore();
@@ -306,14 +308,17 @@ watch(
           <template v-for="(entry, entryIndex) in item.data" :key="getHistoryItemId(entry)">
             <div
               v-if="entry.kind === 'image'"
-              class="asset-tile tw-relative tw-aspect-square tw-cursor-pointer tw-overflow-hidden tw-rounded-card tw-bg-surface-2"
-              :class="{
-                'asset-tile--selecting': isSelecting,
-                'asset-tile--selected': isImageSelected(entry.item._id ?? ''),
-                'asset-tile--idle': !isImageSelected(entry.item._id ?? ''),
-                'tw-opacity-50':
-                  isBulkDeleting || isBulkFavoriting || (isBulkDownloading && isSelecting),
-              }"
+              class="asset-tile tw-group tw-relative tw-aspect-square tw-cursor-pointer tw-overflow-hidden tw-rounded-card tw-bg-surface-2"
+              :class="[
+                imageCard,
+                {
+                  'asset-tile--selecting': isSelecting,
+                  'asset-tile--selected': isImageSelected(entry.item._id ?? ''),
+                  'asset-tile--idle': !isImageSelected(entry.item._id ?? ''),
+                  'tw-opacity-50':
+                    isBulkDeleting || isBulkFavoriting || (isBulkDownloading && isSelecting),
+                },
+              ]"
               :style="{ '--tile-index': Math.min(entryIndex, ARRIVAL_STAGGER_CAP) }"
               @click="showImage(entry.item)"
             >
@@ -321,7 +326,7 @@ watch(
                 v-if="entry.item.images.length === 1"
                 :src="thumbUrl(getImageUrl(entry.item, entry.item.images[0]))"
                 :alt="assetAlt(entry.item)"
-                img-class="asset-tile__img"
+                :img-class="imageCardZoom"
               />
 
               <div
@@ -337,12 +342,15 @@ watch(
                   <SafeImage
                     :src="thumbUrl(getImageUrl(entry.item, img))"
                     :alt="assetAlt(entry.item)"
-                    img-class="asset-tile__img"
+                    :img-class="imageCardZoom"
                   />
                 </div>
               </div>
 
-              <div class="tile-overlay tw-pointer-events-none tw-absolute tw-inset-0">
+              <div
+                class="tw-pointer-events-none tw-absolute tw-inset-0"
+                :class="[imageCardOverlay, { '!tw-opacity-100': isSelecting }]"
+              >
                 <div
                   class="tw-absolute tw-inset-x-0 tw-top-0 tw-h-16 tw-bg-gradient-to-b tw-from-black/45 tw-to-transparent"
                 />
@@ -371,7 +379,10 @@ watch(
                     <FeatureIcon :item="entry.item" />
                   </div>
 
-                  <div class="tw-pointer-events-auto tw-flex tw-flex-col tw-gap-1.5">
+                  <div
+                    class="tw-pointer-events-auto tw-flex tw-flex-col tw-gap-1.5"
+                    :class="imageCardActions"
+                  >
                     <ImageActionButtons :item="entry.item" />
                   </div>
                 </div>
@@ -496,7 +507,7 @@ watch(
   }
 
   .asset-tile {
-    animation: tile-arrive 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: tile-arrive 300ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
     animation-delay: calc(var(--tile-index, 0) * 40ms);
   }
 }
@@ -555,36 +566,21 @@ watch(
   gap: 0.75rem;
 }
 
-/* Overlay chrome appears on hover, in selection mode, or always on touch devices */
-.tile-overlay {
-  opacity: 0;
-  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.asset-tile:hover .tile-overlay,
-.asset-tile:focus-within .tile-overlay,
-.asset-tile--selecting .tile-overlay {
-  opacity: 1;
-}
-
-@media (hover: none) {
-  .tile-overlay {
-    opacity: 1;
-  }
-}
-
-/* The <img> lives inside SafeImage, so the hover zoom reaches it through :deep. */
-.asset-tile:hover :deep(.asset-tile__img) {
-  transform: scale(1.03);
-}
-
 /* Inset selection ring — never clipped by overflow ancestors */
 .asset-tile--selected {
   box-shadow: inset 0 0 0 2px rgb(201 138 90);
 }
 
+/* Hover ring is inset too (the shared card spec's outer ring/shadow would be overridden here). */
 .asset-tile--idle {
   box-shadow: inset 0 0 0 1px rgb(var(--tw-hairline) / 0.55);
+  transition:
+    transform 300ms ease-out,
+    box-shadow 300ms ease-out;
+
+  &:hover {
+    box-shadow: inset 0 0 0 1px rgb(var(--tw-accent) / 0.4);
+  }
 }
 
 /* Group select-all: revealed by header hover, selection mode, or touch */
@@ -683,14 +679,6 @@ watch(
 @media (prefers-reduced-motion: reduce) {
   .media-action,
   .media-confirm-btn,
-  .tile-overlay {
-    transition: none;
-  }
-
-  .asset-tile:hover :deep(.asset-tile__img) {
-    transform: none;
-  }
-
   .history-container--embedded .asset-tile {
     animation: none;
   }

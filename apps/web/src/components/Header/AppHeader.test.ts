@@ -70,12 +70,16 @@ vi.mock('@/components/Dialogs/ReferralOfferDialog.vue', () => ({
   default: { template: '<div />' },
 }));
 
+vi.mock('@/stores/flags', async () => (await import('@/test/flagsMock')).flagsModule);
+
 import AppHeader from '@/components/Header/AppHeader.vue';
 import { useUserStore } from '@/stores/user';
+import { setFlags } from '@/test/flagsMock';
 import { PLAN } from '@visual-ai/shared';
 
 describe('AppHeader', () => {
   beforeEach(() => {
+    setFlags('all');
     setActivePinia(createPinia());
     routePathRef.value = '/create';
     routeNameRef.value = 'create';
@@ -265,6 +269,18 @@ describe('AppHeader', () => {
         'credits-chip-stub',
         'user-menu-stub',
       ]);
+    });
+
+    it('hides the shortcuts button while every studio flag is off', () => {
+      setFlags('none');
+
+      expect(clusterOrder(mountWithPlan(PLAN.FREE))).not.toContain('header-shortcuts');
+    });
+
+    it('shows the shortcuts button when any one studio flag is on', () => {
+      setFlags(['video']);
+
+      expect(clusterOrder(mountWithPlan(PLAN.FREE))).toContain('header-shortcuts');
     });
 
     it('omits Upgrade for a Pro user on the dashboard', () => {

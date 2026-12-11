@@ -7,6 +7,9 @@ import { shortcutsHelpOpen, useGlobalShortcuts } from '@/composables/useGlobalSh
 import { usePlayerStore } from '@/stores/player';
 import { useAppStore } from '@/stores/app';
 import { FeatureType } from '@/types';
+import { setFlags } from '@/test/flagsMock';
+
+vi.mock('@/stores/flags', async () => (await import('@/test/flagsMock')).flagsModule);
 
 vi.mock('@vueuse/core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@vueuse/core')>();
@@ -38,6 +41,7 @@ function mountShortcuts(featureId = FeatureType.IMAGE, canSubmit = true, submit 
 
 describe('useGlobalShortcuts', () => {
   beforeEach(() => {
+    setFlags('all');
     setActivePinia(createPinia());
     document.body.innerHTML = '';
   });
@@ -192,6 +196,7 @@ describe('useGlobalShortcuts media keys', () => {
   }
 
   beforeEach(() => {
+    setFlags('all');
     setActivePinia(createPinia());
     document.body.innerHTML = '';
     shortcutsHelpOpen.value = false;
@@ -199,6 +204,36 @@ describe('useGlobalShortcuts media keys', () => {
 
   afterEach(() => {
     document.body.innerHTML = '';
+  });
+
+  it('ignores ? while every studio flag is off', () => {
+    setFlags('none');
+    const { wrapper } = mountShortcuts();
+
+    expect(press('?').defaultPrevented).toBe(false);
+    expect(shortcutsHelpOpen.value).toBe(false);
+    wrapper.unmount();
+  });
+
+  it.each(['song', 'music', 'speech', 'video'] as const)(
+    'opens the shortcuts help on ? when only the %s studio is on',
+    (flag) => {
+      setFlags([flag]);
+      const { wrapper } = mountShortcuts();
+
+      expect(press('?').defaultPrevented).toBe(true);
+      expect(shortcutsHelpOpen.value).toBe(true);
+      wrapper.unmount();
+    },
+  );
+
+  it('ignores ? when only non-studio tool flags are on', () => {
+    setFlags(['image-watermark', 'autocaption']);
+    const { wrapper } = mountShortcuts();
+
+    expect(press('?').defaultPrevented).toBe(false);
+    expect(shortcutsHelpOpen.value).toBe(false);
+    wrapper.unmount();
   });
 
   it('opens the shortcuts help on ? even with no track loaded', () => {

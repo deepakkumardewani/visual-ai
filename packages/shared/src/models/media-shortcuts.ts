@@ -1,11 +1,27 @@
 /** Single source of truth for media keyboard shortcuts; the help popover renders this list. */
 
+/** Named keys the UI renders per platform; any other token is shown as the literal character. */
+export const SHORTCUT_KEY_TOKENS = [
+  'mod',
+  'shift',
+  'enter',
+  'escape',
+  'left',
+  'right',
+  'space',
+] as const;
+export type ShortcutKeyToken = (typeof SHORTCUT_KEY_TOKENS)[number];
+
+export const SHORTCUT_GROUPS = ['Playback', 'Region', 'Editing', 'General'] as const;
+export type ShortcutGroup = (typeof SHORTCUT_GROUPS)[number];
+
 export interface MediaShortcut {
   id: string;
   /** Value of `KeyboardEvent.key` (letters lower-case); `Mod` means Cmd on macOS, Ctrl elsewhere. */
   key: string;
-  /** Human label, e.g. "Space" or "Mod+Z". */
-  label: string;
+  /** Structured key parts for display: a `ShortcutKeyToken` or a literal character such as "Z". */
+  keys: readonly string[];
+  group: ShortcutGroup;
   description: string;
   /** Modifier shortcuts stay active while typing; single keys do not. */
   modifier: boolean;
@@ -15,84 +31,96 @@ export const MEDIA_SHORTCUTS: readonly MediaShortcut[] = [
   {
     id: 'play-pause',
     key: ' ',
-    label: 'Space',
+    keys: ['space'],
+    group: 'Playback',
     description: 'Play or pause',
     modifier: false,
   },
   {
     id: 'seek-back',
     key: 'ArrowLeft',
-    label: 'Left arrow',
+    keys: ['left'],
+    group: 'Playback',
     description: 'Seek back 5 seconds',
     modifier: false,
   },
   {
     id: 'seek-forward',
     key: 'ArrowRight',
-    label: 'Right arrow',
+    keys: ['right'],
+    group: 'Playback',
     description: 'Seek forward 5 seconds',
     modifier: false,
   },
   {
     id: 'mute',
     key: 'm',
-    label: 'M',
+    keys: ['M'],
+    group: 'Playback',
     description: 'Mute or unmute',
     modifier: false,
   },
   {
     id: 'loop',
     key: 'l',
-    label: 'L',
+    keys: ['L'],
+    group: 'Playback',
     description: 'Turn loop on or off',
     modifier: false,
   },
   {
     id: 'region-start',
     key: '[',
-    label: '[',
+    keys: ['['],
+    group: 'Region',
     description: 'Set region start',
     modifier: false,
   },
   {
     id: 'region-end',
     key: ']',
-    label: ']',
+    keys: [']'],
+    group: 'Region',
     description: 'Set region end',
     modifier: false,
   },
   {
     id: 'generate',
     key: 'Mod+Enter',
-    label: 'Mod+Enter',
+    keys: ['mod', 'enter'],
+    group: 'Editing',
     description: 'Generate',
     modifier: true,
   },
   {
     id: 'undo',
     key: 'Mod+z',
-    label: 'Mod+Z',
+    keys: ['mod', 'Z'],
+    group: 'Editing',
     description: 'Undo',
     modifier: true,
   },
   {
     id: 'redo',
     key: 'Mod+Shift+z',
-    label: 'Mod+Shift+Z',
+    keys: ['mod', 'shift', 'Z'],
+    group: 'Editing',
     description: 'Redo',
     modifier: true,
   },
   {
     id: 'close',
     key: 'Escape',
-    label: 'Escape',
+    keys: ['escape'],
+    group: 'General',
     description: 'Close the open panel',
     modifier: false,
   },
   {
     id: 'help',
     key: '?',
-    label: '?',
+    keys: ['?'],
+    group: 'General',
     description: 'Show keyboard shortcuts',
     modifier: false,
   },
