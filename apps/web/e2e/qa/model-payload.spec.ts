@@ -106,6 +106,7 @@ test.describe('model switch payload', () => {
     const bodies = recordGenerateBodies(page);
     await gotoStudio(page);
     await selectModel(page, SCHNELL_TITLE);
+    await aside(page).getByTestId('aspect-trigger').click();
     await page.getByTestId('aspect-1:1').click();
     await page
       .getByRole('group', { name: 'Number of images' })

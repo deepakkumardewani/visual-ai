@@ -126,7 +126,7 @@ test.describe('Create responsiveness', () => {
         await openCreate(page, width);
         await revealSidebar(page, width);
         const aside = page.getByTestId('image-generate-aside');
-        await expectTapTarget(aside.getByTestId('aspect-more-trigger'), 'More sizes');
+        await expectTapTarget(aside.getByTestId('aspect-trigger'), 'Aspect ratio trigger');
         await expectTapTarget(
           aside.getByRole('group', { name: 'Number of images' }).getByRole('button'),
           'count chips',
@@ -134,6 +134,12 @@ test.describe('Create responsiveness', () => {
         await expectTapTarget(
           aside.getByRole('group', { name: 'Output format' }).getByRole('button'),
           'format chips',
+        );
+        await aside.getByTestId('aspect-trigger').click();
+        await expect(page.getByTestId('aspect-panel')).toBeVisible();
+        await expectTapTarget(
+          page.getByTestId('aspect-panel').getByRole('option'),
+          'aspect ratio chips',
         );
         await snap(`chips-${width}`);
       },

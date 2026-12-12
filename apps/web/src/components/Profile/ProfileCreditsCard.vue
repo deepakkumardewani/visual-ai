@@ -6,6 +6,7 @@ import { useDialogStore } from '@/stores/dialog';
 import { useUserStore } from '@/stores/user';
 
 import LandingButton from '@/components/Landing/LandingButton.vue';
+import { totalCredits as sumCredits } from '@/utils/creditCopy';
 import { dailyResetLabel } from '@/utils/dailyReset';
 
 const userStore = useUserStore();
@@ -14,7 +15,7 @@ const { credits, dailyCredits, dailyAllowance } = storeToRefs(userStore);
 
 const dailyLeft = computed(() => dailyCredits.value || 0);
 const purchased = computed(() => credits.value || 0);
-const totalCredits = computed(() => dailyLeft.value + purchased.value);
+const totalCredits = computed(() => sumCredits(dailyLeft.value, purchased.value));
 
 // Daily balance can exceed the allowance (e.g. after a plan downgrade); cap the label.
 const overAllowance = computed(() => dailyLeft.value > dailyAllowance.value);

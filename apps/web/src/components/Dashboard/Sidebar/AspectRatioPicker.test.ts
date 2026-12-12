@@ -1,125 +1,233 @@
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import AspectRatioPicker from '@/components/Dashboard/Sidebar/AspectRatioPicker.vue';
 import { ASPECT_RATIOS } from '@/utils/constants';
 
-describe('AspectRatioPicker', () => {
-  it('renders primary ratios and highlights the selected value', () => {
-    const wrapper = mount(AspectRatioPicker, {
-      props: { options: ASPECT_RATIOS, modelValue: ASPECT_RATIOS[0] },
-      global: { stubs: { ChevronCaret: true } },
-    });
+function mountPicker(options = ASPECT_RATIOS.slice(0, 4)) {
+  return mount(AspectRatioPicker, {
+    props: { options, modelValue: ASPECT_RATIOS[0] },
+    attachTo: document.body,
+    global: { stubs: { ChevronCaret: true } },
+  });
+}
 
-    expect(wrapper.find('[data-testid="aspect-ratio-picker"]').exists()).toBe(true);
-    expect(wrapper.get('[data-testid="aspect-1:1"]').attributes('aria-pressed')).toBe('true');
-    expect(wrapper.get('[data-testid="aspect-more-trigger"]').text()).toContain('More sizes');
+describe('AspectRatioPicker', () => {
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
-  it('emits update:modelValue when a primary ratio is clicked', async () => {
-    const wrapper = mount(AspectRatioPicker, {
-      props: { options: ASPECT_RATIOS, modelValue: ASPECT_RATIOS[0] },
-      global: { stubs: { ChevronCaret: true } },
-    });
+  it('shows the current ratio on the trigger row', () => {
+    const wrapper = mountPicker();
 
-    await wrapper.get('[data-testid="aspect-2:3"]').trigger('click');
+    expect(wrapper.find('[data-testid="aspect-ratio-picker"]').exists()).toBe(true);
+    expect(wrapper.get('[data-testid="aspect-trigger-value"]').text()).toBe('1:1');
+    wrapper.unmount();
+  });
+
+  it('lists only the given options, ordered portrait, square, landscape', async () => {
+    const wrapper = mountPicker();
+    await wrapper.get('[data-testid="aspect-trigger"]').trigger('click');
+
+    const titles = Array.from(document.body.querySelectorAll('[role="option"]')).map((el) =>
+      el.getAttribute('data-testid'),
+    );
+    expect(titles).toHaveLength(4);
+    expect(titles.indexOf('aspect-1:1')).toBeGreaterThan(titles.indexOf('aspect-2:3'));
+    expect(titles.indexOf('aspect-3:2')).toBeGreaterThan(titles.indexOf('aspect-1:1'));
+    wrapper.unmount();
+  });
+
+  it('emits update:modelValue and closes when a chip is clicked', async () => {
+    const wrapper = mountPicker();
+    await wrapper.get('[data-testid="aspect-trigger"]').trigger('click');
+
+    (document.body.querySelector('[data-testid="aspect-2:3"]') as HTMLElement).click();
+    await wrapper.vm.$nextTick();
+
     expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([
       expect.objectContaining({ title: '2:3' }),
     ]);
+    expect(document.body.querySelector('[data-testid="aspect-panel"]')).toBeNull();
+    wrapper.unmount();
   });
 
-  it('expands extra sizes and selects one', async () => {
-    const wrapper = mount(AspectRatioPicker, {
-      props: { options: ASPECT_RATIOS, modelValue: ASPECT_RATIOS[0] },
-      global: { stubs: { ChevronCaret: true } },
-    });
+  it('puts auto last and orders portrait tall-to-square then landscape square-to-wide', async () => {
+    const options = ['auto', '16:9', '3:2', '1:1', '9:16', '2:3'].map((title) =>
+      title === 'auto'
+        ? { ...ASPECT_RATIOS[0]!, title: 'auto', name: 'Auto' }
+        : ASPECT_RATIOS.find((r) => r.title === title)!,
+    );
+    const wrapper = mountPicker(options);
+    await wrapper.get('[data-testid="aspect-trigger"]').trigger('click');
 
-    expect(wrapper.get('[data-testid="aspect-more-trigger"]').attributes('aria-expanded')).toBe(
-      'false',
+    const order = Array.from(document.body.querySelectorAll('[role="option"]')).map((el) =>
+      el.getAttribute('data-testid'),
     );
-    await wrapper.get('[data-testid="aspect-more-trigger"]').trigger('click');
-    expect(wrapper.get('[data-testid="aspect-more-trigger"]').attributes('aria-expanded')).toBe(
-      'true',
+    expect(order).toEqual([
+      'aspect-9:16',
+      'aspect-2:3',
+      'aspect-1:1',
+      'aspect-3:2',
+      'aspect-16:9',
+      'aspect-auto',
+    ]);
+    expect(document.body.querySelector('[data-testid="aspect-auto"]')?.textContent?.trim()).toBe(
+      'Auto',
     );
-
-    await wrapper.get('[data-testid="aspect-more-9:16"]').trigger('click');
-    expect(wrapper.emitted('update:modelValue')?.[0]?.[0]).toEqual(
-      expect.objectContaining({ title: '9:16' }),
-    );
+    wrapper.unmount();
   });
 
-  it('hides the extra-size trigger when every option fits the primary row', () => {
-    const wrapper = mount(AspectRatioPicker, {
-      props: { options: ASPECT_RATIOS.slice(0, 3), modelValue: ASPECT_RATIOS[0] },
-      global: { stubs: { ChevronCaret: true } },
-    });
+  it('marks the committed ratio as selected', async () => {
+    const wrapper = mountPicker();
+    await wrapper.get('[data-testid="aspect-trigger"]').trigger('click');
 
-    expect(wrapper.find('[data-testid="aspect-more-trigger"]').exists()).toBe(false);
-    expect(wrapper.get('[aria-label="Aspect ratio"]').classes().join(' ')).toContain(
-      'tw-grid-cols-3',
-    );
+    const selected = document.body.querySelectorAll('[role="option"][aria-selected="true"]');
+    expect(selected).toHaveLength(1);
+    expect(selected[0]?.getAttribute('data-testid')).toBe('aspect-1:1');
+    wrapper.unmount();
   });
 
-  it('uses a two-column grid for two primary options', () => {
-    const wrapper = mount(AspectRatioPicker, {
-      props: { options: ASPECT_RATIOS.slice(0, 2), modelValue: ASPECT_RATIOS[0] },
-      global: { stubs: { ChevronCaret: true } },
-    });
-    expect(wrapper.get('[aria-label="Aspect ratio"]').classes().join(' ')).toContain(
-      'tw-grid-cols-2',
-    );
+  it('previews a hovered chip without emitting, and returns to the committed ratio on leave', async () => {
+    const wrapper = mountPicker();
+    await wrapper.get('[data-testid="aspect-trigger"]').trigger('click');
+    const chip = document.body.querySelector('[data-testid="aspect-2:3"]') as HTMLElement;
+    const label = () =>
+      document.body.querySelector('[data-testid="aspect-preview-label"]')?.textContent;
+
+    const enter = new Event('pointerenter');
+    Object.assign(enter, { pointerType: 'mouse' });
+    chip.dispatchEvent(enter);
+    await wrapper.vm.$nextTick();
+    expect(label()).toContain('2:3');
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+
+    document.body.querySelector('[role="listbox"]')?.dispatchEvent(new Event('pointerleave'));
+    await wrapper.vm.$nextTick();
+    expect(label()).toContain('Square');
+    wrapper.unmount();
   });
 
-  it('uses a single column when only one ratio is available', () => {
-    const wrapper = mount(AspectRatioPicker, {
-      props: { options: [ASPECT_RATIOS[0]], modelValue: ASPECT_RATIOS[0] },
-      global: { stubs: { ChevronCaret: true } },
-    });
-    expect(wrapper.get('[aria-label="Aspect ratio"]').classes().join(' ')).toContain(
-      'tw-grid-cols-1',
-    );
+  it('ignores touch pointer enters so taps only commit', async () => {
+    const wrapper = mountPicker();
+    await wrapper.get('[data-testid="aspect-trigger"]').trigger('click');
+    const enter = new Event('pointerenter');
+    Object.assign(enter, { pointerType: 'touch' });
+    document.body.querySelector('[data-testid="aspect-2:3"]')?.dispatchEvent(enter);
+    await wrapper.vm.$nextTick();
+
+    expect(
+      document.body.querySelector('[data-testid="aspect-preview-label"]')?.textContent,
+    ).toContain('Square');
+    wrapper.unmount();
   });
 
-  it('shows the selected extra ratio on the trigger and collapses when a primary is picked', async () => {
-    const extra = ASPECT_RATIOS.find((ratio) => ratio.title === '9:16')!;
-    const wrapper = mount(AspectRatioPicker, {
-      props: { options: ASPECT_RATIOS, modelValue: extra },
-      global: { stubs: { ChevronCaret: true } },
-    });
+  it('previews a focused chip and restores when focus leaves the list', async () => {
+    const wrapper = mountPicker();
+    await wrapper.get('[data-testid="aspect-trigger"]').trigger('click');
+    const chip = document.body.querySelector('[data-testid="aspect-2:3"]') as HTMLElement;
+    const list = document.body.querySelector('[role="listbox"]') as HTMLElement;
 
-    expect(wrapper.get('[data-testid="aspect-more-trigger"]').text()).toContain('9:16');
-    expect(wrapper.get('[data-testid="aspect-more-trigger"]').text()).not.toContain('More sizes');
+    chip.focus();
+    await wrapper.vm.$nextTick();
+    expect(
+      document.body.querySelector('[data-testid="aspect-preview-label"]')?.textContent,
+    ).toContain('2:3');
 
-    await wrapper.get('[data-testid="aspect-more-trigger"]').trigger('click');
-    expect(wrapper.get('[data-testid="aspect-more-trigger"]').attributes('aria-expanded')).toBe(
-      'true',
-    );
-
-    await wrapper.get('[data-testid="aspect-1:1"]').trigger('click');
-    expect(wrapper.get('[data-testid="aspect-more-trigger"]').attributes('aria-expanded')).toBe(
-      'false',
-    );
+    list.dispatchEvent(new FocusEvent('focusout', { relatedTarget: document.body }));
+    await wrapper.vm.$nextTick();
+    expect(
+      document.body.querySelector('[data-testid="aspect-preview-label"]')?.textContent,
+    ).toContain('Square');
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    wrapper.unmount();
   });
 
-  it('renders square preview frames for auto and invalid ratios', () => {
-    const auto = ASPECT_RATIOS.find((ratio) => ratio.title === 'auto')!;
-    const invalid = { ...ASPECT_RATIOS[0], title: '0:2', name: 'Broken' };
-    const wrapper = mount(AspectRatioPicker, {
-      props: { options: [auto, invalid], modelValue: auto },
-      global: { stubs: { ChevronCaret: true } },
-    });
+  it('keeps the preview when focus moves between chips inside the list', async () => {
+    const wrapper = mountPicker();
+    await wrapper.get('[data-testid="aspect-trigger"]').trigger('click');
+    const first = document.body.querySelector('[data-testid="aspect-2:3"]') as HTMLElement;
+    const second = document.body.querySelector('[data-testid="aspect-3:2"]') as HTMLElement;
+    first.focus();
+    await wrapper.vm.$nextTick();
 
-    expect(wrapper.find('[data-testid="aspect-auto"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="aspect-0:2"]').exists()).toBe(true);
+    first.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: second }));
+    await wrapper.vm.$nextTick();
+
+    expect(
+      document.body.querySelector('[data-testid="aspect-preview-label"]')?.textContent,
+    ).toContain('2:3');
+    wrapper.unmount();
   });
 
-  it('grows the More sizes trigger to 44px below md', () => {
+  it('moves focus with ArrowRight and ArrowLeft, wrapping at the ends', async () => {
+    const wrapper = mountPicker();
+    await wrapper.get('[data-testid="aspect-trigger"]').trigger('click');
+    const chips = Array.from(document.body.querySelectorAll<HTMLElement>('[role="option"]'));
+    const list = document.body.querySelector('[role="listbox"]') as HTMLElement;
+    const press = (key: string) =>
+      chips[0] && list.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+
+    chips[0]!.focus();
+    press('ArrowLeft');
+    expect(document.activeElement).toBe(chips[chips.length - 1]);
+    press('ArrowRight');
+    expect(document.activeElement).toBe(chips[0]);
+    press('ArrowRight');
+    expect(document.activeElement).toBe(chips[1]);
+    wrapper.unmount();
+  });
+
+  it('ignores other keys inside the list', async () => {
+    const wrapper = mountPicker();
+    await wrapper.get('[data-testid="aspect-trigger"]').trigger('click');
+    const chip = document.body.querySelector('[role="option"]') as HTMLElement;
+    chip.focus();
+
+    const event = new KeyboardEvent('keydown', { key: 'a', bubbles: true, cancelable: true });
+    chip.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(chip);
+    wrapper.unmount();
+  });
+
+  it('closes on Escape without emitting and refocuses the trigger', async () => {
+    // Vue skips a bubbled keydown handler attached in the same millisecond as the event, so the
+    // clock is faked and moved past the panel's attach time to make the dispatch deterministic.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const wrapper = mountPicker();
+    const trigger = wrapper.get('[data-testid="aspect-trigger"]');
+    await trigger.trigger('click');
+    const chip = document.body.querySelector('[data-testid="aspect-2:3"]') as HTMLElement;
+    chip.focus();
+    vi.setSystemTime(Date.now() + 10);
+
+    chip.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await wrapper.vm.$nextTick();
+
+    expect(document.body.querySelector('[data-testid="aspect-panel"]')).toBeNull();
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    expect(document.activeElement).toBe(trigger.element);
+    wrapper.unmount();
+  });
+
+  it('shows a dashed trigger icon and a plain one by ratio', async () => {
     const wrapper = mount(AspectRatioPicker, {
-      props: { options: ASPECT_RATIOS, modelValue: ASPECT_RATIOS[0] },
+      props: {
+        options: ASPECT_RATIOS.slice(0, 2),
+        modelValue: { ...ASPECT_RATIOS[0]!, title: 'auto', name: 'Auto' },
+      },
+      attachTo: document.body,
       global: { stubs: { ChevronCaret: true } },
     });
-    expect(wrapper.get('[data-testid="aspect-more-trigger"]').classes()).toEqual(
-      expect.arrayContaining(['tw-h-9', 'max-md:tw-h-11']),
-    );
+    const rect = wrapper.get('.aspect-trigger__icon rect');
+    expect(rect.attributes('stroke-dasharray')).toBe('3 2');
+
+    await wrapper.setProps({ modelValue: ASPECT_RATIOS[0] });
+    expect(
+      wrapper.get('.aspect-trigger__icon rect').attributes('stroke-dasharray'),
+    ).toBeUndefined();
+    wrapper.unmount();
   });
 });

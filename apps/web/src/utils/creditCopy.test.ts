@@ -8,6 +8,7 @@ import {
   creditEconomyLines,
   creditEconomyPhrase,
   formatCredits,
+  totalCredits,
   formatCreditsRange,
   premiumUpscaleCreditRange,
   standardUpscaleCreditRange,
@@ -74,5 +75,13 @@ describe.each([
 ])('%s credit unit', (_name, read) => {
   it('states the USD value of one credit', () => {
     expect(read()).toContain(`$${USD_PER_CREDIT}`);
+  });
+});
+
+describe('totalCredits', () => {
+  it('sums daily and purchased, treating missing values as zero', () => {
+    expect(totalCredits(30, 30)).toBe(60);
+    expect(totalCredits(undefined, 5)).toBe(5);
+    expect(totalCredits(null, null)).toBe(0);
   });
 });

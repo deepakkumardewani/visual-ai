@@ -1,6 +1,6 @@
 import { REFERRAL_BONUS } from '@visual-ai/shared';
 import { createPinia, setActivePinia } from 'pinia';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ReferralOfferDialog from '@/components/Dialogs/ReferralOfferDialog.vue';
@@ -38,7 +38,12 @@ describe('ReferralOfferDialog', () => {
     dialogStore.showReferralOffer();
     const wrapper = mount(ReferralOfferDialog, { global: { stubs } });
     expect(wrapper.text()).toContain('Refer a friend');
-    expect(wrapper.text()).toContain(`${REFERRAL_BONUS} free credits`);
+    expect(wrapper.text()).toContain(
+      `Give ${REFERRAL_BONUS} credits, get ${REFERRAL_BONUS} credits`,
+    );
+    expect(wrapper.text()).toContain('Use Referral Code');
+    expect(wrapper.findAll('.offer__step')).toHaveLength(3);
+    expect(wrapper.text()).not.toContain('checkout');
     expect(wrapper.get('[data-testid="referral-offer-code"]').text()).toBe('FRIEND123');
   });
 
@@ -66,6 +71,7 @@ describe('ReferralOfferDialog', () => {
       'Referral code copied',
     );
     expect(wrapper.get('.offer__live').text()).toContain('clipboard');
+    expect(wrapper.find('[data-testid="referral-offer-copy-error"]').exists()).toBe(false);
 
     await vi.advanceTimersByTimeAsync(2000);
     expect(wrapper.get('[data-testid="referral-offer-copy-btn"]').text()).toBe('Copy code');
@@ -101,7 +107,7 @@ describe('ReferralOfferDialog', () => {
     vi.useRealTimers();
   });
 
-  it('logs when clipboard write fails', async () => {
+  it('logs and shows a visible error when clipboard write fails', async () => {
     vi.mocked(navigator.clipboard.writeText).mockRejectedValueOnce(new Error('denied'));
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const userStore = useUserStore();
@@ -111,7 +117,15 @@ describe('ReferralOfferDialog', () => {
     const wrapper = mount(ReferralOfferDialog, { global: { stubs } });
 
     await wrapper.get('[data-testid="referral-offer-copy-btn"]').trigger('click');
-    expect(errorSpy).toHaveBeenCalled();
+    await flushPromises();
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining('referral code'),
+      expect.any(Error),
+    );
+    expect(wrapper.get('[data-testid="referral-offer-copy-error"]').text()).toContain(
+      "Couldn't copy",
+    );
+    expect(wrapper.get('[data-testid="referral-offer-copy-btn"]').text()).toBe('Copy code');
     errorSpy.mockRestore();
   });
 
