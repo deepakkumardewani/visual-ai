@@ -137,6 +137,9 @@ bun run dev:api       # portless: API only
 bun run check         # typecheck (vp check)
 bun run lint          # vp lint --fix
 bun run test          # vitest via vp test run
+bun run staging:off   # stop the staging API on the droplet to free ~110 MB (stays off across reboots)
+bun run staging:on    # start it again and wait until healthy (a staging deploy also turns it on)
+bun run staging:status
 ```
 
 ## 8. Known Constraints / Tech Debt

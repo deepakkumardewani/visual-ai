@@ -65,6 +65,11 @@ restart_api_and_wait() {
   info "Recreating $SERVICE"
   # --no-deps: never restart the shared Redis (prod and staging both use it).
   remote "cd $REMOTE_DIR && docker compose up -d --no-deps --force-recreate $SERVICE"
+  wait_api_healthy
+}
+
+# Polls Docker's health status and fails (with logs) unless the API turns healthy in time.
+wait_api_healthy() {
   local waited=0 status=""
   while (( waited < HEALTH_TIMEOUT_SECONDS )); do
     status="$(remote "docker inspect -f '{{.State.Health.Status}}' $CONTAINER" 2>/dev/null || true)"
