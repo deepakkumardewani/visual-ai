@@ -7,7 +7,7 @@ import { updateAndGetUserCredits } from "../lib/credit-deduction.js"
 import { isPro } from "../lib/isPro.js"
 import { createLogger, shortId } from "../lib/logger.js"
 import { buildModelInput, getModelReplicateId, validateModelParams } from "../lib/model-input.js"
-import { BadRequestError } from "../lib/errors.js"
+import { BadRequestError, HttpError } from "../lib/errors.js"
 import { preparePrompt } from "../lib/prompt-pipeline.js"
 import { isContentSafetyError, PromptModerationError } from "../lib/prompt-moderation.js"
 import { runReplicate } from "../lib/replicate.js"
@@ -71,6 +71,18 @@ export { calculateCreditCost }
 // ---------------------------------------------------------------------------
 
 const logger = createLogger("generation-service")
+const HTTP_BAD_REQUEST = 400
+
+/**
+ * Message safe to show the user for a rejected request: moderation reasons and validation
+ * errors are written for end users; anything else stays generic so internals never leak.
+ */
+function userFacingRejection(error: unknown): string | undefined {
+    if (error instanceof PromptModerationError) return error.reason
+    // HttpError.prototype is reassigned in its constructor, so `instanceof BadRequestError` is false.
+    if (error instanceof HttpError && error.statusCode === HTTP_BAD_REQUEST) return error.message
+    return undefined
+}
 
 async function buildImageObject(
     userId: string,
@@ -310,7 +322,7 @@ export async function processImage(body: Body): Promise<void> {
     let finalPrompt = userPrompt ?? ""
     try {
         // Validate style and enhancement mode parameters
-        validateModelParams(modelKey, {
+        const droppedFields = validateModelParams(modelKey, {
             prompt: userPrompt,
             aspectRatio,
             outputFormat,
@@ -319,6 +331,12 @@ export async function processImage(body: Body): Promise<void> {
             styleId,
             enhanceMode,
         })
+        if (droppedFields.length > 0) {
+            logger.warn(
+                { modelKey, droppedFields },
+                `gen params dropped job=${jobId} model=${modelKey} fields=${droppedFields.join(",")}`,
+            )
+        }
 
         // Prepare the prompt with style and enhancement (if applicable)
         if (finalPrompt) {
@@ -348,7 +366,7 @@ export async function processImage(body: Body): Promise<void> {
             status: "error",
             image: undefined,
             userCreditsRemaining: null,
-            message: error instanceof PromptModerationError ? error.reason : undefined,
+            message: userFacingRejection(error),
         })
         return
     }

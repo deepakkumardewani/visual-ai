@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { MODEL_REGISTRY } from '@visual-ai/shared';
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
 import { v4 as uuidv4 } from 'uuid';
@@ -18,6 +17,7 @@ import { useFeatureSubmit } from '@/composables/useFeatureSubmit';
 import FeatureCta from '@/components/Dashboard/FeatureCta.vue';
 
 import { getGenerationCreditCost } from '@/utils/generationCredits';
+import { outputQualityFromToggle, pickSupportedImageFields } from '@/utils/modelPayload';
 
 const generateStore = useGenerateStore();
 const appStore = useAppStore();
@@ -52,19 +52,18 @@ async function generateImage() {
   }
 
   const jobId = uuidv4();
-  const supportsOutputQuality = Boolean(
-    MODEL_REGISTRY[mode.value.id as keyof typeof MODEL_REGISTRY]?.fields.outputQuality,
-  );
   const input: ImageBody = {
     jobId,
     modelId: mode.value.id,
     imageType: aspectRatio.value.type,
     modelName: mode.value.title,
     prompt: typingPrompt.value,
-    noOfOutputs: noOfOutputs.value,
-    ...(supportsOutputQuality ? { outputQuality: outputQuality.value === 0 ? 70 : 100 } : {}),
-    aspectRatio: aspectRatio.value.title,
-    outputFormat: imageFormat.value.title.toLowerCase(),
+    ...pickSupportedImageFields(mode.value.id, {
+      aspectRatio: aspectRatio.value.title,
+      outputFormat: imageFormat.value.title.toLowerCase(),
+      outputQuality: outputQualityFromToggle(outputQuality.value),
+      noOfOutputs: noOfOutputs.value,
+    }),
   };
 
   generateStore.generateImage(input);

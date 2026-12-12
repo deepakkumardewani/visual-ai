@@ -31,13 +31,13 @@ import {
  * Re-sync with: `bun scripts/check-model-docs.mjs`
  */
 
-/** Legacy Flux-1 family (flux-dev / flux-pro / flux-1.1-pro) */
+/** black-forest-labs/flux-dev (docs also allow 3:2, 2:3, 4:5, 5:4) */
 const FLUX_1_ASPECT_RATIOS = ['1:1', '16:9', '9:16', '4:3', '3:4', '21:9', '9:21'];
 
-/** Flux 2 family — docs: match_input_image, custom, + these ratios (no 21:9) */
+/** Flux 2 family, flux-pro and flux-1.1-pro — docs: match_input_image / custom, + these ratios (no 21:9) */
 const FLUX_2_ASPECT_RATIOS = ['1:1', '16:9', '3:2', '2:3', '4:5', '5:4', '9:16', '3:4', '4:3'];
 
-/** prunaai/flux-fast */
+/** prunaai/flux-fast and black-forest-labs/flux-schnell (same enum) */
 const FLUX_FAST_ASPECT_RATIOS = [
   '1:1',
   '16:9',
@@ -243,9 +243,10 @@ export const MODEL_REGISTRY: Record<ModelKey, ModelDefinition> = {
     pricePerImage: 0.003,
     fields: {
       prompt: true,
+      aspectRatio: { values: FLUX_FAST_ASPECT_RATIOS },
       numOutputs: { max: 4, inputKey: 'num_outputs' },
       outputFormat: { values: PNG_JPG_WEBP },
-      outputQuality: { min: 1, max: 100 },
+      outputQuality: { min: 0, max: 100 },
     },
   },
 
@@ -260,7 +261,7 @@ export const MODEL_REGISTRY: Record<ModelKey, ModelDefinition> = {
       aspectRatio: { values: FLUX_1_ASPECT_RATIOS },
       numOutputs: { max: 4, inputKey: 'num_outputs' },
       outputFormat: { values: PNG_JPG_WEBP },
-      outputQuality: { min: 1, max: 100 },
+      outputQuality: { min: 0, max: 100 },
     },
   },
 
@@ -272,7 +273,7 @@ export const MODEL_REGISTRY: Record<ModelKey, ModelDefinition> = {
     pricePerImage: 0.04,
     fields: {
       prompt: true,
-      aspectRatio: { values: FLUX_1_ASPECT_RATIOS },
+      aspectRatio: { values: FLUX_2_ASPECT_RATIOS },
       outputFormat: { values: PNG_JPG_WEBP },
     },
   },
@@ -285,7 +286,7 @@ export const MODEL_REGISTRY: Record<ModelKey, ModelDefinition> = {
     pricePerImage: 0.04,
     fields: {
       prompt: true,
-      aspectRatio: { values: FLUX_1_ASPECT_RATIOS },
+      aspectRatio: { values: FLUX_2_ASPECT_RATIOS },
       outputFormat: { values: PNG_JPG_WEBP },
     },
   },
@@ -301,7 +302,7 @@ export const MODEL_REGISTRY: Record<ModelKey, ModelDefinition> = {
       prompt: true,
       numOutputs: { max: 4, inputKey: 'num_outputs' },
       outputFormat: { values: PNG_JPG_WEBP },
-      outputQuality: { min: 1, max: 100 },
+      outputQuality: { min: 0, max: 100 },
     },
   },
 
@@ -385,7 +386,7 @@ export const MODEL_REGISTRY: Record<ModelKey, ModelDefinition> = {
       resolution: { values: ['1K', '2K', '4K'], inputKey: 'size' },
       numOutputs: { max: 4, inputKey: 'max_images' },
       dimensions: { min: 1024, max: 4096 },
-      imageInput: { inputKey: 'image_input', array: false },
+      imageInput: { inputKey: 'image_input', array: true },
     },
   },
 
@@ -473,7 +474,7 @@ export const MODEL_REGISTRY: Record<ModelKey, ModelDefinition> = {
       aspectRatio: { values: NANO_BANANA_2_ASPECT_RATIOS },
       outputFormat: { values: JPG_PNG },
       resolution: { values: ['1K', '2K', '4K'], inputKey: 'resolution' },
-      imageInput: { inputKey: 'image_input', array: false },
+      imageInput: { inputKey: 'image_input', array: true },
     },
   },
 
@@ -502,7 +503,7 @@ export const MODEL_REGISTRY: Record<ModelKey, ModelDefinition> = {
       aspectRatio: { values: NANO_BANANA_PRO_ASPECT_RATIOS },
       outputFormat: { values: JPG_PNG },
       resolution: { values: ['1K', '2K', '4K'], inputKey: 'resolution' },
-      imageInput: { inputKey: 'image_input', array: false },
+      imageInput: { inputKey: 'image_input', array: true },
     },
   },
 
@@ -547,8 +548,9 @@ export const MODEL_REGISTRY: Record<ModelKey, ModelDefinition> = {
     // Replicate estimate (per-second billing, T4): ~$0.038 per run.
     pricePerImage: 0.038,
     utility: true,
+    // Required by the model with no default; Stable is less prone to leaving gray human parts on old photos.
+    fixedInput: { model_name: 'Stable' },
     fields: {
-      prompt: true,
       imageInput: { inputKey: 'input_image', array: false },
     },
   },
@@ -562,7 +564,6 @@ export const MODEL_REGISTRY: Record<ModelKey, ModelDefinition> = {
     pricePerImage: 0.00098,
     utility: true,
     fields: {
-      prompt: true,
       imageInput: { inputKey: 'image', array: false },
     },
   },
@@ -577,8 +578,7 @@ export const MODEL_REGISTRY: Record<ModelKey, ModelDefinition> = {
     pricePerImage: 0.01,
     utility: true,
     fields: {
-      prompt: true,
-      imageInput: { inputKey: 'image', array: false },
+      imageInput: { inputKey: 'img', array: false },
     },
   },
 
@@ -592,7 +592,6 @@ export const MODEL_REGISTRY: Record<ModelKey, ModelDefinition> = {
     pricePerImage: 0.0097,
     utility: true,
     fields: {
-      prompt: true,
       imageInput: { inputKey: 'image', array: false },
     },
   },
@@ -607,7 +606,6 @@ export const MODEL_REGISTRY: Record<ModelKey, ModelDefinition> = {
     pricePerImage: 0.00078,
     utility: true,
     fields: {
-      prompt: true,
       imageInput: { inputKey: 'image', array: false },
     },
   },

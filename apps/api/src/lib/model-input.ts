@@ -79,19 +79,25 @@ function normalizeOutputFormat(format: string, allowed: ReadonlyArray<string>): 
 }
 
 /**
- * Validates that the user-supplied params do not include fields unsupported by the selected model.
- * Throws a BadRequestError (400) if an unsupported param is provided with a non-default value.
+ * Validates user-supplied params against the selected model's registry fields.
+ * Throws a BadRequestError (400) for genuinely invalid values (disallowed enum, scale,
+ * multiple outputs on a single-output model). Default/placeholder values for fields the model
+ * does not support (aspectRatio, outputQuality) are not errors: older cached clients always
+ * send them, so they are reported back as dropped and never reach the provider.
+ * @returns the names of the unsupported fields that were ignored.
  */
-export function validateModelParams(modelKey: ModelKey, userParams: UserGenerationParams): void {
+export function validateModelParams(
+    modelKey: ModelKey,
+    userParams: UserGenerationParams,
+): string[] {
     const entry = MODEL_REGISTRY[modelKey]
     if (!entry) throw new BadRequestError(`Unknown model key: "${modelKey}"`)
 
-    const { fields } = entry
+    const { fields, label } = entry
+    const droppedFields: string[] = []
 
     if (userParams.aspectRatio !== undefined && !fields.aspectRatio) {
-        throw new BadRequestError(
-            `Model "${modelKey}" does not support aspectRatio. Remove this parameter from the request.`,
-        )
+        droppedFields.push("aspectRatio")
     }
     if (
         userParams.aspectRatio &&
@@ -99,22 +105,18 @@ export function validateModelParams(modelKey: ModelKey, userParams: UserGenerati
         !fields.aspectRatio.values.includes(userParams.aspectRatio)
     ) {
         throw new BadRequestError(
-            `Model "${modelKey}" does not support aspect ratio "${userParams.aspectRatio}". Allowed: ${fields.aspectRatio.values.join(", ")}.`,
+            `${label} does not support aspect ratio "${userParams.aspectRatio}". Allowed: ${fields.aspectRatio.values.join(", ")}.`,
         )
     }
     if (userParams.outputQuality !== undefined && !fields.outputQuality) {
-        throw new BadRequestError(
-            `Model "${modelKey}" does not support outputQuality. Remove this parameter from the request.`,
-        )
+        droppedFields.push("outputQuality")
     }
     if (
         userParams.numOfOutputs !== undefined &&
         userParams.numOfOutputs > 1 &&
         !fields.numOutputs
     ) {
-        throw new BadRequestError(
-            `Model "${modelKey}" does not support multiple outputs (numOfOutputs > 1). Remove this parameter from the request.`,
-        )
+        throw new BadRequestError(`${label} generates one image at a time. Choose 1 output.`)
     }
 
     // Validate styleId if provided
@@ -139,16 +141,16 @@ export function validateModelParams(modelKey: ModelKey, userParams: UserGenerati
     // Validate scale if provided
     if (userParams.scale !== undefined) {
         if (!fields.scale) {
-            throw new BadRequestError(
-                `Model "${modelKey}" does not support scale. Remove this parameter from the request.`,
-            )
+            throw new BadRequestError(`${label} does not support scale.`)
         }
         if (!Object.prototype.hasOwnProperty.call(fields.scale.values, userParams.scale)) {
             throw new BadRequestError(
-                `Model "${modelKey}" does not support scale value ${userParams.scale}. Allowed: ${Object.keys(fields.scale.values).join(", ")}.`,
+                `${label} does not support scale value ${userParams.scale}. Allowed: ${Object.keys(fields.scale.values).join(", ")}.`,
             )
         }
     }
+
+    return droppedFields
 }
 
 /**
@@ -164,7 +166,7 @@ export function buildModelInput(
     if (!entry) throw new Error(`buildModelInput: unknown model key "${modelKey}"`)
 
     const { fields } = entry
-    const input: Record<string, unknown> = {}
+    const input: Record<string, unknown> = { ...entry.fixedInput }
 
     if (fields.prompt) {
         input.prompt = userParams.prompt ?? ""

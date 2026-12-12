@@ -136,6 +136,11 @@ export interface ModelDefinition {
   pricePerImage?: number;
   /** true if this is a utility model (upscale, colorize, revive, etc.) not a generation model */
   utility?: boolean;
+  /**
+   * Inputs every request for this image model carries regardless of user input,
+   * e.g. a required enum Replicate gives no default for.
+   */
+  fixedInput?: Record<string, unknown>;
   fields: {
     prompt?: true;
     aspectRatio?: { values: string[] };
@@ -155,7 +160,7 @@ export interface ModelDefinition {
     /** Raw width/height models that accept integer dimensions */
     dimensions?: { min: number; max: number };
     imageInput?: {
-      inputKey: 'image' | 'image_input' | 'input_image' | 'input_images';
+      inputKey: 'image' | 'img' | 'image_input' | 'input_image' | 'input_images';
       /** When true, Replicate expects an array at `inputKey` (verified OpenAPI schema). */
       array: boolean;
       max?: number;

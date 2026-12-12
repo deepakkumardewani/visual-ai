@@ -10,7 +10,25 @@ For the full walkthrough (with rationale and pitfalls), see the
 
 Candidate models and pricing research: [MODELS_COMPARISON.md](../MODELS_COMPARISON.md).
 
-## 1. Shared registry — `packages/shared/src/models/`
+## 1. Model schema JSON — `packages/shared/src/models/models.schema.json`
+
+Do this **before** declaring the registry `fields` (section 2). The JSON is the machine-readable record of
+every input a model accepts on Replicate, and the contract test compares the registry
+and the payload against it.
+
+- [ ] Run `node scripts/sync-model-schemas.mjs --model <KEY>`. It reads the model's
+      public schema page (`https://replicate.com/<owner>/<model>/api/schema`); it needs
+      no token and creates no prediction. The script finds the model through its
+      `MODEL_REGISTRY` entry, so first add the key to `types.ts` and a registry entry
+      with just `replicateId` and `label`; leave `fields` for after the sync.
+- [ ] Commit the updated `models.schema.json`. Never hand-edit it.
+- [ ] Set the `ourParam` mapping on each input the app drives (`prompt`, `aspectRatio`,
+      `outputFormat`, `outputQuality`, `numOutputs`, ...). Leave it `null` for inputs we
+      never send.
+- [ ] Then align the registry `fields` in section 2 with the JSON (keys, enums, ranges).
+- [ ] CI check: `node scripts/sync-model-schemas.mjs --check` exits non-zero on drift.
+
+## 2. Shared registry — `packages/shared/src/models/`
 
 - [ ] Add the model's key to `CatalogModelKey` (or `LegacyModelKey`) in
       [types.ts](../packages/shared/src/models/types.ts).
@@ -37,13 +55,13 @@ Candidate models and pricing research: [MODELS_COMPARISON.md](../MODELS_COMPARIS
   - Do **not** set `isPro` anywhere — it's derived from `tier === 'premium'`
     by `isPro()` in the same file.
 
-## 2. Backend input mapping — `apps/api/src/lib/model-input.ts`
+## 3. Backend input mapping — `apps/api/src/lib/model-input.ts`
 
-- [ ] `buildModelInput()` and `validateModelParams()` currently only handle
-      the `prompt`, `aspectRatio`, `outputFormat`, `outputQuality`, and
-      `numOutputs` field types. If your model needs `resolution`, `dimensions`,
-      or `imageInput`, you must extend both functions to map/validate that field
-      — declaring it in the registry alone does **not** wire it into the
+- [ ] `buildModelInput()` and `validateModelParams()` handle `prompt`,
+      `aspectRatio`, `outputFormat`, `outputQuality`, `numOutputs` and
+      `imageInput`. `resolution` and `dimensions` are declared in the registry
+      but not built into the payload yet: if your model needs them, extend both
+      functions — declaring the field alone does **not** wire it into the
       Replicate payload.
 - [ ] Keep any extension data-driven (read `fields.<field>.inputKey` from the
       registry) rather than adding a per-model `if (modelKey === 'X')` branch.
@@ -56,7 +74,7 @@ Candidate models and pricing research: [MODELS_COMPARISON.md](../MODELS_COMPARIS
       routes and `imageUrl` in `buildModelInput`, following
       `processUpscale`/`processColorize`.
 
-## 3. Frontend catalog — `apps/web/src/utils/models.ts`
+## 4. Frontend catalog — `apps/web/src/utils/models.ts`
 
 - [ ] Add a `fromRegistry('YOUR_KEY', { ... })` entry to `MODELS` with
       presentation-only fields: `title`, `provider`, `description`, `bestAt`,
@@ -71,21 +89,26 @@ Candidate models and pricing research: [MODELS_COMPARISON.md](../MODELS_COMPARIS
       it already reads `MODEL_REGISTRY[modelId].fields` to conditionally show
       aspect ratio / output format controls, follow that pattern.
 
-## 4. Verify
+## 5. Verify
 
 - [ ] `bun run check` and `bun run test` pass (`models.test.ts` validates
       catalog shape; the `model-input` specs validate registry-driven payload
       building).
+- [ ] `cd apps/api && vp test run src/lib/model-payload-contract.test.ts` passes: every
+      key in the built payload must exist in the model's `models.schema.json` entry and
+      every `required` input must have a value. A model with no JSON entry fails it.
+- [ ] `node scripts/sync-model-schemas.mjs --check` exits 0.
 - [ ] Generate an image with the new model end-to-end: prompt → progress
       polling → result in history.
 - [ ] Confirm credits are deducted by the expected amount.
 - [ ] As a free user, confirm a `premium` model is locked and redirects to
       `/pricing`.
-- [ ] Send a request with a param the model doesn't support and confirm the
-      API returns 400 (via `validateModelParams`), not a silent drop or a
-      Replicate 422.
+- [ ] Send a request with a param the model doesn't support (for example
+      `aspectRatio`) and confirm the API drops it and logs the dropped field
+      (`gen params dropped`), and that an invalid value (a disallowed enum)
+      fails with a readable message, never a Replicate 422.
 
-## 5. Media Studio models (music, song, speech, video, tools)
+## 6. Media Studio models (music, song, speech, video, tools)
 
 Media models live in the same `MODEL_REGISTRY` but are **not** image models: they declare a
 `kind` (`music` | `song` | `tts` | `video` | `tool`) and a `media` block, built with the
@@ -121,8 +144,10 @@ flat `pricePerImage` and `getCreditCost` throws for them; price every job with
 - Forgetting the version hash on a community model (Replicate rejects the
   call).
 - Sending `num_outputs`/`aspect_ratio`/etc. to a model that doesn't accept
-  them (Replicate 422) — should be prevented by `validateModelParams`, but
-  double-check the registry's `fields` match the model's actual schema.
+  them (Replicate 422) — prevented by the registry `fields` plus the web
+  payload filter, so make sure `fields` match `models.schema.json`.
+- Skipping the schema JSON step: the registry then drifts from Replicate (this is
+  how `FLUX_QUICK` ended up without `aspectRatio`).
 - Typing a media model's credit cost anywhere (pricing page, docs, tests): derive it from
   `getMediaCreditCost` so it can't drift from what the API charges.
 - Manually setting `isPro` instead of letting it derive from `tier`.

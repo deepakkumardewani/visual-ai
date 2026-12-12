@@ -3,3 +3,4 @@
 !deploy.sh
 !env.sh
 !lib/
+!sync-model-schemas.mjs

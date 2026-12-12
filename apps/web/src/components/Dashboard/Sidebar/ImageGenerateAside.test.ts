@@ -78,14 +78,14 @@ describe('ImageGenerateAside section visibility', () => {
     expect(wrapper.find('[aria-label="Output format"]').exists()).toBe(true);
   });
 
-  it('FLUX_QUICK — hides Size (aspectRatio) but shows Quality, Images, and Format', async () => {
+  it('FLUX_QUICK — shows Size (aspectRatio), Quality, Images, and Format', async () => {
     const { wrapper, pinia } = mount_();
     setActivePinia(pinia);
     const aside = useAsideStore();
     aside.mode = findByModelKey('FLUX_QUICK');
     await wrapper.vm.$nextTick();
 
-    expect(wrapper.find('[aria-label="Aspect ratio"]').exists()).toBe(false);
+    expect(wrapper.find('[aria-label="Aspect ratio"]').exists()).toBe(true);
     expect(wrapper.find('[aria-label="Output quality"]').exists()).toBe(true);
     expect(wrapper.find('[aria-label="Number of images"]').exists()).toBe(true);
     expect(wrapper.find('[aria-label="Output format"]').exists()).toBe(true);

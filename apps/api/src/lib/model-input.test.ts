@@ -90,6 +90,18 @@ describe("buildModelInput — per-model payload assertions", () => {
         })
     })
 
+    describe("fixed model-level inputs", () => {
+        it("COLORIZE_BASIC always sends model_name Stable alongside the image", () => {
+            const payload = buildModelInput("COLORIZE_BASIC", {
+                imageUrl: "https://example.com/old-photo.jpg",
+            })
+            expect(payload).toEqual({
+                model_name: "Stable",
+                input_image: "https://example.com/old-photo.jpg",
+            })
+        })
+    })
+
     describe("existing generation models (backward compatibility)", () => {
         it("FLUX_BASIC payload unchanged from before this phase", () => {
             const params: UserGenerationParams = {
@@ -178,7 +190,7 @@ describe("buildModelInput — per-model payload assertions", () => {
                 }).image,
             ).toBe("https://i/a.png")
             expect(
-                buildModelInput("REVIVE", { prompt: "fix", imageUrl: "https://i/a.png" }).image,
+                buildModelInput("REVIVE", { prompt: "fix", imageUrl: "https://i/a.png" }).img,
             ).toBe("https://i/a.png")
             expect(
                 buildModelInput("BACKGROUND_REMOVER", {
@@ -196,11 +208,11 @@ describe("buildModelInput — per-model payload assertions", () => {
 
         it("maps referenceImageUrls to a string input key when the model expects one image", () => {
             const url = "https://res.cloudinary.com/demo/ref.png"
-            const payload = buildModelInput("SEEDREAM_4", {
+            const payload = buildModelInput("GROK_IMAGINE", {
                 prompt: "city",
                 referenceImageUrls: [url, "https://res.cloudinary.com/demo/ref2.png"],
             })
-            expect(payload.image_input).toBe(url)
+            expect(payload.image).toBe(url)
         })
 
         it("maps referenceImageUrls to an array input key when the model accepts many", () => {
@@ -386,10 +398,14 @@ describe("validateModelParams — scale validation", () => {
         expect(() => validateModelParams("NOPE" as any, {})).toThrow(/Unknown model key/)
     })
 
-    it("rejects aspectRatio on models that do not support it", () => {
-        expect(() => validateModelParams("FLUX_QUICK", { aspectRatio: "16:9" })).toThrow(
-            /does not support aspectRatio/,
-        )
+    it("drops aspectRatio on models that do not support it and reports it", () => {
+        expect(validateModelParams("Z_IMAGE_TURBO", { aspectRatio: "16:9" })).toEqual([
+            "aspectRatio",
+        ])
+    })
+
+    it("reports no dropped fields when every param is supported", () => {
+        expect(validateModelParams("FLUX_BASIC", { aspectRatio: "1:1" })).toEqual([])
     })
 
     it("rejects an aspect ratio not listed for the model", () => {
@@ -398,15 +414,13 @@ describe("validateModelParams — scale validation", () => {
         )
     })
 
-    it("rejects outputQuality on models that do not support it", () => {
-        expect(() => validateModelParams("GPT_IMAGE_2", { outputQuality: 80 })).toThrow(
-            /does not support outputQuality/,
-        )
+    it("drops outputQuality on models that do not support it and reports it", () => {
+        expect(validateModelParams("GPT_IMAGE_2", { outputQuality: 80 })).toEqual(["outputQuality"])
     })
 
     it("rejects multiple outputs when the model has no numOutputs field", () => {
         expect(() => validateModelParams("COLORIZE_BASIC", { numOfOutputs: 2 })).toThrow(
-            /does not support multiple outputs/,
+            /generates one image at a time/,
         )
     })
 

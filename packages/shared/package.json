@@ -17,7 +17,9 @@
     }
   },
   "scripts": {
-    "build": "tsc"
+    "build": "tsc",
+    "sync:schemas": "node ../../scripts/sync-model-schemas.mjs",
+    "check:schemas": "node ../../scripts/sync-model-schemas.mjs --check"
   },
   "dependencies": {
     "zod": "3.25.76"
