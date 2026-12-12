@@ -21,6 +21,7 @@ vi.mock("../lib/logger.js", () => ({
 const mockProvider = vi.hoisted(() => ({
     name: "dodo" as const,
     createSubscriptionCheckout: vi.fn(),
+    setSubscriptionCancellation: vi.fn(),
 }))
 
 vi.mock("./providerFactory.js", () => ({
@@ -35,7 +36,13 @@ const User = vi.hoisted(() => ({
 vi.mock("../models/user.js", () => ({ UserModel: User }))
 vi.mock("../models/payment.js", () => ({ PaymentModel: {} }))
 
-import { applyEvent, createSubscriptionCheckout } from "./service.js"
+import {
+    applyEvent,
+    cancelSubscription,
+    cancelSubscriptionForAccountDeletion,
+    createSubscriptionCheckout,
+    resumeSubscription,
+} from "./service.js"
 
 const FUTURE = new Date("2999-01-01T00:00:00.000Z")
 const PAST = new Date("2000-01-01T00:00:00.000Z")
@@ -300,3 +307,191 @@ describe("applyEvent subscription lifecycle", () => {
         )
     })
 })
+
+describe("cancelSubscription and resumeSubscription", () => {
+    const SUB_ID = "sub_123"
+
+    function proUser(cancelAtPeriodEnd: boolean, overrides: Record<string, unknown> = {}) {
+        return {
+            plan: PLAN.PRO,
+            subscription: {
+                status: SUBSCRIPTION_STATUS.ACTIVE,
+                providerSubscriptionId: SUB_ID,
+                cancelAtPeriodEnd,
+                currentPeriodEnd: FUTURE,
+                ...overrides,
+            },
+        }
+    }
+
+    beforeEach(() => {
+        vi.clearAllMocks()
+        mockProvider.setSubscriptionCancellation.mockResolvedValue(undefined)
+        User.updateOne.mockResolvedValue({ modifiedCount: 1 })
+    })
+
+    it("cancels at period end, calls the provider with true and persists locally", async () => {
+        const { select } = mockStoredUser(proUser(false))
+
+        const result = await cancelSubscription("user_1")
+
+        expect(result).toEqual({ cancelAtPeriodEnd: true, periodEnd: FUTURE })
+        expect(User.findOne).toHaveBeenCalledWith({ userId: "user_1" })
+        expect(select).toHaveBeenCalledWith("plan subscription")
+        expect(mockProvider.setSubscriptionCancellation).toHaveBeenCalledWith(SUB_ID, true)
+        expect(User.updateOne).toHaveBeenCalledWith(
+            { userId: "user_1", "subscription.providerSubscriptionId": SUB_ID },
+            { $set: { "subscription.cancelAtPeriodEnd": true } },
+        )
+    })
+
+    it("is a no-op when already cancelling (no provider call, no write)", async () => {
+        mockStoredUser(proUser(true))
+
+        const result = await cancelSubscription("user_1")
+
+        expect(result).toEqual({ cancelAtPeriodEnd: true, periodEnd: FUTURE })
+        expect(mockProvider.setSubscriptionCancellation).not.toHaveBeenCalled()
+        expect(User.updateOne).not.toHaveBeenCalled()
+    })
+
+    it("resumes before period end: provider gets false and status is restored to active", async () => {
+        mockStoredUser(proUser(true, { status: SUBSCRIPTION_STATUS.CANCELLED }))
+
+        const result = await resumeSubscription("user_1")
+
+        expect(result).toEqual({ cancelAtPeriodEnd: false, periodEnd: FUTURE })
+        expect(mockProvider.setSubscriptionCancellation).toHaveBeenCalledWith(SUB_ID, false)
+        expect(User.updateOne).toHaveBeenCalledWith(
+            {
+                userId: "user_1",
+                "subscription.providerSubscriptionId": SUB_ID,
+                "subscription.status": {
+                    $in: [SUBSCRIPTION_STATUS.ACTIVE, SUBSCRIPTION_STATUS.CANCELLED],
+                },
+            },
+            {
+                $set: {
+                    "subscription.cancelAtPeriodEnd": false,
+                    "subscription.status": SUBSCRIPTION_STATUS.ACTIVE,
+                },
+            },
+        )
+    })
+
+    it("resume of a past_due subscription is rejected and never lifts it to active", async () => {
+        mockStoredUser(proUser(true, { status: SUBSCRIPTION_STATUS.PAST_DUE }))
+
+        await expect(resumeSubscription("user_1")).rejects.toMatchObject({
+            name: "NotSubscribedError",
+        })
+
+        expect(mockProvider.setSubscriptionCancellation).not.toHaveBeenCalled()
+        expect(User.updateOne).not.toHaveBeenCalled()
+    })
+
+    it("resume is a no-op when the subscription is not cancelling", async () => {
+        mockStoredUser(proUser(false))
+
+        const result = await resumeSubscription("user_1")
+
+        expect(result).toEqual({ cancelAtPeriodEnd: false, periodEnd: FUTURE })
+        expect(mockProvider.setSubscriptionCancellation).not.toHaveBeenCalled()
+        expect(User.updateOne).not.toHaveBeenCalled()
+    })
+
+    it("treats a missing cancelAtPeriodEnd flag as not cancelling and a missing period end as null", async () => {
+        mockStoredUser({
+            plan: PLAN.PRO,
+            subscription: { status: SUBSCRIPTION_STATUS.ACTIVE, providerSubscriptionId: SUB_ID },
+        })
+
+        const result = await resumeSubscription("user_1")
+
+        expect(result).toEqual({ cancelAtPeriodEnd: false, periodEnd: null })
+    })
+
+    it.each([
+        ["a free user", { plan: PLAN.FREE }],
+        ["a missing user", null],
+        ["a Pro user whose subscription already expired", proUserExpired()],
+        [
+            "a Pro user with no provider subscription id",
+            {
+                plan: PLAN.PRO,
+                subscription: { status: SUBSCRIPTION_STATUS.ACTIVE, currentPeriodEnd: FUTURE },
+            },
+        ],
+    ])(
+        "rejects with NotSubscribedError for %s and never touches the provider",
+        async (_label, user) => {
+            for (const action of [cancelSubscription, resumeSubscription]) {
+                mockStoredUser(user)
+                await expect(action("user_1")).rejects.toMatchObject({
+                    name: "NotSubscribedError",
+                    message: PAYMENTS_MESSAGES.NOT_SUBSCRIBED,
+                })
+            }
+            expect(mockProvider.setSubscriptionCancellation).not.toHaveBeenCalled()
+            expect(User.updateOne).not.toHaveBeenCalled()
+        },
+    )
+
+    it("wraps provider failure as ProviderApiError and leaves local state unchanged", async () => {
+        mockStoredUser(proUser(false))
+        mockProvider.setSubscriptionCancellation.mockRejectedValue(new Error("dodo down"))
+
+        await expect(cancelSubscription("user_1")).rejects.toMatchObject({
+            name: "ProviderApiError",
+            message: "dodo down",
+        })
+        expect(User.updateOne).not.toHaveBeenCalled()
+    })
+
+    it("uses the generic provider message for non-Error failures", async () => {
+        mockStoredUser(proUser(true))
+        mockProvider.setSubscriptionCancellation.mockRejectedValue("boom")
+
+        await expect(resumeSubscription("user_1")).rejects.toMatchObject({
+            name: "ProviderApiError",
+            message: PAYMENTS_MESSAGES.PROVIDER_REQUEST_FAILED,
+        })
+        expect(User.updateOne).not.toHaveBeenCalled()
+    })
+
+    it("cancelling for account deletion cancels an active subscription", async () => {
+        mockStoredUser(proUser(false))
+
+        await expect(cancelSubscriptionForAccountDeletion("user_1")).resolves.toBeUndefined()
+
+        expect(mockProvider.setSubscriptionCancellation).toHaveBeenCalledWith(SUB_ID, true)
+    })
+
+    it("account deletion proceeds silently for a free user", async () => {
+        mockStoredUser({ plan: PLAN.FREE })
+
+        await expect(cancelSubscriptionForAccountDeletion("user_1")).resolves.toBeUndefined()
+
+        expect(mockProvider.setSubscriptionCancellation).not.toHaveBeenCalled()
+    })
+
+    it("account deletion propagates provider failure so the caller can abort", async () => {
+        mockStoredUser(proUser(false))
+        mockProvider.setSubscriptionCancellation.mockRejectedValue(new Error("dodo down"))
+
+        await expect(cancelSubscriptionForAccountDeletion("user_1")).rejects.toMatchObject({
+            name: "ProviderApiError",
+        })
+    })
+})
+
+function proUserExpired() {
+    return {
+        plan: PLAN.PRO,
+        subscription: {
+            status: SUBSCRIPTION_STATUS.EXPIRED,
+            providerSubscriptionId: "sub_old",
+            currentPeriodEnd: PAST,
+        },
+    }
+}

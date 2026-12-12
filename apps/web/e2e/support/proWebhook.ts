@@ -13,7 +13,11 @@ function nextEventTime(): string {
   return new Date(Date.now() + sequence * EVENT_STEP_MS).toISOString();
 }
 
-export type SubscriptionWebhookType = 'subscription.active' | 'subscription.renewed';
+export type SubscriptionWebhookType =
+  | 'subscription.active'
+  | 'subscription.renewed'
+  | 'subscription.cancelled'
+  | 'subscription.expired';
 
 /** POSTs a signed subscription webhook; pass `timestamp` to replay the exact same event. */
 export async function sendSubscriptionWebhook(

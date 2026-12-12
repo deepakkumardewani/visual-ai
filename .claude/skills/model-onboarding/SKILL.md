@@ -35,21 +35,19 @@ exactly which Replicate input params a model accepts. Two consumers read it:
   `MODEL_REGISTRY[modelId].fields` to decide which pickers (aspect ratio,
   output format, etc.) to render for the selected model.
 
-## ⚠️ Known gap — not every field type is wired end-to-end yet
+## Known gap: `resolution` and `dimensions` are not built into the payload
 
 `ModelDefinition.fields` supports `prompt`, `aspectRatio`, `outputFormat`,
 `outputQuality`, `numOutputs`, `resolution`, `dimensions`, `imageInput`, and
-`promptEnhance`. But `buildModelInput()` in `apps/api/src/lib/model-input.ts`
-currently only maps **`prompt`, `aspectRatio`, `outputFormat`, `outputQuality`,
-`numOutputs`**. `resolution`, `dimensions`, and `imageInput` are declared on
-existing registry entries (e.g. `SEEDREAM_4`, `NANO_BANANA_PRO`) for
-documentation/typing purposes but are **not yet built into the Replicate
-input** by that function, and the aside has no UI for them either.
+`promptEnhance`. `buildModelInput()` in `apps/api/src/lib/model-input.ts` maps
+`prompt`, `aspectRatio`, `outputFormat`, `outputQuality`, `numOutputs` and
+`imageInput`. `resolution` and `dimensions` are declared on some registry entries
+(e.g. `NANO_BANANA_PRO`) but are **not yet built into the Replicate input**, and
+the aside has no UI for them.
 
-If the model you're onboarding needs one of those fields, you must extend
-`buildModelInput()` (and `validateModelParams()`, and the FE picker) yourself
-— declaring the field in the registry alone is not enough to make it work.
-Don't skip this and assume the registry entry is sufficient.
+If the model you're onboarding needs one of those two, extend `buildModelInput()`
+(and `validateModelParams()`, and the FE picker) yourself. Declaring the field in
+the registry alone is not enough.
 
 ## Steps
 
@@ -64,6 +62,22 @@ Confirm the model's input schema on Replicate before writing anything:
 
 Cross-check against `MODELS_COMPARISON.md` in the repo root for known param
 shapes per model family.
+
+### 1b. Update the schema JSON (required, before the registry `fields`)
+
+`packages/shared/src/models/models.schema.json` is the machine-readable list of every
+input each model accepts (`required`, `default`, `enum`, `min`/`max`, `ourParam`). It is
+generated, never hand-written:
+
+1. Add the key to `types.ts` (step 2) and a registry entry with only `replicateId` and
+   `label` (the script finds models through the registry).
+2. Run `node scripts/sync-model-schemas.mjs --model <KEY>` (reads the public schema page,
+   needs no token, creates no prediction) and commit `models.schema.json`.
+3. Set the `ourParam` mapping on each input the app drives; leave `null` for inputs we
+   never send.
+4. Then align the registry `fields` (step 3) with the JSON: keys, enums, ranges.
+
+CI runs `node scripts/sync-model-schemas.mjs --check`; it exits non-zero on drift.
 
 ### 2. Add the key — `packages/shared/src/models/types.ts`
 
@@ -146,17 +160,24 @@ and follow the same shape — don't invent a new upload path.
 - Confirm credits are deducted by the expected amount.
 - As a free user, confirm a `premium` model is locked and redirects to
   `/pricing` (this falls out of `isPro()` automatically — just confirm it).
-- Send a request with a param the model doesn't support and confirm the API
-  returns 400 via `validateModelParams`, not a silent drop or a Replicate 422.
+- `cd apps/api && vp test run src/lib/model-payload-contract.test.ts`: every key in
+  the built payload must exist in the model's `models.schema.json` entry and every
+  `required` input needs a value. A model with no JSON entry fails it.
+- `node scripts/sync-model-schemas.mjs --check` exits 0 (this is also the CI check).
+- Send a request with a param the model doesn't support (e.g. `aspectRatio`) and
+  confirm the API drops it and logs it (`gen params dropped`); an invalid value
+  (disallowed enum) must fail with a readable message, never a Replicate 422.
 
 ## Common pitfalls
 
 - Adding the registry entry but forgetting the `ModelKey` union in
   `types.ts` — TypeScript will catch this, don't ignore the error.
-- Declaring `resolution`/`dimensions`/`imageInput` in `fields` without also
+- Declaring `resolution`/`dimensions` in `fields` without also
   wiring them into `buildModelInput` — the param is silently never sent, and
   it looks like the model "isn't respecting" the setting when actually the
   code never built it into the payload.
+- Skipping the schema JSON step: the registry drifts from Replicate (how
+  `FLUX_QUICK` lost `aspectRatio`).
 - Forgetting the version hash on a community model — Replicate rejects the
   call.
 - Using the wrong `inputKey` for `numOutputs`/`resolution` — check the

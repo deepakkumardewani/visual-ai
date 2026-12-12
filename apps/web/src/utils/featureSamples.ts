@@ -212,3 +212,36 @@ export function samplePreview(set: FeatureSamples, index: number): SamplePreview
       : sample.prompt;
   return { src: sample.url, alt: `Generated image: ${prompt}` };
 }
+
+/** One-click source photo offered on an empty tool page. */
+export interface SourceSample {
+  src: string;
+  /** Short subject, e.g. "Hummingbird feeding at a pink flower". */
+  label: string;
+}
+
+export const SOURCE_SAMPLE_COUNT = 3;
+
+type SourceSampledFeature =
+  | FeatureType.UPSCALE
+  | FeatureType.COLORIZE
+  | FeatureType.REVIVE
+  | FeatureType.REMOVE_BG;
+
+/** The "before" photos of a tool's landing samples: real inputs a user could have uploaded. */
+export function sourceSamples(feature: SourceSampledFeature): SourceSample[] {
+  const set = FEATURE_SAMPLES[feature];
+  if (set.kind === 'cutout') {
+    return set.samples.slice(0, SOURCE_SAMPLE_COUNT).map((pair) => ({
+      src: pair.original,
+      label: pair.alt,
+    }));
+  }
+  if (set.kind === 'compare') {
+    return set.samples.slice(0, SOURCE_SAMPLE_COUNT).map((sample) => ({
+      src: sample.before,
+      label: sample.alt.split(',')[0],
+    }));
+  }
+  return [];
+}

@@ -2,6 +2,7 @@ import { FeatureType } from "@visual-ai/shared"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { PromptModerationError } from "../lib/prompt-moderation.js"
+import { BadRequestError } from "../lib/errors.js"
 
 const replicateRun = vi.hoisted(() => vi.fn())
 const preparePrompt = vi.hoisted(() => vi.fn())
@@ -540,7 +541,7 @@ describe("processImage", () => {
         vi.clearAllMocks()
         User.findOne.mockReset()
         User.findOneAndUpdate.mockReset()
-        validateModelParams.mockReturnValue(undefined)
+        validateModelParams.mockReturnValue([])
         buildModelInput.mockReturnValue({ prompt: "p" })
         getModelReplicateId.mockReturnValue("owner/flux")
         preparePrompt.mockResolvedValue("prepared prompt")
@@ -641,6 +642,26 @@ describe("processImage", () => {
         })
     })
 
+    it("surfaces a readable validation message to the status stream", async () => {
+        validateModelParams.mockImplementation(() => {
+            throw new BadRequestError('FLUX Quick does not support aspect ratio "5:1".')
+        })
+
+        await processImage({
+            jobId: "job_invalid",
+            modelId: "FLUX_QUICK",
+            prompt: "ok",
+        } as never)
+
+        expect(replicateRun).not.toHaveBeenCalled()
+        expect(redisSetStatus).toHaveBeenCalledWith("job_invalid", {
+            status: "error",
+            image: undefined,
+            userCreditsRemaining: null,
+            message: 'FLUX Quick does not support aspect ratio "5:1".',
+        })
+    })
+
     it("records a generic validation failure without a user message", async () => {
         validateModelParams.mockImplementation(() => {
             throw "bad params"
@@ -706,7 +727,7 @@ describe("processUpscale", () => {
         vi.clearAllMocks()
         User.findOne.mockReset()
         User.findOneAndUpdate.mockReset()
-        validateModelParams.mockReturnValue(undefined)
+        validateModelParams.mockReturnValue([])
         buildModelInput.mockReturnValue({ image: "in.png" })
         getModelReplicateId.mockReturnValue("owner/upscale")
         replicateRun.mockResolvedValue(["https://up.png"])

@@ -2,4 +2,6 @@
 !.gitignore
 !deploy.sh
 !env.sh
+!staging.sh
 !lib/
+!sync-model-schemas.mjs

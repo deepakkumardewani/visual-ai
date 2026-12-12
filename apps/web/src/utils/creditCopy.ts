@@ -15,6 +15,14 @@ export function formatCredits(count: number): string {
   return `${count} credit${count === 1 ? '' : 's'}`;
 }
 
+/** Spendable balance: daily plus purchased/bonus, the same total the profile Credits card shows. */
+export function totalCredits(
+  daily: number | null | undefined,
+  purchased: number | null | undefined,
+) {
+  return (daily || 0) + (purchased || 0);
+}
+
 /** "1–30 credits", or "2 credits" when the range is a single value. */
 export function formatCreditsRange(range: CreditCostRange): string {
   if (range.min === range.max) return formatCredits(range.min);

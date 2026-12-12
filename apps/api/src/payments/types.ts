@@ -55,6 +55,11 @@ export interface PaymentProvider {
         rawBody: Buffer,
         headers: IncomingHttpHeaders,
     ): NormalizedWebhookEvent | null
+    /** Schedules (or undoes) cancellation at the end of the paid period. */
+    setSubscriptionCancellation(
+        providerSubscriptionId: string,
+        cancelAtPeriodEnd: boolean,
+    ): Promise<void>
     getSessionStatus(sessionId: string): Promise<{
         paymentId: string | null
         status: PaymentStatus

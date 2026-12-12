@@ -20,7 +20,14 @@ const emit = defineEmits<{
   open: [id: string];
 }>();
 
-const { imageHoverZoom, interactiveTransition, pressable } = useDashboardMotion();
+const {
+  imageCard,
+  imageCardZoom,
+  imageCardOverlay,
+  imageCardActions,
+  interactiveTransition,
+  pressable,
+} = useDashboardMotion();
 const { copyPrompt } = useShareActions();
 
 const aspectRatioStyle = computed(() => {
@@ -63,6 +70,7 @@ function handleKeydown(event: KeyboardEvent) {
   <article
     data-testid="community-card"
     class="community-card tw-group tw-relative tw-mb-2 tw-cursor-pointer tw-break-inside-avoid tw-overflow-hidden tw-rounded-card focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-accent focus-visible:tw-outline-offset-2 focus-within:tw-ring-2 focus-within:tw-ring-accent/50"
+    :class="imageCard"
     tabindex="0"
     :aria-label="`Open creation by ${authorName}`"
     @click="handleOpen"
@@ -72,20 +80,23 @@ function handleKeydown(event: KeyboardEvent) {
       class="community-card__media tw-relative tw-overflow-hidden"
       :style="{ aspectRatio: aspectRatioStyle }"
     >
-      <SafeImage :src="item.imageUrl" :alt="imageAlt" :img-class="imageHoverZoom" />
+      <SafeImage :src="item.imageUrl" :alt="imageAlt" :img-class="imageCardZoom" />
 
       <!-- Full-card dim + bottom gradient for text contrast -->
       <div
         class="community-card__veil tw-pointer-events-none tw-absolute tw-inset-0"
+        :class="imageCardOverlay"
         aria-hidden="true"
       />
       <div
         class="community-card__scrim tw-pointer-events-none tw-absolute tw-inset-x-0 tw-bottom-0 tw-h-28"
+        :class="imageCardOverlay"
         aria-hidden="true"
       />
 
       <div
-        class="community-card__meta tw-absolute tw-inset-x-0 tw-top-0 tw-flex tw-items-center tw-gap-1.5 tw-p-2"
+        class="tw-absolute tw-inset-x-0 tw-top-0 tw-flex tw-items-center tw-gap-1.5 tw-p-2"
+        :class="imageCardOverlay"
       >
         <AuthorAvatar :name="item.author" :seed="item.authorUserId" size="sm" />
         <p
@@ -98,7 +109,8 @@ function handleKeydown(event: KeyboardEvent) {
       </div>
 
       <div
-        class="community-card__meta tw-absolute tw-inset-x-0 tw-bottom-0 tw-flex tw-flex-col tw-items-center tw-gap-1.5 tw-px-2.5 tw-pb-2.5 tw-pt-6"
+        class="tw-absolute tw-inset-x-0 tw-bottom-0 tw-flex tw-flex-col tw-items-center tw-gap-1.5 tw-px-2.5 tw-pb-2.5 tw-pt-6"
+        :class="imageCardOverlay"
       >
         <p
           class="community-card__prompt tw-line-clamp-2 tw-w-full tw-text-center tw-text-eyebrow tw-leading-snug tw-text-ink"
@@ -107,7 +119,10 @@ function handleKeydown(event: KeyboardEvent) {
           {{ item.prompt }}
         </p>
 
-        <div class="tw-flex tw-w-full tw-shrink-0 tw-items-center tw-justify-center tw-gap-1.5">
+        <div
+          class="tw-flex tw-w-full tw-shrink-0 tw-items-center tw-justify-center tw-gap-1.5"
+          :class="imageCardActions"
+        >
           <button
             v-if="hasPrompt"
             type="button"
@@ -158,8 +173,6 @@ function handleKeydown(event: KeyboardEvent) {
 
 .community-card__veil {
   background: rgb(var(--tw-canvas) / 0.45);
-  opacity: 0;
-  transition: opacity 350ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .community-card__scrim {
@@ -169,50 +182,5 @@ function handleKeydown(event: KeyboardEvent) {
     rgb(var(--tw-canvas) / 0.35),
     transparent
   );
-  opacity: 0;
-  transition: opacity 350ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.community-card__meta {
-  opacity: 0;
-  transition: opacity 350ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.community-card:hover .community-card__veil,
-.community-card:focus-within .community-card__veil {
-  opacity: 1;
-}
-
-.community-card:hover .community-card__scrim,
-.community-card:focus-within .community-card__scrim {
-  opacity: 1;
-}
-
-.community-card:hover .community-card__meta,
-.community-card:focus-within .community-card__meta {
-  opacity: 1;
-}
-
-/* Touch / coarse pointers: keep overlays readable without hover */
-@media (hover: none), (pointer: coarse) {
-  .community-card__veil {
-    opacity: 0.55;
-  }
-
-  .community-card__scrim {
-    opacity: 1;
-  }
-
-  .community-card__meta {
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .community-card__veil,
-  .community-card__scrim,
-  .community-card__meta {
-    transition: none;
-  }
 }
 </style>

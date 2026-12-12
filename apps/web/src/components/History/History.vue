@@ -12,7 +12,6 @@ import {
   getHistoryItemFeature,
   getHistoryItemId,
   groupHistoryItems,
-  matchesChip,
   mergeHistoryItems,
   useHistoryStore,
   type HistoryGroup,
@@ -32,20 +31,25 @@ import SelectActionButtons from '@/components/History/SelectActionButtons.vue';
 import HandoffMenu from '@/components/Studio/HandoffMenu.vue';
 import AppModal from '@/components/AppModal.vue';
 import SafeImage from '@/components/primitives/SafeImage.vue';
+import { useDashboardMotion } from '@/composables/useDashboardMotion';
 import { useImageDialogItem } from '@/composables/useImageDialogItem';
 
 import { thumbUrl } from '@/utils/cloudinaryUrl';
 import { getStoredImageUrl } from '@/utils/storedImageUrl';
 import { isFeatureEnabled } from '@/utils/featureFlags';
+import { matchesTypeFilter } from '@/utils/historyTypeFilter';
 import { SIZE_CLASSES } from '@/utils/constants';
 
 /** Alt text stays short; the full prompt lives in the viewer. */
 const ALT_PROMPT_LENGTH = 80;
+/** Tiles past this index share the last stagger step so long grids do not trail. */
+const ARRIVAL_STAGGER_CAP = 12;
 
 const props = withDefaults(defineProps<{ isFavorites?: boolean; embedded?: boolean }>(), {
   isFavorites: false,
   embedded: false,
 });
+const { imageCard, imageCardZoom, imageCardOverlay, imageCardActions } = useDashboardMotion();
 const userStore = useUserStore();
 const authStore = useAuthStore();
 const collectionsStore = useCollectionsStore();
@@ -60,7 +64,6 @@ const {
   selectedSize,
   selectedFeatureTypes,
   searchQuery,
-  activeChip,
   mediaAssets,
 } = storeToRefs(historyStore);
 const { selectedCollectionId, collections } = storeToRefs(collectionsStore);
@@ -169,10 +172,7 @@ const isMediaVisible = (asset: MediaAssetDto, searchTerm: string) => {
 };
 
 const isEntryVisible = (entry: HistoryItem, searchTerm: string, featureTypes: string[]) => {
-  if (!matchesChip(entry, activeChip.value)) return false;
-  if (featureTypes.length > 0 && !featureTypes.includes(getHistoryItemFeature(entry))) {
-    return false;
-  }
+  if (!matchesTypeFilter(getHistoryItemFeature(entry), featureTypes)) return false;
   return entry.kind === 'image'
     ? isImageVisible(entry.item, searchTerm)
     : isMediaVisible(entry.item, searchTerm);
@@ -192,7 +192,6 @@ watch(
     mediaAssets,
     selectedFeatureTypes,
     searchQuery,
-    activeChip,
     selectedCollectionId,
     collections,
   ],
@@ -226,22 +225,25 @@ watch(
 </script>
 
 <template>
-  <div class="history-container tw-flex tw-flex-col">
+  <div
+    class="history-container tw-flex tw-flex-col"
+    :class="{ 'history-container--embedded': props.embedded }"
+  >
     <div
       v-if="totalCount > 0"
-      class="history-toolbar tw-relative tw-flex tw-flex-none tw-items-center tw-border-b tw-border-hairline/70 tw-py-4"
+      class="history-toolbar tw-relative tw-flex tw-flex-none tw-items-center tw-pb-2 tw-pt-5"
     >
       <!-- Default chrome always occupies space so selection mode cannot shift layout -->
       <div
-        class="history-toolbar__row tw-flex tw-w-full tw-items-center tw-gap-4"
+        class="history-toolbar__row tw-flex tw-w-full tw-flex-col tw-gap-3 sm:tw-flex-row sm:tw-items-center sm:tw-gap-4"
         :class="{ 'tw-invisible tw-pointer-events-none': isSelecting }"
         :aria-hidden="isSelecting"
         :inert="isSelecting"
       >
-        <h2 v-if="!props.embedded" class="history-toolbar__title">
+        <h2 class="history-toolbar__title">
           {{ props.isFavorites ? 'Favorites' : 'Assets' }}
         </h2>
-        <div class="tw-ml-auto tw-flex tw-min-w-0 tw-flex-1 tw-justify-end sm:tw-flex-none">
+        <div class="tw-flex tw-min-w-0 tw-w-full tw-justify-end sm:tw-ml-auto sm:tw-w-auto">
           <Filter />
         </div>
       </div>
@@ -303,24 +305,28 @@ watch(
         </div>
 
         <div :class="['asset-grid', sizeClasses[selectedSize as keyof typeof sizeClasses]]">
-          <template v-for="entry in item.data" :key="getHistoryItemId(entry)">
+          <template v-for="(entry, entryIndex) in item.data" :key="getHistoryItemId(entry)">
             <div
               v-if="entry.kind === 'image'"
-              class="asset-tile tw-relative tw-aspect-square tw-cursor-pointer tw-overflow-hidden tw-rounded-card tw-bg-surface-2"
-              :class="{
-                'asset-tile--selecting': isSelecting,
-                'asset-tile--selected': isImageSelected(entry.item._id ?? ''),
-                'asset-tile--idle': !isImageSelected(entry.item._id ?? ''),
-                'tw-opacity-50':
-                  isBulkDeleting || isBulkFavoriting || (isBulkDownloading && isSelecting),
-              }"
+              class="asset-tile tw-group tw-relative tw-aspect-square tw-cursor-pointer tw-overflow-hidden tw-rounded-card tw-bg-surface-2"
+              :class="[
+                imageCard,
+                {
+                  'asset-tile--selecting': isSelecting,
+                  'asset-tile--selected': isImageSelected(entry.item._id ?? ''),
+                  'asset-tile--idle': !isImageSelected(entry.item._id ?? ''),
+                  'tw-opacity-50':
+                    isBulkDeleting || isBulkFavoriting || (isBulkDownloading && isSelecting),
+                },
+              ]"
+              :style="{ '--tile-index': Math.min(entryIndex, ARRIVAL_STAGGER_CAP) }"
               @click="showImage(entry.item)"
             >
               <SafeImage
                 v-if="entry.item.images.length === 1"
                 :src="thumbUrl(getImageUrl(entry.item, entry.item.images[0]))"
                 :alt="assetAlt(entry.item)"
-                img-class="asset-tile__img"
+                :img-class="imageCardZoom"
               />
 
               <div
@@ -336,12 +342,15 @@ watch(
                   <SafeImage
                     :src="thumbUrl(getImageUrl(entry.item, img))"
                     :alt="assetAlt(entry.item)"
-                    img-class="asset-tile__img"
+                    :img-class="imageCardZoom"
                   />
                 </div>
               </div>
 
-              <div class="tile-overlay tw-pointer-events-none tw-absolute tw-inset-0">
+              <div
+                class="tw-pointer-events-none tw-absolute tw-inset-0"
+                :class="[imageCardOverlay, { '!tw-opacity-100': isSelecting }]"
+              >
                 <div
                   class="tw-absolute tw-inset-x-0 tw-top-0 tw-h-16 tw-bg-gradient-to-b tw-from-black/45 tw-to-transparent"
                 />
@@ -370,7 +379,10 @@ watch(
                     <FeatureIcon :item="entry.item" />
                   </div>
 
-                  <div class="tw-pointer-events-auto tw-flex tw-flex-col tw-gap-1.5">
+                  <div
+                    class="tw-pointer-events-auto tw-flex tw-flex-col tw-gap-1.5"
+                    :class="imageCardActions"
+                  >
                     <ImageActionButtons :item="entry.item" />
                   </div>
                 </div>
@@ -479,7 +491,32 @@ watch(
 .history-toolbar,
 .history-scroll {
   min-width: 0;
-  padding-inline: 2.5rem;
+  padding-inline: 1rem;
+
+  @media (min-width: 640px) {
+    padding-inline: 2.5rem;
+  }
+}
+
+/* Embedded in the Profile panel the panel already supplies the gutter. */
+.history-container--embedded {
+  .history-toolbar,
+  .history-scroll,
+  .history-toolbar__selection {
+    padding-inline: 0;
+  }
+
+  .asset-tile {
+    animation: tile-arrive 300ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: calc(var(--tile-index, 0) * 40ms);
+  }
+}
+
+@keyframes tile-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 .history-toolbar__title {
@@ -492,7 +529,11 @@ watch(
 
 .history-toolbar__selection {
   /* Match parent horizontal padding so overlay aligns with the reserved row */
-  padding-inline: 2.5rem;
+  padding-inline: 1rem;
+
+  @media (min-width: 640px) {
+    padding-inline: 2.5rem;
+  }
 }
 
 .history-date-group {
@@ -525,36 +566,21 @@ watch(
   gap: 0.75rem;
 }
 
-/* Overlay chrome appears on hover, in selection mode, or always on touch devices */
-.tile-overlay {
-  opacity: 0;
-  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.asset-tile:hover .tile-overlay,
-.asset-tile:focus-within .tile-overlay,
-.asset-tile--selecting .tile-overlay {
-  opacity: 1;
-}
-
-@media (hover: none) {
-  .tile-overlay {
-    opacity: 1;
-  }
-}
-
-/* The <img> lives inside SafeImage, so the hover zoom reaches it through :deep. */
-.asset-tile:hover :deep(.asset-tile__img) {
-  transform: scale(1.03);
-}
-
 /* Inset selection ring — never clipped by overflow ancestors */
 .asset-tile--selected {
   box-shadow: inset 0 0 0 2px rgb(201 138 90);
 }
 
+/* Hover ring is inset too (the shared card spec's outer ring/shadow would be overridden here). */
 .asset-tile--idle {
   box-shadow: inset 0 0 0 1px rgb(var(--tw-hairline) / 0.55);
+  transition:
+    transform 300ms ease-out,
+    box-shadow 300ms ease-out;
+
+  &:hover {
+    box-shadow: inset 0 0 0 1px rgb(var(--tw-accent) / 0.4);
+  }
 }
 
 /* Group select-all: revealed by header hover, selection mode, or touch */
@@ -653,12 +679,8 @@ watch(
 @media (prefers-reduced-motion: reduce) {
   .media-action,
   .media-confirm-btn,
-  .tile-overlay {
-    transition: none;
-  }
-
-  .asset-tile:hover :deep(.asset-tile__img) {
-    transform: none;
+  .history-container--embedded .asset-tile {
+    animation: none;
   }
 }
 </style>

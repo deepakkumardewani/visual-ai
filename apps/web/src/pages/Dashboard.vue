@@ -8,6 +8,7 @@ import { FeatureType } from '@/types';
 import { useAppStore } from '@/stores/app';
 
 import { useComposerPersistence } from '@/composables/useComposerPersistence';
+import { provideOpenMobileSettings } from '@/composables/useMobileSettings';
 import { usePageSeo } from '@/composables/usePageSeo';
 import { usePremiumModelFallback } from '@/composables/usePremiumModelFallback';
 import { useStudioPromptPrefill } from '@/composables/useStudioPromptPrefill';
@@ -44,6 +45,9 @@ useStudioPromptPrefill();
 
 const isImageFeature = computed(() => !feature.value || feature.value === FeatureType.IMAGE);
 const settingsOpen = ref(false);
+provideOpenMobileSettings(() => {
+  settingsOpen.value = true;
+});
 
 watch(isSmUp, (up) => {
   if (up) settingsOpen.value = false;

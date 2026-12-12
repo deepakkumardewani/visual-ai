@@ -8,6 +8,9 @@ import ModelCompanyHeader from '@/components/Dashboard/ModelPicker/ModelCompanyH
 import ModelOption from '@/components/Dashboard/ModelPicker/ModelOption.vue';
 import ModelPickerSearch from '@/components/Dashboard/ModelPicker/ModelPickerSearch.vue';
 
+// Rings and focus outlines paint outside their boxes, so the scroller needs inline room for them.
+const PICKER_INLINE_PADDING = 'tw-px-3';
+
 const props = defineProps<{
   models: Model[];
   selectedModel: Model;
@@ -49,11 +52,12 @@ const isSelected = (model: Model) =>
     focused by arrow keys from landing under the stuck bars.
   -->
   <div
-    :class="
+    :class="[
+      PICKER_INLINE_PADDING,
       sheet
-        ? 'tw-min-h-0 tw-w-full tw-flex-1 tw-px-3'
-        : 'tw-max-h-[min(24rem,60vh,calc(var(--popover-available-h,100vh)-1.625rem))] tw-w-[min(26rem,calc(100vw-2rem))]'
-    "
+        ? 'tw-min-h-0 tw-w-full tw-flex-1'
+        : 'tw-max-h-[min(24rem,60vh,calc(var(--popover-available-h,100vh)-1.625rem))] tw-w-[min(27.5rem,calc(100vw-2rem))]',
+    ]"
     class="tw-relative tw-overflow-y-auto tw-overscroll-contain no-scrollbar [--picker-search-h:2.75rem] [--picker-tier-h:1.75rem] [--picker-tier-header-h:calc(var(--picker-search-h)+var(--picker-tier-h))] [--picker-company-h:2.25rem] [scroll-padding-top:calc(var(--picker-tier-header-h)+var(--picker-company-h))]"
   >
     <ModelPickerSearch ref="searchRef" v-model="query" />

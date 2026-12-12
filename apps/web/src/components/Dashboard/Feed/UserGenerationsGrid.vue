@@ -9,6 +9,7 @@ import { useAsideStore } from '@/stores/aside';
 import { useGenerateStore } from '@/stores/generate';
 
 import { useCreationsFeed } from '@/composables/useCreationsFeed';
+import { useDashboardMotion } from '@/composables/useDashboardMotion';
 import { useImageDialogItem } from '@/composables/useImageDialogItem';
 
 import { groupByDate } from '@/pages/utils';
@@ -32,6 +33,7 @@ import {
 import { getStoredImageUrl } from '@/utils/storedImageUrl';
 import { getStoredOriginalUrl } from '@/utils/transformImageUrls';
 
+const { imageCard, imageCardZoom, imageCardOverlay, imageCardActions } = useDashboardMotion();
 const asideStore = useAsideStore();
 const generateStore = useGenerateStore();
 
@@ -46,6 +48,9 @@ const {
 } = useCreationsFeed();
 
 const { dialogItem: imageDialogItem, openDialog } = useImageDialogItem(imageHistory);
+
+// An empty tool page has nothing to title yet: the empty state below speaks instead.
+const showHeader = computed(() => imageHistory.value.length > 0 || isPending.value);
 
 const groupedHistory = computed(() => groupByDate(imageHistory.value.slice()));
 
@@ -234,9 +239,14 @@ function handleRemix(prompt: string) {
 </script>
 
 <template>
-  <section data-testid="user-generations-grid" aria-label="Your generations" class="creations-grid">
-    <header class="tw-mb-8 tw-flex tw-items-baseline tw-gap-2.5">
-      <h2 class="tw-text-lg tw-font-semibold tw-tracking-tight tw-text-ink">Your creations</h2>
+  <section
+    data-testid="user-generations-grid"
+    aria-label="Your generations"
+    class="creations-grid"
+    :class="{ 'creations-grid--bare': !showHeader }"
+  >
+    <header v-if="showHeader" class="tw-mb-8 tw-flex tw-items-baseline tw-gap-2.5">
+      <h2 class="tw-font-display tw-text-display-md tw-text-ink">Your creations</h2>
       <span
         class="tw-rounded-full tw-bg-surface-2 tw-px-2 tw-py-0.5 tw-text-xs tw-font-medium tw-text-ink-muted"
       >
@@ -356,9 +366,9 @@ function handleRemix(prompt: string) {
                 :key="img._id || img.name || index"
                 role="button"
                 tabindex="0"
-                class="generation-tile tw-group tw-relative tw-overflow-hidden tw-rounded-card tw-bg-surface-2 tw-ring-1 tw-ring-hairline/60 tw-transition-shadow tw-duration-fast hover:tw-shadow-elevated hover:tw-ring-accent/40 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-accent focus-visible:tw-outline-offset-[3px]"
+                class="generation-tile tw-group tw-relative tw-overflow-hidden tw-rounded-card tw-bg-surface-2 tw-ring-1 tw-ring-hairline/60 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-accent focus-visible:tw-outline-offset-[3px]"
                 :style="tileStyle(item, index)"
-                :class="{ checkerboard: isTransparentResult(item) }"
+                :class="[{ checkerboard: isTransparentResult(item) }, imageCard]"
                 :aria-label="`View image ${index + 1} of ${item.images.length}: ${rowTitle(item).slice(0, 60)}`"
                 @click="showImage(item)"
                 @keydown="onTileKeydown($event, item)"
@@ -366,15 +376,19 @@ function handleRemix(prompt: string) {
                 <SafeImage
                   :src="thumbUrl(getImageUrl(item, img))"
                   :alt="rowTitle(item).slice(0, 80)"
-                  img-class="group-hover:tw-scale-[1.03] motion-reduce:group-hover:tw-scale-100"
+                  :img-class="imageCardZoom"
                 />
 
-                <div class="tile-overlay tw-pointer-events-none tw-absolute tw-inset-0">
+                <div
+                  class="tw-pointer-events-none tw-absolute tw-inset-0"
+                  :class="imageCardOverlay"
+                >
                   <div
                     class="tw-absolute tw-inset-x-0 tw-top-0 tw-h-16 tw-bg-gradient-to-b tw-from-black/45 tw-to-transparent"
                   />
                   <div
                     class="tw-pointer-events-auto tw-absolute tw-right-2 tw-top-2 tw-flex tw-flex-col tw-gap-1.5"
+                    :class="imageCardActions"
                     @click.stop
                   >
                     <ImageActionButtons :item="item" :image-index="index" />
@@ -532,6 +546,11 @@ function handleRemix(prompt: string) {
   padding: 1.5rem 2.5rem 3rem;
 }
 
+/* No header and no rows: only the error banner can show, so keep the gap to the empty state tight. */
+.creations-grid--bare {
+  padding-block: 0;
+}
+
 .creations-stack {
   display: flex;
   flex-direction: column;
@@ -558,7 +577,7 @@ function handleRemix(prompt: string) {
   font-size: 0.9375rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: rgb(var(--tw-ink));
+  color: rgb(var(--tw-ink-muted));
 }
 
 .date-group__rows {
@@ -584,23 +603,6 @@ function handleRemix(prompt: string) {
 
 .generation-tile {
   cursor: pointer;
-}
-
-/* Overlay chrome appears on hover, focus, or always on touch */
-.tile-overlay {
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-
-.generation-tile:hover .tile-overlay,
-.generation-tile:focus-within .tile-overlay {
-  opacity: 1;
-}
-
-@media (hover: none) {
-  .tile-overlay {
-    opacity: 1;
-  }
 }
 
 /* Secondary caption sits tight under the images */

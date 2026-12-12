@@ -13,6 +13,12 @@ describe('FeatureIcon', () => {
       },
     });
 
-    expect(wrapper.text()).toContain('upscale');
+    expect(wrapper.text()).toContain('Upscale');
+  });
+
+  it('prints a friendly name for background removal', () => {
+    const wrapper = mount(FeatureIcon, { props: { feature: FeatureType.REMOVE_BG } });
+
+    expect(wrapper.text()).toBe('Remove BG');
   });
 });

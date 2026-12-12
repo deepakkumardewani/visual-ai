@@ -3,7 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import request from "supertest"
 
 import { PAYMENTS_MESSAGES } from "./constants.js"
-import { AlreadySubscribedError, ProviderApiError, UnknownPackError } from "./errors.js"
+import {
+    AlreadySubscribedError,
+    NotSubscribedError,
+    ProviderApiError,
+    UnknownPackError,
+} from "./errors.js"
 
 const integrationMocks = vi.hoisted(() => ({
     env: { NODE_ENV: "test", DEV_COUNTRY_OVERRIDE: undefined as string | undefined },
@@ -52,6 +57,8 @@ vi.mock("./providerFactory.js", () => ({
 vi.mock("./service.js", () => ({
     createCheckout: vi.fn(),
     createSubscriptionCheckout: vi.fn(),
+    cancelSubscription: vi.fn(),
+    resumeSubscription: vi.fn(),
     listPaymentsForUser: vi.fn(),
     getCheckoutSessionStatus: vi.fn(),
     applyEvent: vi.fn(),
@@ -383,6 +390,50 @@ describe("paymentsApiRouter", () => {
             const res = await request(createTestApp({ userId: "user_1" })).post(
                 "/payments/subscribe",
             )
+            expect(res.status).toBe(500)
+        })
+    })
+
+    describe.each([
+        ["cancel", "cancelSubscription", true],
+        ["resume", "resumeSubscription", false],
+    ] as const)("POST /payments/subscription/%s", (action, serviceFn, cancelAtPeriodEnd) => {
+        const path = `/payments/subscription/${action}`
+
+        it("returns 401 when unauthenticated", async () => {
+            const res = await request(createTestApp()).post(path)
+            expect(res.status).toBe(401)
+            expect(service[serviceFn]).not.toHaveBeenCalled()
+        })
+
+        it("uses the authenticated user, never the body, and returns the state", async () => {
+            const periodEnd = new Date("2026-02-01T00:00:00.000Z")
+            vi.mocked(service[serviceFn]).mockResolvedValue({ cancelAtPeriodEnd, periodEnd })
+            const res = await request(createTestApp({ userId: "user_1" }))
+                .post(path)
+                .send({ userId: "attacker" })
+            expect(res.status).toBe(200)
+            expect(res.body).toEqual({ cancelAtPeriodEnd, periodEnd: periodEnd.toISOString() })
+            expect(service[serviceFn]).toHaveBeenCalledWith("user_1")
+        })
+
+        it("returns 409 when the user has no active subscription", async () => {
+            vi.mocked(service[serviceFn]).mockRejectedValue(new NotSubscribedError())
+            const res = await request(createTestApp({ userId: "user_1" })).post(path)
+            expect(res.status).toBe(409)
+            expect(res.body).toEqual({ message: PAYMENTS_MESSAGES.NOT_SUBSCRIBED })
+        })
+
+        it("returns 502 on provider failure", async () => {
+            vi.mocked(service[serviceFn]).mockRejectedValue(new ProviderApiError("down"))
+            const res = await request(createTestApp({ userId: "user_1" })).post(path)
+            expect(res.status).toBe(502)
+            expect(res.body).toEqual({ message: PAYMENTS_MESSAGES.PROVIDER_UNAVAILABLE })
+        })
+
+        it("rethrows unexpected errors to the error handler", async () => {
+            vi.mocked(service[serviceFn]).mockRejectedValue(new Error("db down"))
+            const res = await request(createTestApp({ userId: "user_1" })).post(path)
             expect(res.status).toBe(500)
         })
     })

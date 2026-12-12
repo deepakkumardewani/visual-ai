@@ -25,6 +25,7 @@ import { getGenerationCreditCost, getTransformCreditCost } from '@/utils/generat
 import { getDownloadImageUrl } from '@/utils/helpers';
 import { createLogger } from '@/utils/logger';
 import { MODELS } from '@/utils/models';
+import { outputQualityFromToggle, pickSupportedImageFields } from '@/utils/modelPayload';
 import { pluralize } from '@/utils/pluralize';
 import { DEFAULT_UPSCALE_SCALE, type TransformFeature } from '@/utils/transformFeatures';
 
@@ -314,19 +315,18 @@ export function useImageChainActions() {
     }
 
     const jobId = uuidv4();
-    const supportsOutputQuality = Boolean(
-      MODEL_REGISTRY[mode.value.id as keyof typeof MODEL_REGISTRY]?.fields.outputQuality,
-    );
     const input: ImageBody = {
       jobId,
       modelId: mode.value.id,
       imageType: aspectRatio.value.type,
       modelName: mode.value.title,
       prompt,
-      noOfOutputs: noOfOutputs.value,
-      ...(supportsOutputQuality ? { outputQuality: outputQuality.value === 0 ? 70 : 100 } : {}),
-      aspectRatio: aspectRatio.value.title,
-      outputFormat: imageFormat.value.title.toLowerCase(),
+      ...pickSupportedImageFields(mode.value.id, {
+        aspectRatio: aspectRatio.value.title,
+        outputFormat: imageFormat.value.title.toLowerCase(),
+        outputQuality: outputQualityFromToggle(outputQuality.value),
+        noOfOutputs: noOfOutputs.value,
+      }),
     };
 
     void generateStore.generateImage(input);

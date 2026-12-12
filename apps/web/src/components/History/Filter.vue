@@ -11,27 +11,17 @@ import { storeToRefs } from 'pinia';
 import { computed, ref } from 'vue';
 
 import { useFlagsStore } from '@/stores/flags';
-import { useHistoryStore, visibleHistoryChips } from '@/stores/history';
+import { useHistoryStore } from '@/stores/history';
 
 import Popover from '@/components/primitives/Popover.vue';
 
 import { IMAGE_SIZE_OPTIONS } from '@/utils/constants';
+import { visibleHistoryTypeOptions } from '@/utils/historyTypeFilter';
 
-const FEATURE_TYPE_OPTIONS = [
-  { id: 'image', title: 'Text-to-Image' },
-  { id: 'upscale', title: 'Upscale' },
-  { id: 'colorize', title: 'Colorize' },
-  { id: 'revive', title: 'Revive' },
-  { id: 'remove_bg', title: 'Remove BG' },
-];
-
-const { selectedSize, selectedFeatureTypes, searchQuery, activeChip } =
-  storeToRefs(useHistoryStore());
+const { selectedSize, selectedFeatureTypes, searchQuery } = storeToRefs(useHistoryStore());
 
 const flagsStore = useFlagsStore();
-const chips = computed(() => visibleHistoryChips(flagsStore.isEnabled));
-/** With every media surface off only All and Images remain, which is just the unfiltered list. */
-const MIN_CHIPS_TO_SHOW = 3;
+const typeOptions = computed(() => visibleHistoryTypeOptions(flagsStore.isEnabled));
 
 const sizeOpen = ref(false);
 
@@ -44,8 +34,7 @@ const typeLabel = computed(() => {
   if (count === 0) return 'All types';
   if (count === 1) {
     return (
-      FEATURE_TYPE_OPTIONS.find((type) => type.id === selectedFeatureTypes.value[0])?.title ??
-      '1 type'
+      typeOptions.value.find((type) => type.id === selectedFeatureTypes.value[0])?.title ?? '1 type'
     );
   }
   return `${count} types`;
@@ -68,29 +57,10 @@ function toggleFeatureType(id: string) {
 </script>
 
 <template>
-  <div class="tw-flex tw-w-full tw-flex-wrap tw-items-center tw-gap-2.5 sm:tw-w-auto">
-    <div
-      v-if="chips.length >= MIN_CHIPS_TO_SHOW"
-      role="group"
-      aria-label="Filter by media type"
-      class="chip-row no-scrollbar"
-      data-testid="history-chips"
-    >
-      <button
-        v-for="chip in chips"
-        :key="chip.id"
-        type="button"
-        class="chip"
-        :class="{ 'chip--active': activeChip === chip.id }"
-        :aria-pressed="activeChip === chip.id"
-        :data-testid="`history-chip-${chip.id}`"
-        @click="activeChip = chip.id"
-      >
-        {{ chip.label }}
-      </button>
-    </div>
-
-    <div class="search-field" data-testid="history-search">
+  <div
+    class="filter-bar tw-flex tw-w-full tw-flex-wrap tw-items-center tw-gap-2 sm:tw-w-auto sm:tw-gap-2.5"
+  >
+    <div class="search-field tw-rounded-chip" data-testid="history-search">
       <font-awesome-icon
         :icon="faSearch"
         class="tw-h-3.5 tw-w-3.5 tw-shrink-0 tw-text-ink-faint"
@@ -128,10 +98,11 @@ function toggleFeatureType(id: string) {
       </template>
       <div role="group" aria-label="Filter by feature" class="tw-flex tw-flex-col tw-gap-0.5">
         <button
-          v-for="type in FEATURE_TYPE_OPTIONS"
+          v-for="type in typeOptions"
           :key="type.id"
           type="button"
           class="menu-item"
+          :data-testid="`history-type-option-${type.id}`"
           :aria-pressed="isTypeSelected(type.id)"
           @click="toggleFeatureType(type.id)"
         >
@@ -185,50 +156,6 @@ function toggleFeatureType(id: string) {
 </template>
 
 <style scoped lang="scss">
-.chip-row {
-  display: flex;
-  width: 100%;
-  gap: 0.375rem;
-  overflow-x: auto;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  min-height: 44px;
-  padding: 0 0.875rem;
-  border: 1px solid rgb(var(--tw-hairline));
-  border-radius: 9999px;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: rgb(var(--tw-ink-muted));
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
-
-  &:hover {
-    color: rgb(var(--tw-ink));
-  }
-
-  &:focus-visible {
-    outline: 2px solid #c98a5a;
-    outline-offset: 2px;
-  }
-}
-
-.chip--active {
-  border-color: rgba(201, 138, 90, 0.55);
-  background: rgba(201, 138, 90, 0.14);
-  color: rgb(var(--tw-ink));
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chip {
-    transition: none;
-  }
-}
-
 .search-field {
   display: flex;
   align-items: center;
@@ -237,16 +164,46 @@ function toggleFeatureType(id: string) {
   width: 100%;
   padding: 0 0.875rem;
   border: 1px solid rgb(var(--tw-hairline));
-  border-radius: 9999px;
   background: rgb(var(--tw-surface-1));
   transition: border-color 0.15s ease;
 
+  &:hover {
+    border-color: rgb(var(--tw-accent) / 0.4);
+  }
+
+  /* Ring is instant (no transition on outline); only the border colour eases. */
   &:focus-within {
-    border-color: rgba(201, 138, 90, 0.45);
+    border-color: rgb(var(--tw-accent) / 0.6);
+    outline: 2px solid rgb(var(--tw-accent));
+    outline-offset: 2px;
   }
 
   @media (min-width: 640px) {
     width: 15rem;
+  }
+}
+
+/* Press feedback for the Type and Size triggers, which the Popover primitive styles. */
+.filter-bar :deep(button[aria-haspopup]) {
+  transition:
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms ease,
+    background-color 150ms ease;
+
+  &:active {
+    transform: scale(0.98);
+    background-color: rgb(var(--tw-surface-2));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-field,
+  .filter-bar :deep(button[aria-haspopup]) {
+    transition: none;
+
+    &:active {
+      transform: none;
+    }
   }
 }
 

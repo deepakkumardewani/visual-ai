@@ -18,7 +18,7 @@ vi.mock('vue-router', () => ({
 }));
 
 vi.mock('vue-clerk', () => ({
-  useUser: () => ({ user: ref(null) }),
+  useUser: () => ({ user: ref(null), isSignedIn: ref(false) }),
 }));
 
 // Stub out ModelPicker to avoid Popover/teleport complexity in tests
@@ -59,7 +59,7 @@ describe('ImageGenerateAside section visibility', () => {
     aside.mode = findByModelKey('FLUX_BASIC');
     await wrapper.vm.$nextTick();
 
-    expect(wrapper.find('[aria-label="Aspect ratio"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="aspect-ratio-picker"]').exists()).toBe(true);
     expect(wrapper.find('[aria-label="Output quality"]').exists()).toBe(true);
     expect(wrapper.find('[aria-label="Number of images"]').exists()).toBe(true);
     expect(wrapper.find('[aria-label="Output format"]').exists()).toBe(true);
@@ -72,23 +72,33 @@ describe('ImageGenerateAside section visibility', () => {
     aside.mode = findByModelKey('FLUX_PRO');
     await wrapper.vm.$nextTick();
 
-    expect(wrapper.find('[aria-label="Aspect ratio"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="aspect-ratio-picker"]').exists()).toBe(true);
     expect(wrapper.find('[aria-label="Output quality"]').exists()).toBe(false);
     expect(wrapper.find('[aria-label="Number of images"]').exists()).toBe(false);
     expect(wrapper.find('[aria-label="Output format"]').exists()).toBe(true);
   });
 
-  it('FLUX_QUICK — hides Size (aspectRatio) but shows Quality, Images, and Format', async () => {
+  it('FLUX_QUICK — shows Size (aspectRatio), Quality, Images, and Format', async () => {
     const { wrapper, pinia } = mount_();
     setActivePinia(pinia);
     const aside = useAsideStore();
     aside.mode = findByModelKey('FLUX_QUICK');
     await wrapper.vm.$nextTick();
 
-    expect(wrapper.find('[aria-label="Aspect ratio"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="aspect-ratio-picker"]').exists()).toBe(true);
     expect(wrapper.find('[aria-label="Output quality"]').exists()).toBe(true);
     expect(wrapper.find('[aria-label="Number of images"]').exists()).toBe(true);
     expect(wrapper.find('[aria-label="Output format"]').exists()).toBe(true);
+  });
+
+  it('renders the rail Generate button after the output settings, disabled with no prompt', async () => {
+    const { wrapper } = mount_();
+    const cta = wrapper.get('[data-testid="generate-cta-rail"]');
+
+    expect(cta.attributes('disabled')).toBeDefined();
+    expect(wrapper.find('[data-testid="generate-cta"]').exists()).toBe(false);
+    const html = wrapper.html();
+    expect(html.indexOf('generate-cta-rail')).toBeGreaterThan(html.indexOf('aspect-ratio-picker'));
   });
 
   it('renders Style and Enhance pickers for all models', async () => {

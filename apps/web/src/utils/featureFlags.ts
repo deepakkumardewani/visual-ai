@@ -1,4 +1,9 @@
-import { FeatureType, type FeatureFlagKey, type MediaModelKey } from '@visual-ai/shared';
+import {
+  FEATURE_FLAGS,
+  FeatureType,
+  type FeatureFlagKey,
+  type MediaModelKey,
+} from '@visual-ai/shared';
 
 type FlagLookup = (key: FeatureFlagKey) => boolean;
 
@@ -31,4 +36,13 @@ const FLAG_BY_TOOL_MODEL: Readonly<Partial<Record<MediaModelKey, FeatureFlagKey>
 export function isToolModelEnabled(key: MediaModelKey, isEnabled: FlagLookup): boolean {
   const flag = FLAG_BY_TOOL_MODEL[key];
   return flag === undefined || isEnabled(flag);
+}
+
+const STUDIO_FLAG_KEYS: readonly FeatureFlagKey[] = FEATURE_FLAGS.filter(
+  (flag) => flag.group === 'studio',
+).map((flag) => flag.key);
+
+/** True when at least one studio surface (song, music, speech, video) is switched on. */
+export function isAnyStudioEnabled(isEnabled: FlagLookup): boolean {
+  return STUDIO_FLAG_KEYS.some((key) => isEnabled(key));
 }

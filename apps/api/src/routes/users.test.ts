@@ -10,6 +10,7 @@ const {
     deleteClerkUserData,
     deleteCloudinaryUserData,
     ensureUserFromClerk,
+    cancelSubscriptionForAccountDeletion,
     sendMail,
     createTransport,
 } = vi.hoisted(() => {
@@ -23,6 +24,7 @@ const {
         deleteClerkUserData: vi.fn(),
         deleteCloudinaryUserData: vi.fn(),
         ensureUserFromClerk: vi.fn(),
+        cancelSubscriptionForAccountDeletion: vi.fn(),
         sendMail,
         createTransport: vi.fn(() => ({ sendMail })),
     }
@@ -43,6 +45,13 @@ vi.mock("../models/user.js", () => ({
         findOneAndUpdate: (...args: any[]) => Reflect.apply(findOneAndUpdate, undefined, args),
         deleteOne: (...args: any[]) => Reflect.apply(deleteOne, undefined, args),
     },
+}))
+
+vi.mock("../lib/logger.js", () => ({ createLogger: () => ({ info: vi.fn(), error: vi.fn() }) }))
+
+vi.mock("../payments/service.js", () => ({
+    cancelSubscriptionForAccountDeletion: (...args: any[]) =>
+        Reflect.apply(cancelSubscriptionForAccountDeletion, undefined, args),
 }))
 
 vi.mock("../services/user-service.js", () => ({
@@ -71,6 +80,7 @@ vi.mock("nodemailer", () => ({
     },
 }))
 
+import { ProviderApiError } from "../payments/errors.js"
 import { userRoutes } from "./users.js"
 
 function findHandler(path: string, method: string) {
@@ -265,19 +275,68 @@ describe("userRoutes", () => {
         expectHttpError(next, "NotFoundError", "User not found")
     })
 
-    it("deletes mongo, cloudinary, and clerk data using params.userId", async () => {
+    it("deletes mongo, cloudinary, and clerk data for the authenticated user", async () => {
         deleteOne.mockResolvedValue({ deletedCount: 1 })
         deleteCloudinaryUserData.mockResolvedValue(undefined)
         deleteClerkUserData.mockResolvedValue(undefined)
 
         const { res } = await invoke(findHandler("/users/:id", "delete"), {
-            params: { userId: "u1" },
+            params: { id: "u1" },
+            auth: { userId: "u1" },
         })
 
         expect(deleteOne).toHaveBeenCalledWith({ userId: "u1" })
         expect(deleteCloudinaryUserData).toHaveBeenCalledWith("u1")
         expect(deleteClerkUserData).toHaveBeenCalledWith("u1")
         expect(res.json).toHaveBeenCalledWith({ message: "User deleted successfully" })
+    })
+
+    it("cancels the subscription before deleting the user", async () => {
+        cancelSubscriptionForAccountDeletion.mockResolvedValue(undefined)
+        deleteOne.mockResolvedValue({ deletedCount: 1 })
+
+        await invoke(findHandler("/users/:id", "delete"), {
+            params: { id: "u1" },
+            auth: { userId: "u1" },
+        })
+
+        expect(cancelSubscriptionForAccountDeletion).toHaveBeenCalledWith("u1")
+        expect(cancelSubscriptionForAccountDeletion.mock.invocationCallOrder[0]).toBeLessThan(
+            deleteOne.mock.invocationCallOrder[0],
+        )
+    })
+
+    it("aborts the delete with 502 when the provider cancel fails", async () => {
+        cancelSubscriptionForAccountDeletion.mockRejectedValue(new ProviderApiError("down"))
+
+        const { res } = await invoke(findHandler("/users/:id", "delete"), {
+            params: { id: "u1" },
+            auth: { userId: "u1" },
+        })
+
+        expect(res.status).toHaveBeenCalledWith(502)
+        expect(deleteOne).not.toHaveBeenCalled()
+        expect(deleteClerkUserData).not.toHaveBeenCalled()
+    })
+
+    it("rejects deleting another account with 403 and touches nothing", async () => {
+        const { next } = await invoke(findHandler("/users/:id", "delete"), {
+            params: { id: "victim" },
+            auth: { userId: "attacker" },
+        })
+
+        expectHttpError(next, "ForbiddenError", "You can only delete your own account")
+        expect(cancelSubscriptionForAccountDeletion).not.toHaveBeenCalled()
+        expect(deleteOne).not.toHaveBeenCalled()
+    })
+
+    it("rejects an unauthenticated delete", async () => {
+        const { next } = await invoke(findHandler("/users/:id", "delete"), {
+            params: { id: "u1" },
+        })
+
+        expectHttpError(next, "UnauthorizedError", "Unauthorized")
+        expect(deleteOne).not.toHaveBeenCalled()
     })
 
     it("returns the seenIntroVersion field on the profile GET", async () => {

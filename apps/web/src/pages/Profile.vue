@@ -87,6 +87,7 @@ watch(() => route.query.tab, syncTabFromRoute);
     <div class="profile__shell">
       <header class="profile__intro">
         <h1 class="profile__title">Account</h1>
+        <p class="profile__subtitle">Manage your profile, favorites and billing</p>
       </header>
 
       <div class="profile__layout">
@@ -118,9 +119,13 @@ watch(() => route.query.tab, syncTabFromRoute);
           class="profile__panel"
           :class="{ 'profile__panel--flush': activeTab === 'favorites' }"
         >
-          <UserDetails v-if="activeTab === 'user'" />
-          <History v-else-if="activeTab === 'favorites'" :is-favorites="true" embedded />
-          <Payments v-else-if="activeTab === 'payments'" />
+          <Transition name="profile-panel" mode="out-in">
+            <div :key="activeTab" class="profile__tab">
+              <UserDetails v-if="activeTab === 'user'" />
+              <History v-else-if="activeTab === 'favorites'" :is-favorites="true" embedded />
+              <Payments v-else-if="activeTab === 'payments'" />
+            </div>
+          </Transition>
         </main>
       </div>
     </div>
@@ -155,6 +160,12 @@ watch(() => route.query.tab, syncTabFromRoute);
 
 .profile__intro {
   margin-bottom: 2rem;
+}
+
+.profile__subtitle {
+  margin: 0.4rem 0 0;
+  font-size: 0.95rem;
+  color: rgb(var(--tw-ink-muted));
 }
 
 .profile__title {
@@ -203,10 +214,16 @@ watch(() => route.query.tab, syncTabFromRoute);
   cursor: pointer;
   transition:
     color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
     background-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
 
   &:hover {
     color: rgb(var(--tw-ink-primary));
+  }
+
+  &:active {
+    color: rgb(var(--tw-ink-primary));
+    transform: scale(0.98);
   }
 
   &:focus-visible {
@@ -234,6 +251,11 @@ watch(() => route.query.tab, syncTabFromRoute);
   width: 0.8rem;
   flex-shrink: 0;
   color: inherit;
+  transition: color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.profile__nav-item--active .profile__nav-icon {
+  color: rgb(var(--tw-accent));
 }
 
 .profile__nav-label {
@@ -244,10 +266,29 @@ watch(() => route.query.tab, syncTabFromRoute);
 
 .profile__panel {
   min-width: 0;
+  max-width: 56rem;
 }
 
 .profile__panel--flush {
+  max-width: none;
   overflow: visible;
+}
+
+.profile-panel-enter-active,
+.profile-panel-leave-active {
+  transition:
+    opacity 250ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 250ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.profile-panel-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.profile-panel-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
 }
 
 @media (min-width: 900px) {
@@ -294,16 +335,41 @@ watch(() => route.query.tab, syncTabFromRoute);
     }
   }
 
+  .profile__nav-item::before {
+    content: '';
+    position: absolute;
+    top: 0.5rem;
+    bottom: 0.5rem;
+    left: 0;
+    width: 2px;
+    border-radius: 2px;
+    background: rgb(var(--tw-accent));
+    transform: scaleY(0);
+    transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
   .profile__nav-item--active {
     background: rgb(var(--tw-surface-2));
     color: rgb(var(--tw-ink-primary));
+
+    &::before {
+      transform: scaleY(1);
+    }
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .profile__nav-item,
-  .profile__nav-slider {
+  .profile__nav-item::before,
+  .profile__nav-icon,
+  .profile__nav-slider,
+  .profile-panel-enter-active,
+  .profile-panel-leave-active {
     transition: none;
+  }
+
+  .profile__nav-item:active {
+    transform: none;
   }
 }
 </style>

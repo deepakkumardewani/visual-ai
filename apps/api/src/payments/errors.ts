@@ -27,6 +27,13 @@ export class AlreadySubscribedError extends Error {
     }
 }
 
+export class NotSubscribedError extends Error {
+    constructor() {
+        super(PAYMENTS_MESSAGES.NOT_SUBSCRIBED)
+        this.name = "NotSubscribedError"
+    }
+}
+
 export class ProviderApiError extends Error {
     constructor(message: string, options?: { cause?: unknown }) {
         super(sanitizeProviderMessage(message), options)

@@ -13,6 +13,7 @@ import { useUserStore } from '@/stores/user';
 import AppFooter from '@/components/AppFooter.vue';
 import MiniPlayer from '@/components/Audio/MiniPlayer.vue';
 import ConfirmChainActionDialog from '@/components/Dialogs/ConfirmChainActionDialog.vue';
+import ProWelcomeDialog from '@/components/Dialogs/ProWelcomeDialog.vue';
 import ReferralDialog from '@/components/Dialogs/ReferralDialog.vue';
 import FeedbackPopup from '@/components/Feedback/FeedbackPopup.vue';
 import AppHeader from '@/components/Header/AppHeader.vue';
@@ -128,6 +129,7 @@ const isHeaderInFlowBand = computed(
     >
       <router-view />
       <ReferralDialog />
+      <ProWelcomeDialog />
     </div>
     <AppFooter v-if="isFooterVisible" />
     <MiniPlayer />

@@ -247,6 +247,7 @@ test.describe('create image scenarios', () => {
   test('model and output options persist after reload', async ({ page }) => {
     await gotoSignedIn(page, CREATE_PATH);
     await page.getByTestId('composer-textarea-input').fill(PROMPT);
+    await page.getByTestId('aspect-trigger').click();
     await page.getByTestId('aspect-1:1').click();
     await page.getByRole('button', { name: 'HD', exact: true }).click();
     await page
@@ -263,7 +264,10 @@ test.describe('create image scenarios', () => {
 
     await expect(page.getByTestId('composer-textarea-input')).toHaveValue(PROMPT);
     await expect(page.getByTestId('model-picker')).toContainText('Flux');
-    await expect(page.getByTestId('aspect-1:1')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('aspect-trigger-value')).toHaveText('1:1');
+    await page.getByTestId('aspect-trigger').click();
+    await expect(page.getByTestId('aspect-1:1')).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('button', { name: 'HD', exact: true })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -274,6 +278,32 @@ test.describe('create image scenarios', () => {
     await expect(
       page.getByRole('group', { name: 'Output format' }).getByRole('button', { name: 'PNG' }),
     ).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('picking 16:9 sends aspectRatio 16:9 in the generate request @P1', async ({
+    page,
+    generationStub,
+  }) => {
+    generationStub.setPrompt(PROMPT);
+    await gotoSignedIn(page, CREATE_PATH);
+    await page.getByTestId('composer-textarea-input').fill(PROMPT);
+
+    await page.getByTestId('aspect-trigger').click();
+    await page.getByTestId('aspect-16:9').click();
+    await expect(page.getByTestId('aspect-trigger-value')).toHaveText('16:9');
+
+    // The fixture has already stubbed POST /generate/image, so this only records the payload.
+    const posted = page.waitForRequest(
+      (request) =>
+        request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/generate/image'),
+    );
+    await clickGenerate(page);
+    const body = (await posted).postDataJSON() as Record<string, unknown>;
+
+    expect(body.aspectRatio).toBe('16:9');
+    expect(body.prompt).toBe(PROMPT);
+    await expectStubbedResult(page, PROMPT);
+    expect(generationStub.generateRequestCount()).toBe(1);
   });
 
   test('style and enhance choices persist after reload', async ({ page }) => {
@@ -436,5 +466,162 @@ test.describe('create image scenarios', () => {
     await gotoSignedIn(page, '/create/not-a-real-tool');
     await expect(page).toHaveURL(/\/create$/);
     await expect(page.getByTestId('image-generate-aside')).toBeVisible();
+  });
+});
+
+const MOBILE_VIEWPORT = { width: 375, height: 812 };
+const RAIL_SHOT_DIR = 'test-results/qa/create-image';
+const RAIL_ASPECT = '9:16';
+
+/** Records every POST /generate/image body; the fixture still fulfils the request, nothing is sent upstream. */
+function recordGenerateBodies(page: Page): Array<Record<string, unknown>> {
+  const bodies: Array<Record<string, unknown>> = [];
+  page.on('request', (request) => {
+    if (request.method() !== 'POST') return;
+    if (!new URL(request.url()).pathname.endsWith('/generate/image')) return;
+    bodies.push(request.postDataJSON() as Record<string, unknown>);
+  });
+  return bodies;
+}
+
+/** Holds the progress stream so the in-flight (busy) state stays observable; paid POST stays stubbed by the fixture. */
+async function holdProgress(page: Page) {
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/progress\?jobId=/, async (route) => {
+    await held;
+    await route.fallback();
+  });
+  return () => release();
+}
+
+test.describe('create image rail generate button (F13)', () => {
+  test.setTimeout(60_000);
+
+  test.beforeEach(async ({ page }) => {
+    await stubUserProfile(page, { credits: 500, dailyCredits: 30, history: [] });
+  });
+
+  test('rail generate sits after the settings and mirrors the prompt-bar state @P1', async ({
+    page,
+    generationStub,
+  }) => {
+    await gotoSignedIn(page, CREATE_PATH);
+    const rail = page.getByTestId('generate-cta-rail');
+    const bar = page.getByTestId('generate-cta');
+    const aside = page.getByTestId('image-generate-aside');
+
+    await expect(rail).toBeVisible();
+    await expect(aside.getByTestId('generate-cta-rail')).toHaveCount(1);
+    await expect(aside.getByTestId('generate-cta')).toHaveCount(0);
+    await expect(rail).toBeDisabled();
+    await expect(bar).toBeDisabled();
+
+    const pickerBox = await page.getByTestId('aspect-ratio-picker').boundingBox();
+    const railBox = await rail.boundingBox();
+    expect(pickerBox).not.toBeNull();
+    expect(railBox).not.toBeNull();
+    expect(railBox!.y).toBeGreaterThan(pickerBox!.y + pickerBox!.height);
+
+    await page.getByTestId('composer-textarea-input').fill(PROMPT);
+    await expect(rail).toBeEnabled();
+    await expect(bar).toBeEnabled();
+    const railCost = await page.getByTestId('generate-cta-rail-credits').innerText();
+    expect(railCost.match(/\d+/)?.[0]).toBe(String(await readGenerationCost(page)));
+
+    await page.screenshot({ path: `${RAIL_SHOT_DIR}/rail-generate-desktop.png` });
+    expect(generationStub.generateRequestCount()).toBe(0);
+  });
+
+  test('rail generate sends the chosen prompt, model and aspect ratio in one request @P1', async ({
+    page,
+    generationStub,
+  }) => {
+    generationStub.setPrompt(PROMPT);
+    const bodies = recordGenerateBodies(page);
+    await gotoSignedIn(page, CREATE_PATH);
+    const releaseProgress = await holdProgress(page);
+    await page.getByTestId('composer-textarea-input').fill(PROMPT);
+    await page.getByTestId('aspect-trigger').click();
+    await page.getByTestId(`aspect-${RAIL_ASPECT}`).click();
+    await expect(page.getByTestId('aspect-trigger-value')).toHaveText(RAIL_ASPECT);
+
+    await page.getByTestId('generate-cta-rail').click();
+
+    await expect(page.getByTestId('generate-cta')).toHaveAttribute('aria-busy', 'true');
+    await expect(page.getByTestId('generate-cta-rail')).toHaveAttribute('aria-busy', 'true');
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0].prompt).toBe(PROMPT);
+    expect(bodies[0].aspectRatio).toBe(RAIL_ASPECT);
+    expect(bodies[0].modelId).toEqual(expect.any(String));
+    expect(bodies[0].modelId).not.toBe('');
+    expect(generationStub.generateRequestCount()).toBe(1);
+
+    releaseProgress();
+    await expectStubbedResult(page, PROMPT);
+    expect(bodies).toHaveLength(1);
+  });
+
+  test('keyboard shortcut submits once with both buttons mounted @P1', async ({
+    page,
+    generationStub,
+  }) => {
+    generationStub.setPrompt(PROMPT);
+    const bodies = recordGenerateBodies(page);
+    await gotoSignedIn(page, CREATE_PATH);
+    await expect(page.getByTestId('generate-cta-rail')).toBeVisible();
+    await expect(page.getByTestId('generate-cta')).toBeVisible();
+    const composer = page.getByTestId('composer-textarea-input');
+    await composer.fill(PROMPT);
+    await composer.press('Control+Enter');
+    await expectStubbedResult(page, PROMPT);
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0].prompt).toBe(PROMPT);
+    expect(generationStub.generateRequestCount()).toBe(1);
+  });
+
+  test('rail generate with no credits shows the low credits dialog @P2', async ({
+    page,
+    generationStub,
+  }) => {
+    await stubUserProfile(page, { credits: 0, dailyCredits: 0, history: [] });
+    await gotoSignedIn(page, CREATE_PATH);
+    await page.getByTestId('composer-textarea-input').fill(PROMPT);
+    await page.getByTestId('generate-cta-rail').click();
+    await expect(page.getByRole('heading', { name: 'Low credits' })).toBeVisible();
+    expect(generationStub.generateRequestCount()).toBe(0);
+  });
+
+  test('rail generate is hidden on mobile while the prompt bar stays @P2', async ({
+    page,
+    generationStub,
+  }) => {
+    await page.setViewportSize(MOBILE_VIEWPORT);
+    await gotoSignedIn(page, CREATE_PATH);
+    await expect(page.getByTestId('generate-cta')).toBeVisible();
+    await expect(page.getByTestId('generate-cta-rail')).toBeHidden();
+    await page.screenshot({ path: `${RAIL_SHOT_DIR}/rail-generate-mobile-hidden.png` });
+    expect(generationStub.generateRequestCount()).toBe(0);
+  });
+});
+
+test.describe('create image rail generate button, signed out (F13)', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('signed-out click opens the signup dialog from the rail button @P2', async ({
+    page,
+    generationStub,
+  }) => {
+    const bodies = recordGenerateBodies(page);
+    await page.goto(CREATE_PATH);
+    await page.getByTestId('composer-textarea-input').fill(PROMPT);
+    await page.getByTestId('generate-cta-rail').click();
+
+    await expect(page.getByRole('dialog', { name: 'Sign up for free' })).toBeVisible();
+    await expect(page).toHaveURL(/\/create\/image/);
+    expect(bodies).toHaveLength(0);
+    expect(generationStub.generateRequestCount()).toBe(0);
   });
 });

@@ -9,6 +9,7 @@ import { useRoute } from 'vue-router';
 import { shortcutsHelpOpen } from '@/composables/useGlobalShortcuts';
 import { useHeaderBreakpoint } from '@/composables/useHeaderBreakpoint';
 import { useDialogStore } from '@/stores/dialog';
+import { useFlagsStore } from '@/stores/flags';
 import { useUserStore } from '@/stores/user';
 
 import CustomButton from '@/components/CustomButton.vue';
@@ -24,6 +25,7 @@ import ShortcutsPopover from '@/components/Studio/ShortcutsPopover.vue';
 import ThemeButton from '@/components/Header/ThemeButton.vue';
 import UserMenu from '@/components/Header/UserMenu.vue';
 
+import { isAnyStudioEnabled } from '@/utils/featureFlags';
 import { APP_SURFACE, isAppShellRoute } from '@/utils/dashboardRoutes';
 import { APP_HEADER_HEIGHT_VAR, HEADER_BAR_PX } from '@/utils/layout';
 
@@ -35,6 +37,9 @@ const route = useRoute();
 const { isReady: isUserReady } = storeToRefs(userStore);
 
 const isDashboard = computed(() => isAppShellRoute(route));
+const flagsStore = useFlagsStore();
+// The shortcuts help documents the studio player, so it only exists while a studio is on.
+const showShortcuts = computed(() => isDashboard.value && isAnyStudioEnabled(flagsStore.isEnabled));
 const isCreateSurface = computed(() => route.name === APP_SURFACE.CREATE);
 
 const isThemeButtonVisible = computed(() => {
@@ -169,7 +174,7 @@ onBeforeUnmount(() => document.documentElement.style.removeProperty(APP_HEADER_H
 
             <SignedIn>
               <button
-                v-if="isDashboard"
+                v-if="showShortcuts"
                 type="button"
                 data-testid="header-shortcuts"
                 class="tw-hidden md:tw-inline-flex tw-h-11 tw-w-11 tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-border/60 tw-bg-surface-1/50 tw-text-ink-muted tw-transition-colors tw-duration-fast hover:tw-bg-surface-2 hover:tw-text-ink-primary focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent"
@@ -206,7 +211,7 @@ onBeforeUnmount(() => document.documentElement.style.removeProperty(APP_HEADER_H
     </header>
     <BuyMoreCreditsDialog />
     <ReferralOfferDialog />
-    <ShortcutsPopover />
+    <ShortcutsPopover v-if="showShortcuts" />
   </div>
 </template>
 

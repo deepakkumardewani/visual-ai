@@ -24,7 +24,7 @@ describe('ShortcutsPopover', () => {
     expect(popover()).toBeNull();
   });
 
-  it('lists every media shortcut with its key label and description when opened', async () => {
+  it('lists every media shortcut under group headings with one keycap per key part', async () => {
     wrapper = mount(ShortcutsPopover, { attachTo: document.body });
 
     shortcutsHelpOpen.value = true;
@@ -33,10 +33,24 @@ describe('ShortcutsPopover', () => {
     const text = popover()!.textContent ?? '';
     expect(text).toContain('Keyboard shortcuts');
     for (const shortcut of MEDIA_SHORTCUTS) {
-      expect(text).toContain(shortcut.label);
       expect(text).toContain(shortcut.description);
     }
-    expect(popover()!.querySelectorAll('kbd')).toHaveLength(MEDIA_SHORTCUTS.length);
+    expect(popover()!.querySelectorAll('dt')).toHaveLength(MEDIA_SHORTCUTS.length);
+    expect(popover()!.querySelectorAll('kbd').length).toBeGreaterThanOrEqual(
+      MEDIA_SHORTCUTS.length,
+    );
+    expect(text).not.toMatch(/Mod\b|Left arrow|\+/);
+  });
+
+  it('groups the rows under headings', async () => {
+    wrapper = mount(ShortcutsPopover, { attachTo: document.body });
+    shortcutsHelpOpen.value = true;
+    await wrapper.vm.$nextTick();
+
+    const headings = Array.from(popover()!.querySelectorAll('h3')).map((h) =>
+      h.textContent?.trim(),
+    );
+    expect(headings).toEqual(['Playback', 'Region', 'Editing', 'General']);
   });
 
   it('closes on Escape', async () => {

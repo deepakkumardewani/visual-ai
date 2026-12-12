@@ -310,10 +310,16 @@ async function runChain(action: () => void | Promise<void>, event: Event) {
   background: rgba(0, 0, 0, 0.55);
   color: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(4px);
-  transition: background-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease;
 
   &:hover:not(:disabled) {
     background: rgba(0, 0, 0, 0.8);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.92);
   }
 
   &:disabled {
@@ -338,6 +344,14 @@ async function runChain(action: () => void | Promise<void>, event: Event) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tile-action {
+    transition: none;
+
+    &:active:not(:disabled) {
+      transform: none;
+    }
+  }
+
   .tile-action--busy {
     animation: none;
     opacity: 0.5;

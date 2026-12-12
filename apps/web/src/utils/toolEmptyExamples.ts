@@ -10,10 +10,7 @@ export interface ToolEmptyExample {
   afterLabel: string;
   /** Alt text for the pair, describing what the tool did to the photo. */
   caption: string;
-  steps: [string, string, string];
 }
-
-const SHARED_RESULT_STEP = 'Download or keep refining';
 
 /** Landing chapter ids differ from FeatureType values only for background removal. */
 const COMPARE_CHAPTER_IDS = {
@@ -42,21 +39,18 @@ export const TOOL_EMPTY_EXAMPLES: Record<TransformFeature, ToolEmptyExample> = {
     beforeLabel: 'Original',
     afterLabel: 'Upscaled',
     caption: 'A low-resolution photo next to its sharper, enlarged result',
-    steps: ['Upload a photo', 'Run the upscaler', SHARED_RESULT_STEP],
   },
   [FeatureType.COLORIZE]: {
     ...compareAssets(FeatureType.COLORIZE),
     beforeLabel: 'Black and white',
     afterLabel: 'Colorized',
     caption: 'A black-and-white photo next to its colorized result',
-    steps: ['Upload a black-and-white photo', 'Run colorize', SHARED_RESULT_STEP],
   },
   [FeatureType.REVIVE]: {
     ...compareAssets(FeatureType.REVIVE),
     beforeLabel: 'Damaged',
     afterLabel: 'Restored',
     caption: 'A scratched, faded print next to its restored result',
-    steps: ['Upload an old photo', 'Run restore', SHARED_RESULT_STEP],
   },
   [FeatureType.REMOVE_BG]: {
     before: REMOVE_BG_EXAMPLE_PAIR.original,
@@ -64,6 +58,5 @@ export const TOOL_EMPTY_EXAMPLES: Record<TransformFeature, ToolEmptyExample> = {
     beforeLabel: 'Original',
     afterLabel: 'Cutout',
     caption: `${REMOVE_BG_EXAMPLE_PAIR.alt}, original photo next to its transparent cutout`,
-    steps: ['Upload a photo', 'Remove the background', SHARED_RESULT_STEP],
   },
 };

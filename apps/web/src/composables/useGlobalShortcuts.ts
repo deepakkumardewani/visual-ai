@@ -5,9 +5,11 @@ import { FeatureType } from '@/types';
 import { isTypingContext } from '@visual-ai/shared';
 
 import { useAppStore } from '@/stores/app';
+import { useFlagsStore } from '@/stores/flags';
 import { usePlayerStore } from '@/stores/player';
 
 import { trySubmitFeature } from '@/composables/useFeatureSubmit';
+import { isAnyStudioEnabled } from '@/utils/featureFlags';
 
 const COMPOSER_INPUT_SELECTOR = '[data-testid="composer-textarea-input"]';
 const GENERATE_TAB = 1;
@@ -50,8 +52,14 @@ function isMediaKeyBlocked(event: KeyboardEvent): boolean {
 }
 
 /** Handles the player shortcuts; returns true when the key was consumed. */
-function handleMediaKey(event: KeyboardEvent, player: ReturnType<typeof usePlayerStore>): boolean {
+function handleMediaKey(
+  event: KeyboardEvent,
+  player: ReturnType<typeof usePlayerStore>,
+  studioEnabled: boolean,
+): boolean {
   if (event.key === '?') {
+    // The modal documents the studio player only; without a studio there is no trigger either.
+    if (!studioEnabled) return false;
     shortcutsHelpOpen.value = true;
     return true;
   }
@@ -91,9 +99,13 @@ export function useGlobalShortcuts() {
   const appStore = useAppStore();
   const { tab, feature } = storeToRefs(appStore);
   const player = usePlayerStore();
+  const flags = useFlagsStore();
 
   function onKeydown(event: KeyboardEvent) {
-    if (!isMediaKeyBlocked(event) && handleMediaKey(event, player)) {
+    if (
+      !isMediaKeyBlocked(event) &&
+      handleMediaKey(event, player, isAnyStudioEnabled(flags.isEnabled))
+    ) {
       event.preventDefault();
       return;
     }

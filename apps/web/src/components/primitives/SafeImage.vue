@@ -65,10 +65,10 @@ const { status, onLoad, onError } = useImageStatus(() => props.src);
   height: 100%;
   /* Hidden (not removed) while loading so lazy images still fetch; fades in like a print set down. */
   opacity: 0;
-  /* Listed with transform so a caller's hover zoom (imgClass) keeps easing. */
+  /* Transform is listed so a caller's hover zoom (imgClass) eases at the shared 300ms ease-out. */
   transition:
     opacity 350ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 350ms cubic-bezier(0.16, 1, 0.3, 1);
+    transform 300ms ease-out;
 }
 
 .safe-image__img--cover {

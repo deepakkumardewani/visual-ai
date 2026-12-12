@@ -327,9 +327,13 @@ test.describe('mini-player and History', () => {
       await expect(playCard(page, song)).toBeVisible();
       await expect(playCard(page, music)).toBeVisible();
 
-      await page.getByTestId('history-chip-song').click();
+      await page.getByTestId('history-type-filter').click();
+      await page.getByTestId('history-type-option-song').click();
 
-      await expect(page.getByTestId('history-chip-song')).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.getByTestId('history-type-option-song')).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
       await expect(page.getByTestId('history-audio-item')).toHaveCount(1);
       await expect(playCard(page, song)).toBeVisible();
       await expect(playCard(page, music)).toHaveCount(0);

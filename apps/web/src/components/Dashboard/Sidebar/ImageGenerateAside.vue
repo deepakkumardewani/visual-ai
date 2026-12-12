@@ -9,6 +9,7 @@ import { useGenerateStore } from '@/stores/generate';
 
 import AsideDisclosure from '@/components/Dashboard/Sidebar/AsideDisclosure.vue';
 import AspectRatioPicker from '@/components/Dashboard/Sidebar/AspectRatioPicker.vue';
+import ImageGenerateRailCta from '@/components/Dashboard/Sidebar/ImageGenerateRailCta.vue';
 import StylePicker from '@/components/Dashboard/Sidebar/StylePicker.vue';
 import PromptEnhancePicker from '@/components/Dashboard/Sidebar/PromptEnhancePicker.vue';
 import ModelPicker from '@/components/Dashboard/ModelPicker/ModelPicker.vue';
@@ -141,7 +142,6 @@ watch(
 
     <AsideDisclosure title="Output settings" :storage-key="OUTPUT_SETTINGS_STORAGE_KEY">
       <section v-if="showAspectRatio" class="tw-flex tw-flex-col tw-gap-1.5">
-        <span class="tw-text-eyebrow tw-font-semibold tw-text-ink-faint"> Size </span>
         <AspectRatioPicker v-model="aspectRatio" :options="allAspectRatioOptions" />
       </section>
 
@@ -209,6 +209,8 @@ watch(
         </div>
       </section>
     </AsideDisclosure>
+
+    <ImageGenerateRailCta />
   </div>
 </template>
 

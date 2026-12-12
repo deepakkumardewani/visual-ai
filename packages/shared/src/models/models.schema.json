@@ -1,0 +1,5293 @@
+{
+  "FLUX_QUICK": {
+    "replicateId": "black-forest-labs/flux-schnell",
+    "schemaSource": "https://replicate.com/black-forest-labs/flux-schnell/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Prompt for generated image",
+        "ourParam": "prompt"
+      },
+      {
+        "name": "aspect_ratio",
+        "type": "string",
+        "required": false,
+        "default": "1:1",
+        "enum": [
+          "1:1",
+          "16:9",
+          "21:9",
+          "3:2",
+          "2:3",
+          "4:5",
+          "5:4",
+          "3:4",
+          "4:3",
+          "9:16",
+          "9:21"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Aspect ratio for the generated image",
+        "ourParam": "aspectRatio"
+      },
+      {
+        "name": "num_outputs",
+        "type": "integer",
+        "required": false,
+        "default": 1,
+        "enum": null,
+        "min": 1,
+        "max": 4,
+        "description": "Number of outputs to generate",
+        "ourParam": "numOutputs"
+      },
+      {
+        "name": "num_inference_steps",
+        "type": "integer",
+        "required": false,
+        "default": 4,
+        "enum": null,
+        "min": 1,
+        "max": 4,
+        "description": "Number of denoising steps. 4 is recommended, and lower number of steps produce lower quality outputs, faster.",
+        "ourParam": null
+      },
+      {
+        "name": "seed",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Random seed. Set for reproducible generation",
+        "ourParam": null
+      },
+      {
+        "name": "output_format",
+        "type": "string",
+        "required": false,
+        "default": "webp",
+        "enum": [
+          "webp",
+          "jpg",
+          "png"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Format of the output images",
+        "ourParam": "outputFormat"
+      },
+      {
+        "name": "output_quality",
+        "type": "integer",
+        "required": false,
+        "default": 80,
+        "enum": null,
+        "min": 0,
+        "max": 100,
+        "description": "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs",
+        "ourParam": "outputQuality"
+      },
+      {
+        "name": "disable_safety_checker",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Disable safety checker for generated images.",
+        "ourParam": null
+      },
+      {
+        "name": "go_fast",
+        "type": "boolean",
+        "required": false,
+        "default": true,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Run faster predictions with model optimized for speed (currently fp8 quantized); disable to run in original bf16. Note that outputs will not be deterministic when this is enabled, even if you set a seed.",
+        "ourParam": null
+      },
+      {
+        "name": "megapixels",
+        "type": "string",
+        "required": false,
+        "default": "1",
+        "enum": [
+          "1",
+          "0.25"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Approximate number of megapixels for generated image",
+        "ourParam": null
+      }
+    ]
+  },
+  "FLUX_BASIC": {
+    "replicateId": "black-forest-labs/flux-dev",
+    "schemaSource": "https://replicate.com/black-forest-labs/flux-dev/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Prompt for generated image",
+        "ourParam": "prompt"
+      },
+      {
+        "name": "aspect_ratio",
+        "type": "string",
+        "required": false,
+        "default": "1:1",
+        "enum": [
+          "1:1",
+          "16:9",
+          "21:9",
+          "3:2",
+          "2:3",
+          "4:5",
+          "5:4",
+          "3:4",
+          "4:3",
+          "9:16",
+          "9:21"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Aspect ratio for the generated image",
+        "ourParam": "aspectRatio"
+      },
+      {
+        "name": "image",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Input image for image to image mode. The aspect ratio of your output will match this image",
+        "ourParam": null
+      },
+      {
+        "name": "prompt_strength",
+        "type": "number",
+        "required": false,
+        "default": 0.8,
+        "enum": null,
+        "min": 0,
+        "max": 1,
+        "description": "Prompt strength when using img2img. 1.0 corresponds to full destruction of information in image",
+        "ourParam": null
+      },
+      {
+        "name": "num_outputs",
+        "type": "integer",
+        "required": false,
+        "default": 1,
+        "enum": null,
+        "min": 1,
+        "max": 4,
+        "description": "Number of outputs to generate",
+        "ourParam": "numOutputs"
+      },
+      {
+        "name": "num_inference_steps",
+        "type": "integer",
+        "required": false,
+        "default": 28,
+        "enum": null,
+        "min": 1,
+        "max": 50,
+        "description": "Number of denoising steps. Recommended range is 28-50, and lower number of steps produce lower quality outputs, faster.",
+        "ourParam": null
+      },
+      {
+        "name": "guidance",
+        "type": "number",
+        "required": false,
+        "default": 3.5,
+        "enum": null,
+        "min": 0,
+        "max": 10,
+        "description": "Guidance for generated image. Lower values can give more realistic images. Good values to try are 2, 2.5, 3 and 3.5",
+        "ourParam": null
+      },
+      {
+        "name": "seed",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Random seed. Set for reproducible generation",
+        "ourParam": null
+      },
+      {
+        "name": "output_format",
+        "type": "string",
+        "required": false,
+        "default": "webp",
+        "enum": [
+          "webp",
+          "jpg",
+          "png"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Format of the output images",
+        "ourParam": "outputFormat"
+      },
+      {
+        "name": "output_quality",
+        "type": "integer",
+        "required": false,
+        "default": 80,
+        "enum": null,
+        "min": 0,
+        "max": 100,
+        "description": "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs",
+        "ourParam": "outputQuality"
+      },
+      {
+        "name": "disable_safety_checker",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Disable safety checker for generated images.",
+        "ourParam": null
+      },
+      {
+        "name": "go_fast",
+        "type": "boolean",
+        "required": false,
+        "default": true,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Run faster predictions with additional optimizations.",
+        "ourParam": null
+      },
+      {
+        "name": "megapixels",
+        "type": "string",
+        "required": false,
+        "default": "1",
+        "enum": [
+          "1",
+          "0.25"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Approximate number of megapixels for generated image",
+        "ourParam": null
+      }
+    ]
+  },
+  "FLUX_PRO": {
+    "replicateId": "black-forest-labs/flux-pro",
+    "schemaSource": "https://replicate.com/black-forest-labs/flux-pro/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "aspect_ratio",
+        "type": "string",
+        "required": false,
+        "default": "1:1",
+        "enum": [
+          "custom",
+          "1:1",
+          "16:9",
+          "3:2",
+          "2:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "3:4",
+          "4:3"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Aspect ratio for the generated image",
+        "ourParam": "aspectRatio"
+      },
+      {
+        "name": "output_format",
+        "type": "string",
+        "required": false,
+        "default": "webp",
+        "enum": [
+          "webp",
+          "jpg",
+          "png"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Format of the output images.",
+        "ourParam": "outputFormat"
+      },
+      {
+        "name": "seed",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Random seed. Set for reproducible generation",
+        "ourParam": null
+      },
+      {
+        "name": "steps",
+        "type": "integer",
+        "required": false,
+        "default": 25,
+        "enum": null,
+        "min": 1,
+        "max": 50,
+        "description": "Deprecated",
+        "ourParam": null
+      },
+      {
+        "name": "width",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": 256,
+        "max": 1440,
+        "description": "Width of the generated image in text-to-image mode. Only used when aspect_ratio=custom. Must be a multiple of 32 (if it's not, it will be rounded to nearest multiple of 32). Note: Ignored in img2img and inpainting modes.",
+        "ourParam": null
+      },
+      {
+        "name": "height",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": 256,
+        "max": 1440,
+        "description": "Height of the generated image in text-to-image mode. Only used when aspect_ratio=custom. Must be a multiple of 32 (if it's not, it will be rounded to nearest multiple of 32). Note: Ignored in img2img and inpainting modes.",
+        "ourParam": null
+      },
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Text prompt for image generation",
+        "ourParam": "prompt"
+      },
+      {
+        "name": "guidance",
+        "type": "number",
+        "required": false,
+        "default": 3,
+        "enum": null,
+        "min": 2,
+        "max": 5,
+        "description": "Controls the balance between adherence to the text prompt and image quality/diversity. Higher values make the output more closely match the prompt but may reduce overall image quality. Lower values allow for more creative freedom but might produce results less relevant to the prompt.",
+        "ourParam": null
+      },
+      {
+        "name": "interval",
+        "type": "number",
+        "required": false,
+        "default": 2,
+        "enum": null,
+        "min": 1,
+        "max": 4,
+        "description": "Deprecated",
+        "ourParam": null
+      },
+      {
+        "name": "image_prompt",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Image to use with Flux Redux. This is used together with the text prompt to guide the generation towards the composition of the image_prompt. Must be jpeg, png, gif, or webp.",
+        "ourParam": null
+      },
+      {
+        "name": "output_quality",
+        "type": "integer",
+        "required": false,
+        "default": 80,
+        "enum": null,
+        "min": 0,
+        "max": 100,
+        "description": "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs",
+        "ourParam": null
+      },
+      {
+        "name": "safety_tolerance",
+        "type": "integer",
+        "required": false,
+        "default": 2,
+        "enum": null,
+        "min": 1,
+        "max": 6,
+        "description": "Safety tolerance, 1 is most strict and 6 is most permissive",
+        "ourParam": null
+      },
+      {
+        "name": "prompt_upsampling",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Automatically modify the prompt for more creative generation",
+        "ourParam": null
+      }
+    ]
+  },
+  "FLUX_1_1_PRO": {
+    "replicateId": "black-forest-labs/flux-1.1-pro",
+    "schemaSource": "https://replicate.com/black-forest-labs/flux-1.1-pro/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "aspect_ratio",
+        "type": "string",
+        "required": false,
+        "default": "1:1",
+        "enum": [
+          "custom",
+          "1:1",
+          "16:9",
+          "3:2",
+          "2:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "3:4",
+          "4:3"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Aspect ratio for the generated image",
+        "ourParam": "aspectRatio"
+      },
+      {
+        "name": "output_format",
+        "type": "string",
+        "required": false,
+        "default": "webp",
+        "enum": [
+          "webp",
+          "jpg",
+          "png"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Format of the output images.",
+        "ourParam": "outputFormat"
+      },
+      {
+        "name": "seed",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Random seed. Set for reproducible generation",
+        "ourParam": null
+      },
+      {
+        "name": "width",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": 256,
+        "max": 1440,
+        "description": "Width of the generated image in text-to-image mode. Only used when aspect_ratio=custom. Must be a multiple of 32 (if it's not, it will be rounded to nearest multiple of 32). Note: Ignored in img2img and inpainting modes.",
+        "ourParam": null
+      },
+      {
+        "name": "height",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": 256,
+        "max": 1440,
+        "description": "Height of the generated image in text-to-image mode. Only used when aspect_ratio=custom. Must be a multiple of 32 (if it's not, it will be rounded to nearest multiple of 32). Note: Ignored in img2img and inpainting modes.",
+        "ourParam": null
+      },
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Text prompt for image generation",
+        "ourParam": "prompt"
+      },
+      {
+        "name": "image_prompt",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Image to use with Flux Redux. This is used together with the text prompt to guide the generation towards the composition of the image_prompt. Must be jpeg, png, gif, or webp.",
+        "ourParam": null
+      },
+      {
+        "name": "output_quality",
+        "type": "integer",
+        "required": false,
+        "default": 80,
+        "enum": null,
+        "min": 0,
+        "max": 100,
+        "description": "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs",
+        "ourParam": null
+      },
+      {
+        "name": "safety_tolerance",
+        "type": "integer",
+        "required": false,
+        "default": 2,
+        "enum": null,
+        "min": 1,
+        "max": 6,
+        "description": "Safety tolerance, 1 is most strict and 6 is most permissive",
+        "ourParam": null
+      },
+      {
+        "name": "prompt_upsampling",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Automatically modify the prompt for more creative generation",
+        "ourParam": null
+      }
+    ]
+  },
+  "FLUX_REALISM": {
+    "replicateId": "xlabs-ai/flux-dev-realism:39b3434f194f87a900d1bc2b6d4b983e90f0dde1d5022c27b52c143d670758fa",
+    "schemaSource": "https://replicate.com/xlabs-ai/flux-dev-realism/versions/39b3434f194f87a900d1bc2b6d4b983e90f0dde1d5022c27b52c143d670758fa/api",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": false,
+        "default": "",
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": null,
+        "ourParam": "prompt"
+      },
+      {
+        "name": "aspect_ratio",
+        "type": "string",
+        "required": false,
+        "default": "1:1",
+        "enum": [
+          "1:1",
+          "16:9",
+          "21:9",
+          "2:3",
+          "3:2",
+          "4:5",
+          "5:4",
+          "9:16",
+          "9:21"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Aspect ratio for the generated image",
+        "ourParam": null
+      },
+      {
+        "name": "num_outputs",
+        "type": "integer",
+        "required": false,
+        "default": 1,
+        "enum": null,
+        "min": 1,
+        "max": 4,
+        "description": "Number of outputs to generate",
+        "ourParam": "numOutputs"
+      },
+      {
+        "name": "num_inference_steps",
+        "type": "integer",
+        "required": false,
+        "default": 30,
+        "enum": null,
+        "min": 1,
+        "max": 50,
+        "description": "Number of denoising steps. Recommended range is 28-50",
+        "ourParam": null
+      },
+      {
+        "name": "guidance",
+        "type": "number",
+        "required": false,
+        "default": 3.5,
+        "enum": null,
+        "min": 0,
+        "max": 10,
+        "description": "Guidance for generated image",
+        "ourParam": null
+      },
+      {
+        "name": "lora_strength",
+        "type": "number",
+        "required": false,
+        "default": 0.8,
+        "enum": null,
+        "min": 0,
+        "max": 2,
+        "description": "Strength of flux-realism lora, 0 is disabled",
+        "ourParam": null
+      },
+      {
+        "name": "output_format",
+        "type": "string",
+        "required": false,
+        "default": "webp",
+        "enum": [
+          "webp",
+          "jpg",
+          "png"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Format of the output images",
+        "ourParam": "outputFormat"
+      },
+      {
+        "name": "output_quality",
+        "type": "integer",
+        "required": false,
+        "default": 80,
+        "enum": null,
+        "min": 0,
+        "max": 100,
+        "description": "Quality of the output images, from 0 to 100. 100 is best quality, 0 is lowest quality.",
+        "ourParam": "outputQuality"
+      },
+      {
+        "name": "seed",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Set a seed for reproducibility. Random by default.",
+        "ourParam": null
+      }
+    ]
+  },
+  "FLUX_FAST": {
+    "replicateId": "prunaai/flux-fast",
+    "schemaSource": "https://replicate.com/prunaai/flux-fast/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Prompt",
+        "ourParam": "prompt"
+      },
+      {
+        "name": "speed_mode",
+        "type": "string",
+        "required": false,
+        "default": "Extra Juiced 🔥 (more speed)",
+        "enum": [
+          "Lightly Juiced 🍊 (more consistent)",
+          "Juiced 🔥 (default)",
+          "Extra Juiced 🔥 (more speed)",
+          "Blink of an eye 👁️"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Speed optimization level",
+        "ourParam": null
+      },
+      {
+        "name": "num_inference_steps",
+        "type": "integer",
+        "required": false,
+        "default": 28,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Number of inference steps",
+        "ourParam": null
+      },
+      {
+        "name": "guidance",
+        "type": "number",
+        "required": false,
+        "default": 3.5,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Guidance scale",
+        "ourParam": null
+      },
+      {
+        "name": "seed",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Random seed for reproducible generation. Leave blank for random.",
+        "ourParam": null
+      },
+      {
+        "name": "aspect_ratio",
+        "type": "string",
+        "required": false,
+        "default": "1:1",
+        "enum": [
+          "1:1",
+          "16:9",
+          "21:9",
+          "3:2",
+          "2:3",
+          "4:5",
+          "5:4",
+          "3:4",
+          "4:3",
+          "9:16",
+          "9:21"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Aspect ratio of the output image",
+        "ourParam": "aspectRatio"
+      },
+      {
+        "name": "image_size",
+        "type": "integer",
+        "required": false,
+        "default": 1024,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Base image size (longest side)",
+        "ourParam": null
+      },
+      {
+        "name": "output_format",
+        "type": "string",
+        "required": false,
+        "default": "jpg",
+        "enum": [
+          "png",
+          "jpg",
+          "webp"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Output format",
+        "ourParam": "outputFormat"
+      },
+      {
+        "name": "output_quality",
+        "type": "integer",
+        "required": false,
+        "default": 80,
+        "enum": null,
+        "min": 1,
+        "max": 100,
+        "description": "Output quality (for jpg and webp)",
+        "ourParam": null
+      },
+      {
+        "name": "enable_safety_filter",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Check the prompt against the content policy. When off, only the always-on categories (sexual content involving minors, self-harm intent or instructions) are still blocked.",
+        "ourParam": null
+      }
+    ]
+  },
+  "P_IMAGE": {
+    "replicateId": "prunaai/p-image",
+    "schemaSource": "https://replicate.com/prunaai/p-image/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Text prompt for image generation.",
+        "ourParam": "prompt"
+      },
+      {
+        "name": "aspect_ratio",
+        "type": "string",
+        "required": false,
+        "default": "16:9",
+        "enum": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "custom"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Aspect ratio for the generated image.",
+        "ourParam": "aspectRatio"
+      },
+      {
+        "name": "width",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": 256,
+        "max": 1440,
+        "description": "Width of the generated image. Only used when aspect_ratio=custom. Must be a multiple of 16.",
+        "ourParam": "dimensions"
+      },
+      {
+        "name": "height",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": 256,
+        "max": 1440,
+        "description": "Height of the generated image. Only used when aspect_ratio=custom. Must be a multiple of 16.",
+        "ourParam": "dimensions"
+      },
+      {
+        "name": "prompt_upsampling",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Upsample the prompt with an LLM.",
+        "ourParam": null
+      },
+      {
+        "name": "seed",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Random seed. Set for reproducible generation.",
+        "ourParam": null
+      },
+      {
+        "name": "disable_safety_checker",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Disable safety checker for generated images.",
+        "ourParam": null
+      },
+      {
+        "name": "enable_copyright_filter",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Reject prompts that ask for copyrighted characters, trademarks or logos, or a real person's likeness.",
+        "ourParam": null
+      },
+      {
+        "name": "lora_weights",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Load LoRA weights. Supports HuggingFace URLs in the format huggingface.co/<owner>/<model-name>[/<lora-weights-file.safetensors>]. HuggingFace LoRAs may require an API token to access, which you can provide in the `hf_api_token` input.",
+        "ourParam": null
+      },
+      {
+        "name": "lora_scale",
+        "type": "number",
+        "required": false,
+        "default": 0.5,
+        "enum": null,
+        "min": -1,
+        "max": 3,
+        "description": "Determines how strongly the main LoRA should be applied. 0.5 usually works well for most LoRAs.",
+        "ourParam": null
+      },
+      {
+        "name": "hf_api_token",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "HuggingFace API token. If you're using a HuggingFace LoRAs that needs authentication, you'll need to provide an API token.",
+        "ourParam": null
+      }
+    ]
+  },
+  "Z_IMAGE_TURBO": {
+    "replicateId": "prunaai/z-image-turbo",
+    "schemaSource": "https://replicate.com/prunaai/z-image-turbo/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Text prompt for image generation",
+        "ourParam": "prompt"
+      },
+      {
+        "name": "height",
+        "type": "integer",
+        "required": false,
+        "default": 1024,
+        "enum": null,
+        "min": 64,
+        "max": 2048,
+        "description": "Height of the generated image",
+        "ourParam": "dimensions"
+      },
+      {
+        "name": "width",
+        "type": "integer",
+        "required": false,
+        "default": 1024,
+        "enum": null,
+        "min": 64,
+        "max": 2048,
+        "description": "Width of the generated image",
+        "ourParam": "dimensions"
+      },
+      {
+        "name": "num_inference_steps",
+        "type": "integer",
+        "required": false,
+        "default": 8,
+        "enum": null,
+        "min": 1,
+        "max": 50,
+        "description": "Number of inference steps.",
+        "ourParam": null
+      },
+      {
+        "name": "guidance_scale",
+        "type": "number",
+        "required": false,
+        "default": 0,
+        "enum": null,
+        "min": 0,
+        "max": 20,
+        "description": "Guidance scale. Should be 0 for Turbo models",
+        "ourParam": null
+      },
+      {
+        "name": "seed",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Random seed. Set for reproducible generation",
+        "ourParam": null
+      },
+      {
+        "name": "go_fast",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Unused compatibility field; this endpoint always runs the bf16 model.",
+        "ourParam": null
+      },
+      {
+        "name": "output_format",
+        "type": "string",
+        "required": false,
+        "default": "jpg",
+        "enum": [
+          "png",
+          "jpg",
+          "webp"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Format of the output images",
+        "ourParam": "outputFormat"
+      },
+      {
+        "name": "output_quality",
+        "type": "integer",
+        "required": false,
+        "default": 80,
+        "enum": null,
+        "min": 0,
+        "max": 100,
+        "description": "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs",
+        "ourParam": null
+      },
+      {
+        "name": "num_outputs",
+        "type": "integer",
+        "required": false,
+        "default": 1,
+        "enum": null,
+        "min": 1,
+        "max": 4,
+        "description": "Number of output images to generate (currently only 1 is supported).",
+        "ourParam": null
+      },
+      {
+        "name": "safety_tolerance",
+        "type": "integer",
+        "required": false,
+        "default": 2,
+        "enum": null,
+        "min": 1,
+        "max": 6,
+        "description": "Unused compatibility field for Flux-style clients; this model has no safety checker.",
+        "ourParam": null
+      },
+      {
+        "name": "model_version",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Unused compatibility field; this endpoint always runs Z-Image-Turbo.",
+        "ourParam": null
+      },
+      {
+        "name": "negative_prompt",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Unused compatibility field; Z-Image-Turbo is guidance-free (guidance_scale=0) and does not use negative prompts.",
+        "ourParam": null
+      },
+      {
+        "name": "aspect_ratio",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Unused compatibility field; set width/height directly instead.",
+        "ourParam": null
+      },
+      {
+        "name": "megapixels",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Unused compatibility field; set width/height directly instead.",
+        "ourParam": null
+      },
+      {
+        "name": "disable_safety_checker",
+        "type": "boolean",
+        "required": false,
+        "default": true,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Unused compatibility field; use enable_safety_filter.",
+        "ourParam": null
+      },
+      {
+        "name": "enable_safety_checker",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Unused compatibility field; use enable_safety_filter.",
+        "ourParam": null
+      },
+      {
+        "name": "enable_safety_filter",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Check the prompt against the content policy. When off, only the always-on categories (sexual content involving minors, self-harm intent or instructions) are still blocked.",
+        "ourParam": null
+      },
+      {
+        "name": "enable_copyright_filter",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Reject prompts that ask for copyrighted characters, trademarks or logos, or a real person's likeness.",
+        "ourParam": null
+      }
+    ]
+  },
+  "GROK_IMAGINE": {
+    "replicateId": "xai/grok-imagine-image",
+    "schemaSource": "https://replicate.com/xai/grok-imagine-image/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Text prompt for image generation or editing",
+        "ourParam": "prompt"
+      },
+      {
+        "name": "image",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Input image for editing. When provided, the model edits this image based on the prompt. Supports jpg, jpeg, png, webp.",
+        "ourParam": "imageInput"
+      },
+      {
+        "name": "aspect_ratio",
+        "type": "string",
+        "required": false,
+        "default": "1:1",
+        "enum": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "2:1",
+          "1:2",
+          "19.5:9",
+          "9:19.5",
+          "20:9",
+          "9:20",
+          "auto"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Aspect ratio of the generated image. Ignored when editing an image.",
+        "ourParam": "aspectRatio"
+      }
+    ]
+  },
+  "GROK_IMAGINE_QUALITY": {
+    "replicateId": "xai/grok-imagine-image-quality",
+    "schemaSource": "https://replicate.com/xai/grok-imagine-image-quality/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Text prompt for image generation or editing",
+        "ourParam": "prompt"
+      },
+      {
+        "name": "image",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Input image for editing. When provided, the model edits this image based on the prompt. Supports jpg, jpeg, png, webp.",
+        "ourParam": null
+      },
+      {
+        "name": "aspect_ratio",
+        "type": "string",
+        "required": false,
+        "default": "1:1",
+        "enum": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "2:1",
+          "1:2",
+          "19.5:9",
+          "9:19.5",
+          "20:9",
+          "9:20",
+          "auto"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Aspect ratio of the generated image. Ignored when editing an image.",
+        "ourParam": "aspectRatio"
+      },
+      {
+        "name": "resolution",
+        "type": "string",
+        "required": false,
+        "default": "2k",
+        "enum": [
+          "1k",
+          "2k"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Resolution of the generated image.",
+        "ourParam": "resolution"
+      }
+    ]
+  },
+  "SEEDREAM_4": {
+    "replicateId": "bytedance/seedream-4",
+    "schemaSource": "https://replicate.com/bytedance/seedream-4/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Text prompt for image generation",
+        "ourParam": "prompt"
+      },
+      {
+        "name": "image_input",
+        "type": "array<string>",
+        "required": false,
+        "default": [],
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Input image(s) for image-to-image generation. List of 1-10 images for single or multi-reference generation.",
+        "ourParam": "imageInput"
+      },
+      {
+        "name": "size",
+        "type": "string",
+        "required": false,
+        "default": "2K",
+        "enum": [
+          "1K",
+          "2K",
+          "4K",
+          "custom"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Image resolution: 1K (1024px), 2K (2048px), 4K (4096px), or 'custom' for specific dimensions.",
+        "ourParam": "resolution"
+      },
+      {
+        "name": "aspect_ratio",
+        "type": "string",
+        "required": false,
+        "default": "match_input_image",
+        "enum": [
+          "match_input_image",
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "3:2",
+          "2:3",
+          "21:9"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Image aspect ratio. Only used when size is not 'custom'. Use 'match_input_image' to automatically match the input image's aspect ratio.",
+        "ourParam": "aspectRatio"
+      },
+      {
+        "name": "width",
+        "type": "integer",
+        "required": false,
+        "default": 2048,
+        "enum": null,
+        "min": 1024,
+        "max": 4096,
+        "description": "Custom image width (only used when size='custom'). Range: 1024-4096 pixels.",
+        "ourParam": "dimensions"
+      },
+      {
+        "name": "height",
+        "type": "integer",
+        "required": false,
+        "default": 2048,
+        "enum": null,
+        "min": 1024,
+        "max": 4096,
+        "description": "Custom image height (only used when size='custom'). Range: 1024-4096 pixels.",
+        "ourParam": "dimensions"
+      },
+      {
+        "name": "sequential_image_generation",
+        "type": "string",
+        "required": false,
+        "default": "disabled",
+        "enum": [
+          "disabled",
+          "auto"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Group image generation mode. 'disabled' generates a single image. 'auto' lets the model decide whether to generate multiple related images (e.g., story scenes, character variations).",
+        "ourParam": null
+      },
+      {
+        "name": "max_images",
+        "type": "integer",
+        "required": false,
+        "default": 1,
+        "enum": null,
+        "min": 1,
+        "max": 15,
+        "description": "Maximum number of images to generate when sequential_image_generation='auto'. Range: 1-15. Total images (input + generated) cannot exceed 15.",
+        "ourParam": "numOutputs"
+      },
+      {
+        "name": "enhance_prompt",
+        "type": "boolean",
+        "required": false,
+        "default": true,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Enable prompt enhancement for higher quality results, this will take longer to generate.",
+        "ourParam": null
+      }
+    ]
+  },
+  "FLUX_2_DEV": {
+    "replicateId": "black-forest-labs/flux-2-dev",
+    "schemaSource": "https://replicate.com/black-forest-labs/flux-2-dev/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Text description of the image to generate.",
+        "ourParam": "prompt"
+      },
+      {
+        "name": "input_images",
+        "type": "array<string>",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "List of input images for image-to-image generation. Maximum 5 images. Must be jpeg, png, gif, or webp.",
+        "ourParam": "imageInput"
+      },
+      {
+        "name": "go_fast",
+        "type": "boolean",
+        "required": false,
+        "default": true,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Run faster predictions with additional optimizations.",
+        "ourParam": null
+      },
+      {
+        "name": "aspect_ratio",
+        "type": "string",
+        "required": false,
+        "default": "1:1",
+        "enum": [
+          "match_input_image",
+          "custom",
+          "1:1",
+          "16:9",
+          "3:2",
+          "2:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "3:4",
+          "4:3"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Aspect ratio for the generated image. Use 'match_input_image' to match the first input image's aspect ratio.",
+        "ourParam": "aspectRatio"
+      },
+      {
+        "name": "width",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": 256,
+        "max": 1440,
+        "description": "Width of the generated image in text-to-image mode. Only used when aspect_ratio=custom. Must be a multiple of 32 (if it's not, it will be rounded to nearest multiple of 32).",
+        "ourParam": "dimensions"
+      },
+      {
+        "name": "height",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": 256,
+        "max": 1440,
+        "description": "Height of the generated image in text-to-image mode. Only used when aspect_ratio=custom. Must be a multiple of 32 (if it's not, it will be rounded to nearest multiple of 32).",
+        "ourParam": "dimensions"
+      },
+      {
+        "name": "seed",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Random seed. Set for reproducible generation.",
+        "ourParam": null
+      },
+      {
+        "name": "output_format",
+        "type": "string",
+        "required": false,
+        "default": "webp",
+        "enum": [
+          "webp",
+          "jpg",
+          "png"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Format of the output images.",
+        "ourParam": "outputFormat"
+      },
+      {
+        "name": "output_quality",
+        "type": "integer",
+        "required": false,
+        "default": 80,
+        "enum": null,
+        "min": 0,
+        "max": 100,
+        "description": "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs.",
+        "ourParam": null
+      },
+      {
+        "name": "disable_safety_checker",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Disable safety checker for generated images.",
+        "ourParam": null
+      }
+    ]
+  },
+  "FLUX_2_PRO": {
+    "replicateId": "black-forest-labs/flux-2-pro",
+    "schemaSource": "https://replicate.com/black-forest-labs/flux-2-pro/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Text prompt for image generation",
+        "ourParam": "prompt"
+      },
+      {
+        "name": "input_images",
+        "type": "array<string>",
+        "required": false,
+        "default": [],
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "List of input images for image-to-image generation. Maximum 8 images. Must be jpeg, png, gif, or webp.",
+        "ourParam": "imageInput"
+      },
+      {
+        "name": "aspect_ratio",
+        "type": "string",
+        "required": false,
+        "default": "1:1",
+        "enum": [
+          "match_input_image",
+          "custom",
+          "1:1",
+          "16:9",
+          "3:2",
+          "2:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "3:4",
+          "4:3"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Aspect ratio for the generated image. Use 'match_input_image' to match the first input image's aspect ratio.",
+        "ourParam": "aspectRatio"
+      },
+      {
+        "name": "resolution",
+        "type": "string",
+        "required": false,
+        "default": "1 MP",
+        "enum": [
+          "match_input_image",
+          "0.5 MP",
+          "1 MP",
+          "2 MP",
+          "4 MP"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Resolution in megapixels. Up to 4 MP is possible, but 2 MP or below is recommended. The maximum image size is 2048x2048, which means that high-resolution images may not respect the resolution if aspect ratio is not 1:1.\n\nResolution is not used when aspect_ratio is 'custom'. When aspect_ratio is 'match_input_image', use 'match_input_image' to match the input image's resolution (clamped to 0.5-4 MP).",
+        "ourParam": null
+      },
+      {
+        "name": "width",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": 256,
+        "max": 2048,
+        "description": "Width of the generated image. Only used when aspect_ratio=custom. Must be a multiple of 16 (if it's not, it will be rounded to nearest multiple of 16).",
+        "ourParam": "dimensions"
+      },
+      {
+        "name": "height",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": 256,
+        "max": 2048,
+        "description": "Height of the generated image. Only used when aspect_ratio=custom. Must be a multiple of 16 (if it's not, it will be rounded to nearest multiple of 16).",
+        "ourParam": "dimensions"
+      },
+      {
+        "name": "safety_tolerance",
+        "type": "integer",
+        "required": false,
+        "default": 2,
+        "enum": null,
+        "min": 1,
+        "max": 5,
+        "description": "Safety tolerance, 1 is most strict and 5 is most permissive",
+        "ourParam": null
+      },
+      {
+        "name": "seed",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Random seed. Set for reproducible generation",
+        "ourParam": null
+      },
+      {
+        "name": "output_format",
+        "type": "string",
+        "required": false,
+        "default": "webp",
+        "enum": [
+          "webp",
+          "jpg",
+          "png"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Format of the output images.",
+        "ourParam": "outputFormat"
+      },
+      {
+        "name": "output_quality",
+        "type": "integer",
+        "required": false,
+        "default": 80,
+        "enum": null,
+        "min": 0,
+        "max": 100,
+        "description": "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs",
+        "ourParam": null
+      }
+    ]
+  },
+  "FLUX_KONTEXT_PRO": {
+    "replicateId": "black-forest-labs/flux-kontext-pro",
+    "schemaSource": "https://replicate.com/black-forest-labs/flux-kontext-pro/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Text description of what you want to generate, or the instruction on how to edit the given image.",
+        "ourParam": "prompt"
+      },
+      {
+        "name": "input_image",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Image to use as reference. Must be jpeg, png, gif, or webp.",
+        "ourParam": "imageInput"
+      },
+      {
+        "name": "aspect_ratio",
+        "type": "string",
+        "required": false,
+        "default": "match_input_image",
+        "enum": [
+          "match_input_image",
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "4:5",
+          "5:4",
+          "21:9",
+          "9:21",
+          "2:1",
+          "1:2"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Aspect ratio of the generated image. Use 'match_input_image' to match the aspect ratio of the input image.",
+        "ourParam": "aspectRatio"
+      },
+      {
+        "name": "prompt_upsampling",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Automatic prompt improvement",
+        "ourParam": null
+      },
+      {
+        "name": "seed",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Random seed. Set for reproducible generation",
+        "ourParam": null
+      },
+      {
+        "name": "output_format",
+        "type": "string",
+        "required": false,
+        "default": "png",
+        "enum": [
+          "jpg",
+          "png"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Output format for the generated image",
+        "ourParam": "outputFormat"
+      },
+      {
+        "name": "safety_tolerance",
+        "type": "integer",
+        "required": false,
+        "default": 2,
+        "enum": null,
+        "min": 0,
+        "max": 6,
+        "description": "Safety tolerance, 0 is most strict and 6 is most permissive. 2 is currently the maximum allowed when input images are used.",
+        "ourParam": null
+      }
+    ]
+  },
+  "FLUX_2_MAX": {
+    "replicateId": "black-forest-labs/flux-2-max",
+    "schemaSource": "https://replicate.com/black-forest-labs/flux-2-max/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Text prompt for image generation",
+        "ourParam": "prompt"
+      },
+      {
+        "name": "input_images",
+        "type": "array<string>",
+        "required": false,
+        "default": [],
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "List of input images for image-to-image generation. Maximum 8 images. Must be jpeg, png, gif, or webp.",
+        "ourParam": "imageInput"
+      },
+      {
+        "name": "aspect_ratio",
+        "type": "string",
+        "required": false,
+        "default": "1:1",
+        "enum": [
+          "match_input_image",
+          "custom",
+          "1:1",
+          "16:9",
+          "3:2",
+          "2:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "3:4",
+          "4:3"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Aspect ratio for the generated image. Use 'match_input_image' to match the first input image's aspect ratio.",
+        "ourParam": "aspectRatio"
+      },
+      {
+        "name": "resolution",
+        "type": "string",
+        "required": false,
+        "default": "1 MP",
+        "enum": [
+          "match_input_image",
+          "0.5 MP",
+          "1 MP",
+          "2 MP",
+          "4 MP"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Resolution in megapixels. Up to 4 MP is possible, but 2 MP or below is recommended. The maximum image size is 2048x2048, which means that high-resolution images may not respect the resolution if aspect ratio is not 1:1.\n\nResolution is not used when aspect_ratio is 'custom'. When aspect_ratio is 'match_input_image', use 'match_input_image' to match the input image's resolution (clamped to 0.5-4 MP).",
+        "ourParam": null
+      },
+      {
+        "name": "width",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": 256,
+        "max": 2048,
+        "description": "Width of the generated image. Only used when aspect_ratio=custom. Must be a multiple of 16 (if it's not, it will be rounded to nearest multiple of 16).",
+        "ourParam": "dimensions"
+      },
+      {
+        "name": "height",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": 256,
+        "max": 2048,
+        "description": "Height of the generated image. Only used when aspect_ratio=custom. Must be a multiple of 16 (if it's not, it will be rounded to nearest multiple of 16).",
+        "ourParam": "dimensions"
+      },
+      {
+        "name": "safety_tolerance",
+        "type": "integer",
+        "required": false,
+        "default": 2,
+        "enum": null,
+        "min": 1,
+        "max": 5,
+        "description": "Safety tolerance, 1 is most strict and 5 is most permissive",
+        "ourParam": null
+      },
+      {
+        "name": "seed",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Random seed. Set for reproducible generation",
+        "ourParam": null
+      },
+      {
+        "name": "output_format",
+        "type": "string",
+        "required": false,
+        "default": "webp",
+        "enum": [
+          "webp",
+          "jpg",
+          "png"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Format of the output images.",
+        "ourParam": "outputFormat"
+      },
+      {
+        "name": "output_quality",
+        "type": "integer",
+        "required": false,
+        "default": 80,
+        "enum": null,
+        "min": 0,
+        "max": 100,
+        "description": "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs",
+        "ourParam": null
+      }
+    ]
+  },
+  "FLUX_KONTEXT_MAX": {
+    "replicateId": "black-forest-labs/flux-kontext-max",
+    "schemaSource": "https://replicate.com/black-forest-labs/flux-kontext-max/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Text description of what you want to generate, or the instruction on how to edit the given image.",
+        "ourParam": "prompt"
+      },
+      {
+        "name": "input_image",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Image to use as reference. Must be jpeg, png, gif, or webp.",
+        "ourParam": "imageInput"
+      },
+      {
+        "name": "aspect_ratio",
+        "type": "string",
+        "required": false,
+        "default": "match_input_image",
+        "enum": [
+          "match_input_image",
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "4:5",
+          "5:4",
+          "21:9",
+          "9:21",
+          "2:1",
+          "1:2"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Aspect ratio of the generated image. Use 'match_input_image' to match the aspect ratio of the input image.",
+        "ourParam": "aspectRatio"
+      },
+      {
+        "name": "prompt_upsampling",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Automatic prompt improvement",
+        "ourParam": null
+      },
+      {
+        "name": "seed",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Random seed. Set for reproducible generation",
+        "ourParam": null
+      },
+      {
+        "name": "output_format",
+        "type": "string",
+        "required": false,
+        "default": "png",
+        "enum": [
+          "jpg",
+          "png"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Output format for the generated image",
+        "ourParam": "outputFormat"
+      },
+      {
+        "name": "safety_tolerance",
+        "type": "integer",
+        "required": false,
+        "default": 2,
+        "enum": null,
+        "min": 0,
+        "max": 6,
+        "description": "Safety tolerance, 0 is most strict and 6 is most permissive. 2 is currently the maximum allowed when input images are used.",
+        "ourParam": null
+      }
+    ]
+  },
+  "NANO_BANANA_2": {
+    "replicateId": "google/nano-banana-2",
+    "schemaSource": "https://replicate.com/google/nano-banana-2/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "A text description of the image you want to generate",
+        "ourParam": "prompt"
+      },
+      {
+        "name": "image_input",
+        "type": "array<string>",
+        "required": false,
+        "default": [],
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Input images to transform or use as reference (supports up to 14 images)",
+        "ourParam": "imageInput"
+      },
+      {
+        "name": "aspect_ratio",
+        "type": "string",
+        "required": false,
+        "default": "match_input_image",
+        "enum": [
+          "match_input_image",
+          "1:1",
+          "1:4",
+          "1:8",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:1",
+          "4:3",
+          "4:5",
+          "5:4",
+          "8:1",
+          "9:16",
+          "16:9",
+          "21:9"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Aspect ratio of the generated image",
+        "ourParam": "aspectRatio"
+      },
+      {
+        "name": "resolution",
+        "type": "string",
+        "required": false,
+        "default": "1K",
+        "enum": [
+          "1K",
+          "2K",
+          "4K"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Resolution of the generated image. Higher resolutions take longer to generate.",
+        "ourParam": "resolution"
+      },
+      {
+        "name": "google_search",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Use Google Web Search grounding to generate images based on real-time information (e.g. weather, sports scores, recent events).",
+        "ourParam": null
+      },
+      {
+        "name": "image_search",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Use Google Image Search grounding to find web images as visual context for generation. When enabled, web search is also used automatically.",
+        "ourParam": null
+      },
+      {
+        "name": "output_format",
+        "type": "string",
+        "required": false,
+        "default": "jpg",
+        "enum": [
+          "jpg",
+          "png"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Format of the output image",
+        "ourParam": "outputFormat"
+      }
+    ]
+  },
+  "IMAGEN_4_ULTRA": {
+    "replicateId": "google/imagen-4-ultra",
+    "schemaSource": "https://replicate.com/google/imagen-4-ultra/api/schema",
+    "fetchedOn": "2026-12-11",
+    "schemaUnavailable": true,
+    "inputs": []
+  },
+  "NANO_BANANA_PRO": {
+    "replicateId": "google/nano-banana-pro",
+    "schemaSource": "https://replicate.com/google/nano-banana-pro/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "A text description of the image you want to generate",
+        "ourParam": "prompt"
+      },
+      {
+        "name": "image_input",
+        "type": "array<string>",
+        "required": false,
+        "default": [],
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Input images to transform or use as reference (supports up to 14 images)",
+        "ourParam": "imageInput"
+      },
+      {
+        "name": "aspect_ratio",
+        "type": "string",
+        "required": false,
+        "default": "match_input_image",
+        "enum": [
+          "match_input_image",
+          "1:1",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9",
+          "21:9"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Aspect ratio of the generated image",
+        "ourParam": "aspectRatio"
+      },
+      {
+        "name": "resolution",
+        "type": "string",
+        "required": false,
+        "default": "2K",
+        "enum": [
+          "1K",
+          "2K",
+          "4K"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Resolution of the generated image",
+        "ourParam": "resolution"
+      },
+      {
+        "name": "output_format",
+        "type": "string",
+        "required": false,
+        "default": "jpg",
+        "enum": [
+          "jpg",
+          "png"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Format of the output image",
+        "ourParam": "outputFormat"
+      },
+      {
+        "name": "safety_filter_level",
+        "type": "string",
+        "required": false,
+        "default": "block_only_high",
+        "enum": [
+          "block_low_and_above",
+          "block_medium_and_above",
+          "block_only_high"
+        ],
+        "min": null,
+        "max": null,
+        "description": "block_low_and_above is strictest, block_medium_and_above blocks some prompts, block_only_high is most permissive but some prompts will still be blocked",
+        "ourParam": null
+      },
+      {
+        "name": "allow_fallback_model",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Deprecated and ignored. There is no fallback model.",
+        "ourParam": null
+      }
+    ]
+  },
+  "GPT_IMAGE_2": {
+    "replicateId": "openai/gpt-image-2",
+    "schemaSource": "https://replicate.com/openai/gpt-image-2/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "A text description of the desired image",
+        "ourParam": "prompt"
+      },
+      {
+        "name": "openai_api_key",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Your OpenAI API key (optional - uses proxy if not provided)",
+        "ourParam": null
+      },
+      {
+        "name": "aspect_ratio",
+        "type": "string",
+        "required": false,
+        "default": "1:1",
+        "enum": [
+          "1:1",
+          "3:2",
+          "2:3",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "auto",
+          "1024x1024",
+          "1536x1024",
+          "1024x1536",
+          "1536x1152",
+          "1152x1536",
+          "2048x2048",
+          "2048x1152",
+          "1152x2048",
+          "3840x2160",
+          "2160x3840"
+        ],
+        "min": null,
+        "max": null,
+        "description": "The size of the generated image. Use 'auto' to let the model pick. Sizes above 2560x1440 are experimental and may give more variable results.",
+        "ourParam": "aspectRatio"
+      },
+      {
+        "name": "input_images",
+        "type": "array<string>",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "A list of images to use as input for the generation",
+        "ourParam": "imageInput"
+      },
+      {
+        "name": "number_of_images",
+        "type": "integer",
+        "required": false,
+        "default": 1,
+        "enum": null,
+        "min": 1,
+        "max": 10,
+        "description": "Number of images to generate (1-10)",
+        "ourParam": "numOutputs"
+      },
+      {
+        "name": "quality",
+        "type": "string",
+        "required": false,
+        "default": "auto",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "auto"
+        ],
+        "min": null,
+        "max": null,
+        "description": "The quality of the generated image",
+        "ourParam": null
+      },
+      {
+        "name": "background",
+        "type": "string",
+        "required": false,
+        "default": "auto",
+        "enum": [
+          "auto",
+          "opaque"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Set whether the background is opaque or choose automatically. GPT Image 2 does not support transparent backgrounds.",
+        "ourParam": null
+      },
+      {
+        "name": "output_compression",
+        "type": "integer",
+        "required": false,
+        "default": 90,
+        "enum": null,
+        "min": 0,
+        "max": 100,
+        "description": "Compression level (0-100%)",
+        "ourParam": null
+      },
+      {
+        "name": "output_format",
+        "type": "string",
+        "required": false,
+        "default": "webp",
+        "enum": [
+          "png",
+          "jpeg",
+          "webp"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Output format",
+        "ourParam": "outputFormat"
+      },
+      {
+        "name": "moderation",
+        "type": "string",
+        "required": false,
+        "default": "auto",
+        "enum": [
+          "auto",
+          "low"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Content moderation level",
+        "ourParam": null
+      }
+    ]
+  },
+  "UPSCALE_IMAGE": {
+    "replicateId": "philz1337x/clarity-upscaler:dfad41707589d68ecdccd1dfa600d55a208f9310748e44bfe35b4a6291453d5e",
+    "schemaSource": "https://replicate.com/philz1337x/clarity-upscaler/versions/dfad41707589d68ecdccd1dfa600d55a208f9310748e44bfe35b4a6291453d5e/api",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "image",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "input image",
+        "ourParam": "imageInput"
+      },
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": false,
+        "default": "masterpiece, best quality, highres, <lora:more_details:0.5> <lora:SDXLrender_v2.0:1>",
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Prompt",
+        "ourParam": "prompt"
+      },
+      {
+        "name": "negative_prompt",
+        "type": "string",
+        "required": false,
+        "default": "(worst quality, low quality, normal quality:2) JuggernautNegative-neg",
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Negative Prompt",
+        "ourParam": null
+      },
+      {
+        "name": "scale_factor",
+        "type": "number",
+        "required": false,
+        "default": 2,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Scale factor",
+        "ourParam": null
+      },
+      {
+        "name": "dynamic",
+        "type": "number",
+        "required": false,
+        "default": 6,
+        "enum": null,
+        "min": 1,
+        "max": 50,
+        "description": "HDR, try from 3 - 9",
+        "ourParam": null
+      },
+      {
+        "name": "creativity",
+        "type": "number",
+        "required": false,
+        "default": 0.35,
+        "enum": null,
+        "min": 0,
+        "max": 1,
+        "description": "Creativity, try from 0.3 - 0.9",
+        "ourParam": null
+      },
+      {
+        "name": "resemblance",
+        "type": "number",
+        "required": false,
+        "default": 0.6,
+        "enum": null,
+        "min": 0,
+        "max": 3,
+        "description": "Resemblance, try from 0.3 - 1.6",
+        "ourParam": null
+      },
+      {
+        "name": "tiling_width",
+        "type": "integer",
+        "required": false,
+        "default": 112,
+        "enum": [
+          16,
+          32,
+          48,
+          64,
+          80,
+          96,
+          112,
+          128,
+          144,
+          160,
+          176,
+          192,
+          208,
+          224,
+          240,
+          256
+        ],
+        "min": null,
+        "max": null,
+        "description": "Fractality, set lower tile width for a high Fractality",
+        "ourParam": null
+      },
+      {
+        "name": "tiling_height",
+        "type": "integer",
+        "required": false,
+        "default": 144,
+        "enum": [
+          16,
+          32,
+          48,
+          64,
+          80,
+          96,
+          112,
+          128,
+          144,
+          160,
+          176,
+          192,
+          208,
+          224,
+          240,
+          256
+        ],
+        "min": null,
+        "max": null,
+        "description": "Fractality, set lower tile height for a high Fractality",
+        "ourParam": null
+      },
+      {
+        "name": "sd_model",
+        "type": "string",
+        "required": false,
+        "default": "juggernaut_reborn.safetensors [338b85bc4f]",
+        "enum": [
+          "epicrealism_naturalSinRC1VAE.safetensors [84d76a0328]",
+          "juggernaut_reborn.safetensors [338b85bc4f]",
+          "flat2DAnimerge_v45Sharp.safetensors"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Stable Diffusion model checkpoint",
+        "ourParam": null
+      },
+      {
+        "name": "scheduler",
+        "type": "string",
+        "required": false,
+        "default": "DPM++ 3M SDE Karras",
+        "enum": [
+          "DPM++ 2M Karras",
+          "DPM++ SDE Karras",
+          "DPM++ 2M SDE Exponential",
+          "DPM++ 2M SDE Karras",
+          "Euler a",
+          "Euler",
+          "LMS",
+          "Heun",
+          "DPM2",
+          "DPM2 a",
+          "DPM++ 2S a",
+          "DPM++ 2M",
+          "DPM++ SDE",
+          "DPM++ 2M SDE",
+          "DPM++ 2M SDE Heun",
+          "DPM++ 2M SDE Heun Karras",
+          "DPM++ 2M SDE Heun Exponential",
+          "DPM++ 3M SDE",
+          "DPM++ 3M SDE Karras",
+          "DPM++ 3M SDE Exponential",
+          "DPM fast",
+          "DPM adaptive",
+          "LMS Karras",
+          "DPM2 Karras",
+          "DPM2 a Karras",
+          "DPM++ 2S a Karras",
+          "Restart",
+          "DDIM",
+          "PLMS",
+          "UniPC"
+        ],
+        "min": null,
+        "max": null,
+        "description": "scheduler",
+        "ourParam": null
+      },
+      {
+        "name": "num_inference_steps",
+        "type": "integer",
+        "required": false,
+        "default": 18,
+        "enum": null,
+        "min": 1,
+        "max": 100,
+        "description": "Number of denoising steps",
+        "ourParam": null
+      },
+      {
+        "name": "seed",
+        "type": "integer",
+        "required": false,
+        "default": 1337,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Random seed. Leave blank to randomize the seed",
+        "ourParam": null
+      },
+      {
+        "name": "downscaling",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Downscale the image before upscaling. Can improve quality and speed for images with high resolution but lower quality",
+        "ourParam": null
+      },
+      {
+        "name": "downscaling_resolution",
+        "type": "integer",
+        "required": false,
+        "default": 768,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Downscaling resolution",
+        "ourParam": null
+      },
+      {
+        "name": "lora_links",
+        "type": "string",
+        "required": false,
+        "default": "",
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Link to a lora file you want to use in your upscaling. Multiple links possible, seperated by comma",
+        "ourParam": null
+      },
+      {
+        "name": "custom_sd_model",
+        "type": "string",
+        "required": false,
+        "default": "",
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": null,
+        "ourParam": null
+      },
+      {
+        "name": "sharpen",
+        "type": "number",
+        "required": false,
+        "default": 0,
+        "enum": null,
+        "min": 0,
+        "max": 10,
+        "description": "Sharpen the image after upscaling. The higher the value, the more sharpening is applied. 0 for no sharpening",
+        "ourParam": null
+      },
+      {
+        "name": "mask",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Mask image to mark areas that should be preserved during upscaling",
+        "ourParam": null
+      },
+      {
+        "name": "handfix",
+        "type": "string",
+        "required": false,
+        "default": "disabled",
+        "enum": [
+          "disabled",
+          "hands_only",
+          "image_and_hands"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Use clarity to fix hands in the image",
+        "ourParam": null
+      },
+      {
+        "name": "pattern",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Upscale a pattern with seamless tiling",
+        "ourParam": null
+      },
+      {
+        "name": "output_format",
+        "type": "string",
+        "required": false,
+        "default": "png",
+        "enum": [
+          "webp",
+          "jpg",
+          "png"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Format of the output images",
+        "ourParam": null
+      }
+    ]
+  },
+  "COLORIZE_BASIC": {
+    "replicateId": "arielreplicate/deoldify_image:0da600fab0c45a66211339f1c16b71345d22f26ef5fea3dca1bb90bb5711e950",
+    "schemaSource": "https://replicate.com/arielreplicate/deoldify_image/versions/0da600fab0c45a66211339f1c16b71345d22f26ef5fea3dca1bb90bb5711e950/api",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "input_image",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Path to an image",
+        "ourParam": "imageInput"
+      },
+      {
+        "name": "model_name",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": [
+          "Artistic",
+          "Stable"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Which model to use: Artistic has more vibrant color but may leave important parts of the image gray.Stable is better for nature scenery and is less prone to leaving gray human parts",
+        "ourParam": null
+      },
+      {
+        "name": "render_factor",
+        "type": "integer",
+        "required": false,
+        "default": 35,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "The default value of 35 has been carefully chosen and should work -ok- for most scenarios (but probably won't be the -best-). This determines resolution at which the color portion of the image is rendered. Lower resolution will render faster, and colors also tend to look more vibrant. Older and lower quality images in particular will generally benefit by lowering the render factor. Higher render factors are often better for higher quality images, but the colors may get slightly washed out.",
+        "ourParam": null
+      }
+    ]
+  },
+  "COLORIZE_ADVANCED": {
+    "replicateId": "piddnad/ddcolor:ca494ba129e44e45f661d6ece83c4c98a9a7c774309beca01429b58fce8aa695",
+    "schemaSource": "https://replicate.com/piddnad/ddcolor/versions/ca494ba129e44e45f661d6ece83c4c98a9a7c774309beca01429b58fce8aa695/api",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "image",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Grayscale input image.",
+        "ourParam": "imageInput"
+      },
+      {
+        "name": "model_size",
+        "type": "string",
+        "required": false,
+        "default": "large",
+        "enum": [
+          "large",
+          "tiny"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Choose the model size.",
+        "ourParam": null
+      }
+    ]
+  },
+  "REVIVE": {
+    "replicateId": "tencentarc/gfpgan:0fbacf7afc6c144e5be9767cff80f25aff23e52b0708f17e20f9879b2f21516c",
+    "schemaSource": "https://replicate.com/tencentarc/gfpgan/versions/0fbacf7afc6c144e5be9767cff80f25aff23e52b0708f17e20f9879b2f21516c/api",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "img",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Input",
+        "ourParam": "imageInput"
+      },
+      {
+        "name": "version",
+        "type": "string",
+        "required": false,
+        "default": "v1.4",
+        "enum": [
+          "v1.2",
+          "v1.3",
+          "v1.4",
+          "RestoreFormer"
+        ],
+        "min": null,
+        "max": null,
+        "description": "GFPGAN version. v1.3: better quality. v1.4: more details and better identity.",
+        "ourParam": null
+      },
+      {
+        "name": "scale",
+        "type": "number",
+        "required": false,
+        "default": 2,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Rescaling factor",
+        "ourParam": null
+      }
+    ]
+  },
+  "OLD_PHOTOS": {
+    "replicateId": "microsoft/bringing-old-photos-back-to-life:c75db81db6cbd809d93cc3b7e7a088a351a3349c9fa02b6d393e35e0d51ba799",
+    "schemaSource": "https://replicate.com/microsoft/bringing-old-photos-back-to-life/versions/c75db81db6cbd809d93cc3b7e7a088a351a3349c9fa02b6d393e35e0d51ba799/api",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "image",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "input image.",
+        "ourParam": "imageInput"
+      },
+      {
+        "name": "HR",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "whether the input image is high-resolution",
+        "ourParam": null
+      },
+      {
+        "name": "with_scratch",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "whether the input image is scratched",
+        "ourParam": null
+      }
+    ]
+  },
+  "BACKGROUND_REMOVER": {
+    "replicateId": "851-labs/background-remover:a029dff38972b5fda4ec5d75d7d1cd25aeff621d2cf4946a41055d7db66b80bc",
+    "schemaSource": "https://replicate.com/851-labs/background-remover/versions/a029dff38972b5fda4ec5d75d7d1cd25aeff621d2cf4946a41055d7db66b80bc/api",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "image",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Input image",
+        "ourParam": "imageInput"
+      },
+      {
+        "name": "threshold",
+        "type": "number",
+        "required": false,
+        "default": 0,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Threshold for hard segmentation (0.0-1.0). If 0.0, uses soft alpha.",
+        "ourParam": null
+      },
+      {
+        "name": "reverse",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "If True, remove the foreground instead of the background.",
+        "ourParam": null
+      },
+      {
+        "name": "background_type",
+        "type": "string",
+        "required": false,
+        "default": "rgba",
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Background type: 'rgba', 'map', 'green', 'white', [R,G,B] array, 'blur', 'overlay', or path to an image.",
+        "ourParam": null
+      },
+      {
+        "name": "format",
+        "type": "string",
+        "required": false,
+        "default": "png",
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Output format (e.g., png, jpg). Defaults to png.",
+        "ourParam": null
+      }
+    ]
+  },
+  "UPSCALE_REAL_ESRGAN": {
+    "replicateId": "nightmareai/real-esrgan:b3ef194191d13140337468c916c2c5b96dd0cb06dffc032a022a31807f6a5ea8",
+    "schemaSource": "https://replicate.com/nightmareai/real-esrgan/versions/b3ef194191d13140337468c916c2c5b96dd0cb06dffc032a022a31807f6a5ea8/api",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "image",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Input image",
+        "ourParam": "imageInput"
+      },
+      {
+        "name": "scale",
+        "type": "number",
+        "required": false,
+        "default": 4,
+        "enum": null,
+        "min": 0,
+        "max": 10,
+        "description": "Factor to scale image by",
+        "ourParam": "scale"
+      },
+      {
+        "name": "face_enhance",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Run GFPGAN face enhancement along with upscaling",
+        "ourParam": null
+      }
+    ]
+  },
+  "UPSCALE_PRUNA": {
+    "replicateId": "prunaai/p-image-upscale:b998e77850c393ccddb1a4c32e5c298c91f89f2af9d9fc72bb85e1949fd80ae3",
+    "schemaSource": "https://replicate.com/prunaai/p-image-upscale/versions/b998e77850c393ccddb1a4c32e5c298c91f89f2af9d9fc72bb85e1949fd80ae3/api",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "image",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Input image to upscale.",
+        "ourParam": "imageInput"
+      },
+      {
+        "name": "upscale_mode",
+        "type": "string",
+        "required": false,
+        "default": "target",
+        "enum": [
+          "target",
+          "factor"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Upscale mode. 'target' scales to a fixed megapixel resolution. 'factor' multiplies each side by the given factor.",
+        "ourParam": null
+      },
+      {
+        "name": "target",
+        "type": "integer",
+        "required": false,
+        "default": 4,
+        "enum": null,
+        "min": 1,
+        "max": 128,
+        "description": "Target resolution in megapixels (used when upscale_mode is 'target').",
+        "ourParam": null
+      },
+      {
+        "name": "factor",
+        "type": "number",
+        "required": false,
+        "default": 2,
+        "enum": null,
+        "min": 1,
+        "max": 8,
+        "description": "Scaling factor applied to each side of the image (used when upscale_mode is 'factor'). Output capped at 128 MP.",
+        "ourParam": "scale"
+      },
+      {
+        "name": "enhance_details",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Enhance fine textures and small details. May increase contrast and introduce minor deviations from the original image.",
+        "ourParam": null
+      },
+      {
+        "name": "enhance_realism",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Improve realism. May deviate more from the original image. Recommended for AI-generated images.",
+        "ourParam": null
+      },
+      {
+        "name": "output_format",
+        "type": "string",
+        "required": false,
+        "default": "jpg",
+        "enum": [
+          "webp",
+          "jpg",
+          "png"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Format of the output images",
+        "ourParam": "outputFormat"
+      },
+      {
+        "name": "output_quality",
+        "type": "integer",
+        "required": false,
+        "default": 80,
+        "enum": null,
+        "min": 0,
+        "max": 100,
+        "description": "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs",
+        "ourParam": null
+      },
+      {
+        "name": "disable_safety_checker",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Disable safety checker for generated images.",
+        "ourParam": null
+      },
+      {
+        "name": "no_op",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Deprecated and ignored. Predictions always run normally.",
+        "ourParam": null
+      }
+    ]
+  },
+  "UPSCALE_RECRAFT": {
+    "replicateId": "recraft-ai/recraft-crisp-upscale",
+    "schemaSource": "https://replicate.com/recraft-ai/recraft-crisp-upscale/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "image",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Image to upscale",
+        "ourParam": "imageInput"
+      }
+    ]
+  },
+  "UPSCALE_GOOGLE": {
+    "replicateId": "google/upscaler",
+    "schemaSource": "https://replicate.com/google/upscaler/api/schema",
+    "fetchedOn": "2026-12-11",
+    "schemaUnavailable": true,
+    "inputs": []
+  },
+  "UPSCALE_CLARITY_PRO": {
+    "replicateId": "philz1337x/clarity-pro-upscaler:8e33eb474936d75d3ceaa787f3e66f5ba16f35db0853a7697a4ca4e5fc14b6cd",
+    "schemaSource": "https://replicate.com/philz1337x/clarity-pro-upscaler/versions/8e33eb474936d75d3ceaa787f3e66f5ba16f35db0853a7697a4ca4e5fc14b6cd/api",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "image",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "An input image for upscaling",
+        "ourParam": "imageInput"
+      },
+      {
+        "name": "scale_factor",
+        "type": "integer",
+        "required": false,
+        "default": 2,
+        "enum": [
+          2,
+          4,
+          8,
+          16
+        ],
+        "min": null,
+        "max": null,
+        "description": "Scale factor for upscaling",
+        "ourParam": "scale"
+      },
+      {
+        "name": "creativity",
+        "type": "number",
+        "required": false,
+        "default": 0,
+        "enum": null,
+        "min": -10,
+        "max": 10,
+        "description": "Creativity level for upscaling. Negative values stay closer to the original image; positive values let the model add more detail.",
+        "ourParam": null
+      },
+      {
+        "name": "output_format",
+        "type": "string",
+        "required": false,
+        "default": "png",
+        "enum": [
+          "png",
+          "jpg"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Format of the output image (JPG uses 95% quality)",
+        "ourParam": "outputFormat"
+      }
+    ]
+  },
+  "UPSCALE_TOPAZ": {
+    "replicateId": "topazlabs/image-upscale",
+    "schemaSource": "https://replicate.com/topazlabs/image-upscale/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "image",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Image to enhance",
+        "ourParam": "imageInput"
+      },
+      {
+        "name": "enhance_model",
+        "type": "string",
+        "required": false,
+        "default": "Standard V2",
+        "enum": [
+          "Standard V2",
+          "Low Resolution V2",
+          "CGI",
+          "High Fidelity V2",
+          "Text Refine"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Model to use: Standard V2 (general purpose), Low Resolution V2 (for low-res images), CGI (for digital art), High Fidelity V2 (preserves details), Text Refine (optimized for text)",
+        "ourParam": null
+      },
+      {
+        "name": "upscale_factor",
+        "type": "string",
+        "required": false,
+        "default": "None",
+        "enum": [
+          "None",
+          "2x",
+          "4x",
+          "6x"
+        ],
+        "min": null,
+        "max": null,
+        "description": "How much to upscale the image",
+        "ourParam": "scale"
+      },
+      {
+        "name": "output_format",
+        "type": "string",
+        "required": false,
+        "default": "jpg",
+        "enum": [
+          "jpg",
+          "png"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Output format",
+        "ourParam": "outputFormat"
+      },
+      {
+        "name": "subject_detection",
+        "type": "string",
+        "required": false,
+        "default": "None",
+        "enum": [
+          "None",
+          "All",
+          "Foreground",
+          "Background"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Subject detection",
+        "ourParam": null
+      },
+      {
+        "name": "face_enhancement",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Enhance faces in the image",
+        "ourParam": null
+      },
+      {
+        "name": "face_enhancement_creativity",
+        "type": "number",
+        "required": false,
+        "default": 0,
+        "enum": null,
+        "min": 0,
+        "max": 1,
+        "description": "Choose the level of creativity for face enhancement from 0 to 1. Defaults to 0, and is ignored if face_enhancement is false.",
+        "ourParam": null
+      },
+      {
+        "name": "face_enhancement_strength",
+        "type": "number",
+        "required": false,
+        "default": 0.8,
+        "enum": null,
+        "min": 0,
+        "max": 1,
+        "description": "Control how sharp the enhanced faces are relative to the background from 0 to 1. Defaults to 0.8, and is ignored if face_enhancement is false.",
+        "ourParam": null
+      }
+    ]
+  },
+  "LYRIA_2": {
+    "replicateId": "google/lyria-2",
+    "schemaSource": "https://replicate.com/google/lyria-2/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Text prompt for audio generation",
+        "ourParam": "prompt"
+      },
+      {
+        "name": "negative_prompt",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Description of what to exclude from the generated audio",
+        "ourParam": "negativePrompt"
+      },
+      {
+        "name": "seed",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Random seed. Omit for random generations",
+        "ourParam": "seed"
+      }
+    ]
+  },
+  "MINIMAX_MUSIC_26": {
+    "replicateId": "minimax/music-2.6",
+    "schemaSource": "https://replicate.com/minimax/music-2.6/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "lyrics",
+        "type": "string",
+        "required": false,
+        "default": "",
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Lyrics for the song. Use \\\\n to separate lines. You can add structure tags like [Intro], [Verse], [Pre Chorus], [Chorus], [Interlude], [Bridge], [Outro], [Post Chorus], [Transition], [Break], [Hook], [Build Up], [Inst], [Solo] to control the arrangement. 1-3500 characters. Not required when is_instrumental is true.",
+        "ourParam": "lyrics"
+      },
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": false,
+        "default": "",
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "A description of the music style, mood, and scenario. For example: 'Pop, melancholic, perfect for a rainy night'. 0-2000 characters. Required when is_instrumental is true.",
+        "ourParam": "stylePrompt"
+      },
+      {
+        "name": "is_instrumental",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Generate instrumental music without vocals. When true, prompt is required and lyrics are not needed.",
+        "ourParam": "instrumental"
+      },
+      {
+        "name": "lyrics_optimizer",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Automatically generate lyrics from the prompt when lyrics are empty.",
+        "ourParam": "autoLyrics"
+      },
+      {
+        "name": "sample_rate",
+        "type": "integer",
+        "required": false,
+        "default": 44100,
+        "enum": [
+          16000,
+          24000,
+          32000,
+          44100
+        ],
+        "min": null,
+        "max": null,
+        "description": "Sample rate for the generated music",
+        "ourParam": "sampleRate"
+      },
+      {
+        "name": "bitrate",
+        "type": "integer",
+        "required": false,
+        "default": 256000,
+        "enum": [
+          32000,
+          64000,
+          128000,
+          256000
+        ],
+        "min": null,
+        "max": null,
+        "description": "Bitrate for the generated music",
+        "ourParam": "bitrate"
+      },
+      {
+        "name": "output_format",
+        "type": "string",
+        "required": false,
+        "default": "mp3",
+        "enum": [
+          "mp3",
+          "wav",
+          "pcm"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Audio format for the output",
+        "ourParam": "format"
+      },
+      {
+        "name": "audio_format",
+        "type": "string",
+        "required": false,
+        "default": "mp3",
+        "enum": [
+          "mp3",
+          "wav",
+          "pcm"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Deprecated alias for output_format. If both are set, output_format takes precedence when changed from the default.",
+        "ourParam": null
+      }
+    ]
+  },
+  "MINIMAX_MUSIC_15": {
+    "replicateId": "minimax/music-1.5",
+    "schemaSource": "https://replicate.com/minimax/music-1.5/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Control music generation with a text prompt. Valid input: 10-300 characters.",
+        "ourParam": "stylePrompt"
+      },
+      {
+        "name": "lyrics",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Lyrics. Use \\n to separate lines. Supports [intro][verse][chorus][bridge][outro]. Valid input: 10-600 characters.",
+        "ourParam": "lyrics"
+      },
+      {
+        "name": "sample_rate",
+        "type": "integer",
+        "required": false,
+        "default": 44100,
+        "enum": [
+          16000,
+          24000,
+          32000,
+          44100
+        ],
+        "min": null,
+        "max": null,
+        "description": "Sample rate for the generated music",
+        "ourParam": "sampleRate"
+      },
+      {
+        "name": "bitrate",
+        "type": "integer",
+        "required": false,
+        "default": 256000,
+        "enum": [
+          32000,
+          64000,
+          128000,
+          256000
+        ],
+        "min": null,
+        "max": null,
+        "description": "Bitrate for the generated music",
+        "ourParam": "bitrate"
+      },
+      {
+        "name": "output_format",
+        "type": "string",
+        "required": false,
+        "default": "mp3",
+        "enum": [
+          "mp3",
+          "wav",
+          "pcm"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Audio format for the output",
+        "ourParam": "format"
+      },
+      {
+        "name": "audio_format",
+        "type": "string",
+        "required": false,
+        "default": "mp3",
+        "enum": [
+          "mp3",
+          "wav",
+          "pcm"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Deprecated alias for output_format. If both are set, output_format takes precedence when changed from the default.",
+        "ourParam": null
+      }
+    ]
+  },
+  "STABLE_AUDIO_25": {
+    "replicateId": "stability-ai/stable-audio-2.5",
+    "schemaSource": "https://replicate.com/stability-ai/stable-audio-2.5/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "seed",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Random seed for reproducible results. Leave blank for random seed.",
+        "ourParam": "seed"
+      },
+      {
+        "name": "steps",
+        "type": "integer",
+        "required": false,
+        "default": 8,
+        "enum": null,
+        "min": 4,
+        "max": 8,
+        "description": "Number of diffusion steps (higher = better quality but slower)",
+        "ourParam": "steps"
+      },
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Text prompt describing the desired audio",
+        "ourParam": "prompt"
+      },
+      {
+        "name": "duration",
+        "type": "integer",
+        "required": false,
+        "default": 190,
+        "enum": null,
+        "min": 1,
+        "max": 190,
+        "description": "Duration of generated audio in seconds",
+        "ourParam": "durationSec"
+      },
+      {
+        "name": "cfg_scale",
+        "type": "number",
+        "required": false,
+        "default": 1,
+        "enum": null,
+        "min": 1,
+        "max": 25,
+        "description": "Classifier-free guidance scale (higher = more prompt adherence)",
+        "ourParam": "cfgScale"
+      }
+    ]
+  },
+  "IMAGE_WATERMARK": {
+    "replicateId": "littletry/image-watermark:e653be4c31a75f7f7327dee68500cd58f9bfe3cf57778488e28a739e8fb76f1c",
+    "schemaSource": "https://replicate.com/littletry/image-watermark/versions/e653be4c31a75f7f7327dee68500cd58f9bfe3cf57778488e28a739e8fb76f1c/api",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "image",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Source image to watermark.",
+        "ourParam": "image"
+      },
+      {
+        "name": "watermark",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": null,
+        "ourParam": "watermarkImage"
+      },
+      {
+        "name": "watermark_text",
+        "type": "string",
+        "required": false,
+        "default": "",
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": null,
+        "ourParam": "watermarkText"
+      },
+      {
+        "name": "mode",
+        "type": "string",
+        "required": false,
+        "default": "single",
+        "enum": [
+          "single",
+          "tiled"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Place one watermark or repeat it across the image.",
+        "ourParam": "mode"
+      },
+      {
+        "name": "position",
+        "type": "string",
+        "required": false,
+        "default": "bottom-right",
+        "enum": [
+          "top-left",
+          "top-center",
+          "top-right",
+          "center-left",
+          "center",
+          "center-right",
+          "bottom-left",
+          "bottom-center",
+          "bottom-right",
+          "custom"
+        ],
+        "min": null,
+        "max": null,
+        "description": "An enumeration.",
+        "ourParam": "position"
+      },
+      {
+        "name": "position_x",
+        "type": "number",
+        "required": false,
+        "default": 1,
+        "enum": null,
+        "min": 0,
+        "max": 1,
+        "description": null,
+        "ourParam": "positionX"
+      },
+      {
+        "name": "position_y",
+        "type": "number",
+        "required": false,
+        "default": 1,
+        "enum": null,
+        "min": 0,
+        "max": 1,
+        "description": null,
+        "ourParam": "positionY"
+      },
+      {
+        "name": "scale",
+        "type": "number",
+        "required": false,
+        "default": 0.18,
+        "enum": null,
+        "min": 0.01,
+        "max": 1,
+        "description": null,
+        "ourParam": "scale"
+      },
+      {
+        "name": "opacity",
+        "type": "number",
+        "required": false,
+        "default": 0.65,
+        "enum": null,
+        "min": 0,
+        "max": 1,
+        "description": null,
+        "ourParam": "opacity"
+      },
+      {
+        "name": "margin",
+        "type": "integer",
+        "required": false,
+        "default": 24,
+        "enum": null,
+        "min": 0,
+        "max": 4096,
+        "description": null,
+        "ourParam": "margin"
+      },
+      {
+        "name": "rotation",
+        "type": "number",
+        "required": false,
+        "default": 0,
+        "enum": null,
+        "min": -180,
+        "max": 180,
+        "description": null,
+        "ourParam": "rotation"
+      },
+      {
+        "name": "tile_spacing_x",
+        "type": "integer",
+        "required": false,
+        "default": 120,
+        "enum": null,
+        "min": 0,
+        "max": 4096,
+        "description": null,
+        "ourParam": "tileSpacingX"
+      },
+      {
+        "name": "tile_spacing_y",
+        "type": "integer",
+        "required": false,
+        "default": 120,
+        "enum": null,
+        "min": 0,
+        "max": 4096,
+        "description": null,
+        "ourParam": "tileSpacingY"
+      },
+      {
+        "name": "shadow",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Add a soft drop shadow behind each watermark.",
+        "ourParam": "shadow"
+      },
+      {
+        "name": "backing_plate",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": null,
+        "ourParam": "backingPlate"
+      },
+      {
+        "name": "output_format",
+        "type": "string",
+        "required": false,
+        "default": "png",
+        "enum": [
+          "png",
+          "jpeg",
+          "webp"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Output image format.",
+        "ourParam": "outputFormat"
+      },
+      {
+        "name": "quality",
+        "type": "integer",
+        "required": false,
+        "default": 90,
+        "enum": null,
+        "min": 1,
+        "max": 100,
+        "description": null,
+        "ourParam": "quality"
+      },
+      {
+        "name": "preserve_metadata",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": null,
+        "ourParam": "preserveMetadata"
+      }
+    ]
+  },
+  "AUTOCAPTION": {
+    "replicateId": "fictions-ai/autocaption:18a45ff0d95feb4449d192bbdc06b4a6df168fa33def76dfc51b78ae224b599b",
+    "schemaSource": "https://replicate.com/fictions-ai/autocaption/versions/18a45ff0d95feb4449d192bbdc06b4a6df168fa33def76dfc51b78ae224b599b/api",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "video_file_input",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Video file",
+        "ourParam": "video"
+      },
+      {
+        "name": "transcript_file_input",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Transcript file, if provided will use this for words rather than whisper.",
+        "ourParam": "transcriptFile"
+      },
+      {
+        "name": "output_video",
+        "type": "boolean",
+        "required": false,
+        "default": true,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Output video, if true will output the video with subtitles",
+        "ourParam": "outputVideo"
+      },
+      {
+        "name": "output_transcript",
+        "type": "boolean",
+        "required": false,
+        "default": true,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Output transcript json, if true will output a transcript file that you can edit and use for the next run in transcript_file_input",
+        "ourParam": "outputTranscript"
+      },
+      {
+        "name": "subs_position",
+        "type": "string",
+        "required": false,
+        "default": "bottom75",
+        "enum": [
+          "bottom75",
+          "center",
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Subtitles position",
+        "ourParam": "subsPosition"
+      },
+      {
+        "name": "color",
+        "type": "string",
+        "required": false,
+        "default": "white",
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Caption color",
+        "ourParam": "color"
+      },
+      {
+        "name": "highlight_color",
+        "type": "string",
+        "required": false,
+        "default": "yellow",
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Highlight color",
+        "ourParam": "highlightColor"
+      },
+      {
+        "name": "fontsize",
+        "type": "number",
+        "required": false,
+        "default": 7,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Font size. 7.0 is good for videos, 4.0 is good for reels",
+        "ourParam": "fontSize"
+      },
+      {
+        "name": "MaxChars",
+        "type": "integer",
+        "required": false,
+        "default": 20,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Max characters space for subtitles. 20 is good for videos, 10 is good for reels",
+        "ourParam": "maxChars"
+      },
+      {
+        "name": "opacity",
+        "type": "number",
+        "required": false,
+        "default": 0,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Opacity for the subtitles background",
+        "ourParam": "opacity"
+      },
+      {
+        "name": "font",
+        "type": "string",
+        "required": false,
+        "default": "Poppins/Poppins-ExtraBold.ttf",
+        "enum": [
+          "Poppins/Poppins-Bold.ttf",
+          "Poppins/Poppins-BoldItalic.ttf",
+          "Poppins/Poppins-ExtraBold.ttf",
+          "Poppins/Poppins-ExtraBoldItalic.ttf",
+          "Poppins/Poppins-Black.ttf",
+          "Poppins/Poppins-BlackItalic.ttf",
+          "Atkinson_Hyperlegible/AtkinsonHyperlegible-Bold.ttf",
+          "Atkinson_Hyperlegible/AtkinsonHyperlegible-BoldItalic.ttf",
+          "M_PLUS_Rounded_1c/MPLUSRounded1c-ExtraBold.ttf",
+          "Arial/Arial_Bold.ttf",
+          "Arial/Arial_BoldItalic.ttf",
+          "Tajawal/Tajawal-Bold.ttf",
+          "Tajawal/Tajawal-ExtraBold.ttf",
+          "Tajawal/Tajawal-Black.ttf"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Font",
+        "ourParam": "font"
+      },
+      {
+        "name": "stroke_color",
+        "type": "string",
+        "required": false,
+        "default": "black",
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Stroke color",
+        "ourParam": "strokeColor"
+      },
+      {
+        "name": "stroke_width",
+        "type": "number",
+        "required": false,
+        "default": 2.6,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Stroke width",
+        "ourParam": "strokeWidth"
+      },
+      {
+        "name": "kerning",
+        "type": "number",
+        "required": false,
+        "default": -5,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Kerning for the subtitles",
+        "ourParam": "kerning"
+      },
+      {
+        "name": "right_to_left",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Right to left subtitles, for right to left languages. Only Arial fonts are supported.",
+        "ourParam": "rightToLeft"
+      },
+      {
+        "name": "translate",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Translate the subtitles to English",
+        "ourParam": "translate"
+      }
+    ]
+  },
+  "VIDEO_WATERMARK": {
+    "replicateId": "charlesmccarthy/addwatermark:f274d1efdd9d249cef68fccd028d70e4134b2d59f2b02b42a4e78350849d0e57",
+    "schemaSource": "https://replicate.com/charlesmccarthy/addwatermark/versions/f274d1efdd9d249cef68fccd028d70e4134b2d59f2b02b42a4e78350849d0e57/api",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "video",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Input video",
+        "ourParam": "video"
+      },
+      {
+        "name": "size",
+        "type": "integer",
+        "required": false,
+        "default": 40,
+        "enum": null,
+        "min": 1,
+        "max": 500,
+        "description": "Size of font",
+        "ourParam": "size"
+      },
+      {
+        "name": "watermark",
+        "type": "string",
+        "required": false,
+        "default": "FULLJOURNEY.AI",
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Watermark Text",
+        "ourParam": "watermarkText"
+      }
+    ]
+  },
+  "INWORLD_TTS_2": {
+    "replicateId": "inworld/realtime-tts-2",
+    "schemaSource": "https://replicate.com/inworld/realtime-tts-2/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "The text to convert to speech. Maximum 2,000 characters. Supports natural-language steering with bracketed instructions placed before the text they apply to (e.g. `[say excitedly]`, `[whisper in a hushed style]`, `[say sadly with deliberate pauses in a low voice]`). Inline non-verbal tags are also supported (e.g. `[laugh]`, `[sigh]`, `[breathe]`, `[clear throat]`, `[cough]`, `[yawn]`). SSML break tags work for pauses (e.g. `<break time=\"1s\" />`). Capitalize words for emphasis (e.g. `I told you NOT to do that`).",
+        "ourParam": "text"
+      },
+      {
+        "name": "voice_id",
+        "type": "string",
+        "required": false,
+        "default": "Ashley",
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "The voice to use. Use a preset voice name (e.g. 'Ashley', 'Dennis', 'Alex', 'Darlene') or a custom cloned voice ID.",
+        "ourParam": "voice"
+      },
+      {
+        "name": "language",
+        "type": "string",
+        "required": false,
+        "default": "auto",
+        "enum": [
+          "auto",
+          "en",
+          "zh",
+          "ja",
+          "ko",
+          "ru",
+          "it",
+          "es",
+          "pt",
+          "fr",
+          "de",
+          "pl",
+          "nl",
+          "hi",
+          "he",
+          "ar"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Language of the input text. Use 'auto' to let the model detect the language. Supported production languages: English (en), Chinese (zh), Japanese (ja), Korean (ko), Russian (ru), Italian (it), Spanish (es), Portuguese (pt), French (fr), German (de), Polish (pl), Dutch (nl), Hindi (hi), Hebrew (he), Arabic (ar).",
+        "ourParam": "language"
+      },
+      {
+        "name": "temperature",
+        "type": "number",
+        "required": false,
+        "default": 0,
+        "enum": null,
+        "min": 0,
+        "max": 2,
+        "description": "Controls randomness when generating audio. Higher values produce more expressive results, lower values are more deterministic. Set to 0 to use the model default (1.1).",
+        "ourParam": "temperature"
+      },
+      {
+        "name": "audio_format",
+        "type": "string",
+        "required": false,
+        "default": "mp3",
+        "enum": [
+          "mp3",
+          "wav",
+          "ogg_opus",
+          "flac"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Output audio format.",
+        "ourParam": "audioFormat"
+      },
+      {
+        "name": "sample_rate",
+        "type": "integer",
+        "required": false,
+        "default": 48000,
+        "enum": [
+          8000,
+          16000,
+          22050,
+          24000,
+          32000,
+          44100,
+          48000
+        ],
+        "min": null,
+        "max": null,
+        "description": "Audio sample rate in Hz.",
+        "ourParam": "sampleRate"
+      },
+      {
+        "name": "speaking_rate",
+        "type": "number",
+        "required": false,
+        "default": 0,
+        "enum": null,
+        "min": 0,
+        "max": 1.5,
+        "description": "Speaking speed multiplier. Set to 0 for normal speed (1.0).",
+        "ourParam": "speakingRate"
+      },
+      {
+        "name": "text_normalization",
+        "type": "string",
+        "required": false,
+        "default": "auto",
+        "enum": [
+          "auto",
+          "on",
+          "off"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Controls whether numbers, dates, and abbreviations are expanded before synthesis. 'auto' lets the model decide, 'on' always normalizes, 'off' reads text as-is.",
+        "ourParam": "textNormalization"
+      }
+    ]
+  },
+  "INWORLD_TTS_15_MAX": {
+    "replicateId": "inworld/realtime-tts-1.5-max",
+    "schemaSource": "https://replicate.com/inworld/realtime-tts-1.5-max/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "The text to convert to speech. Maximum 2,000 characters. Supports SSML break tags for pauses (e.g. `<break time=\"1s\" />`), emotion markups (e.g. `[happy]`, `[sad]`), and non-verbal vocalizations (e.g. `[laugh]`, `[sigh]`).",
+        "ourParam": "text"
+      },
+      {
+        "name": "voice_id",
+        "type": "string",
+        "required": false,
+        "default": "Ashley",
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "The voice to use. Use a preset voice name (e.g. 'Ashley', 'Dennis', 'Alex') or a custom cloned voice ID.",
+        "ourParam": "voice"
+      },
+      {
+        "name": "temperature",
+        "type": "number",
+        "required": false,
+        "default": 0,
+        "enum": null,
+        "min": 0,
+        "max": 2,
+        "description": "Controls randomness when generating audio. Higher values produce more expressive results, lower values are more deterministic. Set to 0 to use the model default (1.1).",
+        "ourParam": "temperature"
+      },
+      {
+        "name": "audio_format",
+        "type": "string",
+        "required": false,
+        "default": "mp3",
+        "enum": [
+          "mp3",
+          "wav",
+          "ogg_opus",
+          "flac"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Output audio format.",
+        "ourParam": "audioFormat"
+      },
+      {
+        "name": "sample_rate",
+        "type": "integer",
+        "required": false,
+        "default": 48000,
+        "enum": [
+          8000,
+          16000,
+          22050,
+          24000,
+          32000,
+          44100,
+          48000
+        ],
+        "min": null,
+        "max": null,
+        "description": "Audio sample rate in Hz.",
+        "ourParam": "sampleRate"
+      },
+      {
+        "name": "speaking_rate",
+        "type": "number",
+        "required": false,
+        "default": 0,
+        "enum": null,
+        "min": 0,
+        "max": 1.5,
+        "description": "Speaking speed multiplier. Set to 0 for normal speed (1.0).",
+        "ourParam": "speakingRate"
+      },
+      {
+        "name": "text_normalization",
+        "type": "string",
+        "required": false,
+        "default": "auto",
+        "enum": [
+          "auto",
+          "on",
+          "off"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Controls whether numbers, dates, and abbreviations are expanded before synthesis. 'auto' lets the model decide, 'on' always normalizes, 'off' reads text as-is.",
+        "ourParam": "textNormalization"
+      }
+    ]
+  },
+  "MINIMAX_SPEECH_28_HD": {
+    "replicateId": "minimax/speech-2.8-hd",
+    "schemaSource": "https://replicate.com/minimax/speech-2.8-hd/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Text to narrate (max 10,000 characters). Use markers like <#0.5#> to insert pauses in seconds.",
+        "ourParam": "text"
+      },
+      {
+        "name": "voice_id",
+        "type": "string",
+        "required": false,
+        "default": "English_Wiselady",
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Voice to synthesize. Pick any MiniMax system voice (e.g. English_Wiselady, English_Deep-VoicedGentleman) or a voice_id returned by https://replicate.com/minimax/voice-cloning. See the full list of voices in the README.",
+        "ourParam": "voice"
+      },
+      {
+        "name": "speed",
+        "type": "number",
+        "required": false,
+        "default": 1,
+        "enum": null,
+        "min": 0.5,
+        "max": 2,
+        "description": "Speech speed multiplier (0.5–2.0). Lower is slower, higher is faster.",
+        "ourParam": "speed"
+      },
+      {
+        "name": "volume",
+        "type": "number",
+        "required": false,
+        "default": 1,
+        "enum": null,
+        "min": 0,
+        "max": 10,
+        "description": "Relative loudness. 1.0 is default MiniMax gain. Range 0–10.",
+        "ourParam": "volume"
+      },
+      {
+        "name": "pitch",
+        "type": "integer",
+        "required": false,
+        "default": 0,
+        "enum": null,
+        "min": -12,
+        "max": 12,
+        "description": "Semitone offset applied to the voice (−12 to +12).",
+        "ourParam": "pitch"
+      },
+      {
+        "name": "emotion",
+        "type": "string",
+        "required": false,
+        "default": "auto",
+        "enum": [
+          "auto",
+          "happy",
+          "sad",
+          "angry",
+          "fearful",
+          "disgusted",
+          "surprised",
+          "calm",
+          "fluent",
+          "neutral"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Desired delivery style. Use auto to let MiniMax choose, or pick a specific emotion.",
+        "ourParam": "emotion"
+      },
+      {
+        "name": "english_normalization",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Improve number/date reading for English text (adds a small amount of latency).",
+        "ourParam": "englishNormalization"
+      },
+      {
+        "name": "sample_rate",
+        "type": "integer",
+        "required": false,
+        "default": 32000,
+        "enum": [
+          8000,
+          16000,
+          22050,
+          24000,
+          32000,
+          44100
+        ],
+        "min": null,
+        "max": null,
+        "description": "Audio sample rate in Hz.",
+        "ourParam": "sampleRate"
+      },
+      {
+        "name": "bitrate",
+        "type": "integer",
+        "required": false,
+        "default": 128000,
+        "enum": [
+          32000,
+          64000,
+          128000,
+          256000
+        ],
+        "min": null,
+        "max": null,
+        "description": "MP3 bitrate in bits per second. Only used when audio_format is mp3.",
+        "ourParam": "bitrate"
+      },
+      {
+        "name": "audio_format",
+        "type": "string",
+        "required": false,
+        "default": "mp3",
+        "enum": [
+          "mp3",
+          "wav",
+          "flac",
+          "pcm"
+        ],
+        "min": null,
+        "max": null,
+        "description": "File format for the generated audio. Choose mp3 for general use, wav/flac for lossless, or pcm for raw bytes.",
+        "ourParam": "audioFormat"
+      },
+      {
+        "name": "channel",
+        "type": "string",
+        "required": false,
+        "default": "mono",
+        "enum": [
+          "mono",
+          "stereo"
+        ],
+        "min": null,
+        "max": null,
+        "description": "mono for 1 channel (default), stereo for 2 channels.",
+        "ourParam": "channel"
+      },
+      {
+        "name": "subtitle_enable",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Return MiniMax subtitle metadata with sentence timestamps (non-streaming only).",
+        "ourParam": "subtitleEnable"
+      },
+      {
+        "name": "language_boost",
+        "type": "string",
+        "required": false,
+        "default": "None",
+        "enum": [
+          "None",
+          "Automatic",
+          "Chinese",
+          "Chinese,Yue",
+          "Cantonese",
+          "English",
+          "Arabic",
+          "Russian",
+          "Spanish",
+          "French",
+          "Portuguese",
+          "German",
+          "Turkish",
+          "Dutch",
+          "Ukrainian",
+          "Vietnamese",
+          "Indonesian",
+          "Japanese",
+          "Italian",
+          "Korean",
+          "Thai",
+          "Polish",
+          "Romanian",
+          "Greek",
+          "Czech",
+          "Finnish",
+          "Hindi",
+          "Bulgarian",
+          "Danish",
+          "Hebrew",
+          "Malay",
+          "Persian",
+          "Slovak",
+          "Swedish",
+          "Croatian",
+          "Filipino",
+          "Hungarian",
+          "Norwegian",
+          "Slovenian",
+          "Catalan",
+          "Nynorsk",
+          "Tamil",
+          "Afrikaans"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Optional language hint. Choose Automatic to let MiniMax detect the language, or pick a specific locale.",
+        "ourParam": "languageBoost"
+      }
+    ]
+  },
+  "MINIMAX_SPEECH_28_TURBO": {
+    "replicateId": "minimax/speech-2.8-turbo",
+    "schemaSource": "https://replicate.com/minimax/speech-2.8-turbo/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Text to narrate (max 10,000 characters). Use markers like <#0.5#> to insert pauses in seconds.",
+        "ourParam": "text"
+      },
+      {
+        "name": "voice_id",
+        "type": "string",
+        "required": false,
+        "default": "English_Wiselady",
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Voice to synthesize. Pick any MiniMax system voice (e.g. English_Wiselady, English_Deep-VoicedGentleman) or a voice_id returned by https://replicate.com/minimax/voice-cloning. See the full list of voices in the README.",
+        "ourParam": "voice"
+      },
+      {
+        "name": "speed",
+        "type": "number",
+        "required": false,
+        "default": 1,
+        "enum": null,
+        "min": 0.5,
+        "max": 2,
+        "description": "Speech speed multiplier (0.5–2.0). Lower is slower, higher is faster.",
+        "ourParam": "speed"
+      },
+      {
+        "name": "volume",
+        "type": "number",
+        "required": false,
+        "default": 1,
+        "enum": null,
+        "min": 0,
+        "max": 10,
+        "description": "Relative loudness. 1.0 is default MiniMax gain. Range 0–10.",
+        "ourParam": "volume"
+      },
+      {
+        "name": "pitch",
+        "type": "integer",
+        "required": false,
+        "default": 0,
+        "enum": null,
+        "min": -12,
+        "max": 12,
+        "description": "Semitone offset applied to the voice (−12 to +12).",
+        "ourParam": "pitch"
+      },
+      {
+        "name": "emotion",
+        "type": "string",
+        "required": false,
+        "default": "auto",
+        "enum": [
+          "auto",
+          "happy",
+          "sad",
+          "angry",
+          "fearful",
+          "disgusted",
+          "surprised",
+          "calm",
+          "fluent",
+          "neutral"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Desired delivery style. Use auto to let MiniMax choose, or pick a specific emotion.",
+        "ourParam": "emotion"
+      },
+      {
+        "name": "english_normalization",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Improve number/date reading for English text (adds a small amount of latency).",
+        "ourParam": "englishNormalization"
+      },
+      {
+        "name": "sample_rate",
+        "type": "integer",
+        "required": false,
+        "default": 32000,
+        "enum": [
+          8000,
+          16000,
+          22050,
+          24000,
+          32000,
+          44100
+        ],
+        "min": null,
+        "max": null,
+        "description": "Audio sample rate in Hz.",
+        "ourParam": "sampleRate"
+      },
+      {
+        "name": "bitrate",
+        "type": "integer",
+        "required": false,
+        "default": 128000,
+        "enum": [
+          32000,
+          64000,
+          128000,
+          256000
+        ],
+        "min": null,
+        "max": null,
+        "description": "MP3 bitrate in bits per second. Only used when audio_format is mp3.",
+        "ourParam": "bitrate"
+      },
+      {
+        "name": "audio_format",
+        "type": "string",
+        "required": false,
+        "default": "mp3",
+        "enum": [
+          "mp3",
+          "wav",
+          "flac",
+          "pcm"
+        ],
+        "min": null,
+        "max": null,
+        "description": "File format for the generated audio. Choose mp3 for general use, wav/flac for lossless, or pcm for raw bytes.",
+        "ourParam": "audioFormat"
+      },
+      {
+        "name": "channel",
+        "type": "string",
+        "required": false,
+        "default": "mono",
+        "enum": [
+          "mono",
+          "stereo"
+        ],
+        "min": null,
+        "max": null,
+        "description": "mono for 1 channel (default), stereo for 2 channels.",
+        "ourParam": "channel"
+      },
+      {
+        "name": "subtitle_enable",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Return MiniMax subtitle metadata with sentence timestamps (non-streaming only).",
+        "ourParam": "subtitleEnable"
+      },
+      {
+        "name": "language_boost",
+        "type": "string",
+        "required": false,
+        "default": "None",
+        "enum": [
+          "None",
+          "Automatic",
+          "Chinese",
+          "Chinese,Yue",
+          "Cantonese",
+          "English",
+          "Arabic",
+          "Russian",
+          "Spanish",
+          "French",
+          "Portuguese",
+          "German",
+          "Turkish",
+          "Dutch",
+          "Ukrainian",
+          "Vietnamese",
+          "Indonesian",
+          "Japanese",
+          "Italian",
+          "Korean",
+          "Thai",
+          "Polish",
+          "Romanian",
+          "Greek",
+          "Czech",
+          "Finnish",
+          "Hindi",
+          "Bulgarian",
+          "Danish",
+          "Hebrew",
+          "Malay",
+          "Persian",
+          "Slovak",
+          "Swedish",
+          "Croatian",
+          "Filipino",
+          "Hungarian",
+          "Norwegian",
+          "Slovenian",
+          "Catalan",
+          "Nynorsk",
+          "Tamil",
+          "Afrikaans"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Optional language hint. Choose Automatic to let MiniMax detect the language, or pick a specific locale.",
+        "ourParam": "languageBoost"
+      }
+    ]
+  },
+  "CHATTERBOX_TURBO": {
+    "replicateId": "resemble-ai/chatterbox-turbo",
+    "schemaSource": "https://replicate.com/resemble-ai/chatterbox-turbo/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Text to synthesize into speech (maximum 500 characters).\n\nSupported paralinguistic tags you can include in your text:\n[clear throat], [sigh], [sush], [cough], [groan], [sniff], [gasp], [chuckle], [laugh]\n\nExample: \"Oh, that's hilarious! [chuckle] Let me tell you more.\"",
+        "ourParam": "text"
+      },
+      {
+        "name": "voice",
+        "type": "string",
+        "required": false,
+        "default": "Andy",
+        "enum": [
+          "Aaron",
+          "Abigail",
+          "Anaya",
+          "Andy",
+          "Archer",
+          "Brian",
+          "Chloe",
+          "Dylan",
+          "Emmanuel",
+          "Ethan",
+          "Evelyn",
+          "Gavin",
+          "Gordon",
+          "Ivan",
+          "Laura",
+          "Lucy",
+          "Madison",
+          "Marisol",
+          "Meera",
+          "Walter"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Pre-made voice to use for synthesis. Ignored if reference_audio is provided.",
+        "ourParam": "voice"
+      },
+      {
+        "name": "reference_audio",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Reference audio file for voice cloning (optional). Must be longer than 5 seconds. If provided, overrides the voice selection.",
+        "ourParam": null
+      },
+      {
+        "name": "temperature",
+        "type": "number",
+        "required": false,
+        "default": 0.8,
+        "enum": null,
+        "min": 0.05,
+        "max": 2,
+        "description": "Controls randomness in generation. Higher values produce more varied speech.",
+        "ourParam": "temperature"
+      },
+      {
+        "name": "top_p",
+        "type": "number",
+        "required": false,
+        "default": 0.95,
+        "enum": null,
+        "min": 0.5,
+        "max": 1,
+        "description": "Nucleus sampling threshold. Lower values make output more focused.",
+        "ourParam": "topP"
+      },
+      {
+        "name": "top_k",
+        "type": "integer",
+        "required": false,
+        "default": 1000,
+        "enum": null,
+        "min": 1,
+        "max": 2000,
+        "description": "Top-k sampling. Limits vocabulary to top k tokens at each step.",
+        "ourParam": "topK"
+      },
+      {
+        "name": "repetition_penalty",
+        "type": "number",
+        "required": false,
+        "default": 1.2,
+        "enum": null,
+        "min": 1,
+        "max": 2,
+        "description": "Penalizes token repetition. Higher values reduce repetition.",
+        "ourParam": "repetitionPenalty"
+      },
+      {
+        "name": "seed",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Random seed for reproducible results. Leave blank for random generation.",
+        "ourParam": "seed"
+      }
+    ]
+  },
+  "MINIMAX_VOICE_CLONE": {
+    "replicateId": "minimax/voice-cloning",
+    "schemaSource": "https://replicate.com/minimax/voice-cloning/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "voice_file",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Voice file to clone. Must be MP3, M4A, or WAV format, 10s to 5min duration, and less than 20MB.",
+        "ourParam": "voiceFile"
+      },
+      {
+        "name": "need_noise_reduction",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Enable noise reduction. Use this if the voice file has background noise.",
+        "ourParam": null
+      },
+      {
+        "name": "model",
+        "type": "string",
+        "required": false,
+        "default": "speech-02-turbo",
+        "enum": [
+          "speech-2.6-turbo",
+          "speech-2.6-hd",
+          "speech-02-turbo",
+          "speech-02-hd"
+        ],
+        "min": null,
+        "max": null,
+        "description": "The text-to-speech model to train",
+        "ourParam": "model"
+      },
+      {
+        "name": "accuracy",
+        "type": "number",
+        "required": false,
+        "default": 0.7,
+        "enum": null,
+        "min": 0,
+        "max": 1,
+        "description": "Text validation accuracy threshold (0-1)",
+        "ourParam": "accuracy"
+      },
+      {
+        "name": "need_volume_normalization",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Enable volume normalization",
+        "ourParam": null
+      }
+    ]
+  },
+  "P_VIDEO": {
+    "replicateId": "prunaai/p-video",
+    "schemaSource": "https://replicate.com/prunaai/p-video/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Text prompt for video generation.",
+        "ourParam": "prompt"
+      },
+      {
+        "name": "image",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Input image to generate video from (image-to-video). Supports jpg, jpeg, png, webp.",
+        "ourParam": "image"
+      },
+      {
+        "name": "last_frame_image",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Reference image for the last frame of the video. Supports jpg, jpeg, png, webp.",
+        "ourParam": "lastFrameImage"
+      },
+      {
+        "name": "audio",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Input audio to condition video generation. Supports flac, mp3, wav.",
+        "ourParam": "audio"
+      },
+      {
+        "name": "duration",
+        "type": "integer",
+        "required": false,
+        "default": 5,
+        "enum": null,
+        "min": 1,
+        "max": 20,
+        "description": "Duration of the video in seconds (1-20). Ignored when audio is provided.",
+        "ourParam": "durationSec"
+      },
+      {
+        "name": "aspect_ratio",
+        "type": "string",
+        "required": false,
+        "default": "16:9",
+        "enum": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "1:1"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Aspect ratio of the video. Ignored when an input image is provided.",
+        "ourParam": "aspectRatio"
+      },
+      {
+        "name": "resolution",
+        "type": "string",
+        "required": false,
+        "default": "720p",
+        "enum": [
+          "720p",
+          "1080p"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Resolution of the video.",
+        "ourParam": "resolution"
+      },
+      {
+        "name": "fps",
+        "type": "integer",
+        "required": false,
+        "default": 24,
+        "enum": [
+          24,
+          48
+        ],
+        "min": null,
+        "max": null,
+        "description": "Frames per second of the video.",
+        "ourParam": "fps"
+      },
+      {
+        "name": "draft",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Draft mode. Generates a lower-quality preview of the video.",
+        "ourParam": "draft"
+      },
+      {
+        "name": "prompt_upsampling",
+        "type": "boolean",
+        "required": false,
+        "default": true,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Use prompt upsampling to enhance the prompt.",
+        "ourParam": "promptUpsampling"
+      },
+      {
+        "name": "disable_safety_filter",
+        "type": "boolean",
+        "required": false,
+        "default": true,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Disable safety filter for prompts (and input image). When disabled, prompts are not checked for unsafe content before generation.",
+        "ourParam": null
+      },
+      {
+        "name": "enable_copyright_filter",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Reject prompts or input images with copyrighted characters, trademarks or logos, or a real person's likeness.",
+        "ourParam": null
+      },
+      {
+        "name": "save_audio",
+        "type": "boolean",
+        "required": false,
+        "default": true,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Save the video with audio.",
+        "ourParam": "saveAudio"
+      },
+      {
+        "name": "seed",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Random seed. Set for reproducible generation.",
+        "ourParam": "seed"
+      },
+      {
+        "name": "no_op",
+        "type": "boolean",
+        "required": false,
+        "default": false,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Health check mode - returns status without inference.",
+        "ourParam": null
+      }
+    ]
+  },
+  "WAN_3": {
+    "replicateId": "alibaba/wan-3",
+    "schemaSource": "https://replicate.com/alibaba/wan-3/api/schema",
+    "fetchedOn": "2026-12-11",
+    "inputs": [
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": true,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Text prompt for video generation",
+        "ourParam": "prompt"
+      },
+      {
+        "name": "image",
+        "type": "string",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Optional first-frame image to animate into a video (jpg/png/bmp/webp, ≤10MB). When provided, the video is generated from this image guided by the prompt.",
+        "ourParam": "image"
+      },
+      {
+        "name": "negative_prompt",
+        "type": "string",
+        "required": false,
+        "default": "",
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Negative prompt — describes content that should not appear in the video",
+        "ourParam": "negativePrompt"
+      },
+      {
+        "name": "resolution",
+        "type": "string",
+        "required": false,
+        "default": "1080p",
+        "enum": [
+          "480p",
+          "720p",
+          "1080p"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Output video resolution",
+        "ourParam": "resolution"
+      },
+      {
+        "name": "aspect_ratio",
+        "type": "string",
+        "required": false,
+        "default": "adaptive",
+        "enum": [
+          "adaptive",
+          "16:9",
+          "9:16",
+          "1:1",
+          "4:3",
+          "3:4"
+        ],
+        "min": null,
+        "max": null,
+        "description": "Aspect ratio of the generated video. 'adaptive' lets the model choose the best ratio for the prompt. Ignored when an image is provided (the input image's aspect ratio is used).",
+        "ourParam": "aspectRatio"
+      },
+      {
+        "name": "duration",
+        "type": "integer",
+        "required": false,
+        "default": 5,
+        "enum": null,
+        "min": 2,
+        "max": 30,
+        "description": "Duration of the generated video in seconds",
+        "ourParam": "durationSec"
+      },
+      {
+        "name": "enable_prompt_expansion",
+        "type": "boolean",
+        "required": false,
+        "default": true,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Automatically expand and optimize the prompt for better results. Improves quality for short prompts but increases latency.",
+        "ourParam": "promptExpansion"
+      },
+      {
+        "name": "seed",
+        "type": "integer",
+        "required": false,
+        "default": null,
+        "enum": null,
+        "min": null,
+        "max": null,
+        "description": "Random seed for reproducible generation. Range: 0-2147483647",
+        "ourParam": "seed"
+      }
+    ]
+  }
+}

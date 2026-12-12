@@ -13,8 +13,13 @@ import { useUserStore } from '@/stores/user';
 import { useLocal } from '@/composables/local';
 import { useFetch } from '@/composables/useFetch';
 
-import { MODEL_REGISTRY, type StyleId, type EnhanceMode } from '@visual-ai/shared';
+import { MODEL_REGISTRY, type ModelKey, type StyleId, type EnhanceMode } from '@visual-ai/shared';
 import { MODEL_IDS } from '@/utils/constants';
+import {
+  DEFAULT_OUTPUT_QUALITY,
+  outputQualityFromToggle,
+  pickSupportedImageFields,
+} from '@/utils/modelPayload';
 import { createLogger } from '@/utils/logger';
 import {
   DEFAULT_UPSCALE_SCALE,
@@ -42,6 +47,11 @@ const INSUFFICIENT_CREDITS = 'INSUFFICIENT_CREDITS';
 type RetryAction = 'generate' | TransformFeature;
 
 const DEFAULT_UPSCALE_OUTPUT_FORMAT = 'jpg';
+
+/** Field values for a generate call that carries none (the model decides which are sent). */
+const DEFAULT_ASPECT_RATIO = '16:9';
+const DEFAULT_OUTPUT_FORMAT = 'jpg';
+const DEFAULT_OUTPUT_COUNT = 1;
 
 /** What a tool job needs; omitted options fall back to each tool's defaults. */
 export interface TransformRequest {
@@ -163,9 +173,6 @@ export const useGenerateStore = defineStore('generate', () => {
     const { aspectRatio, noOfOutputs, outputQuality, imageFormat, mode, typingPrompt } =
       storeToRefs(asideStore);
     const jobId = uuidv4();
-    const supportsOutputQuality = Boolean(
-      MODEL_REGISTRY[mode.value.id as keyof typeof MODEL_REGISTRY]?.fields.outputQuality,
-    );
     const prompt = promptOverride ?? typingPrompt.value;
     return {
       jobId,
@@ -173,10 +180,12 @@ export const useGenerateStore = defineStore('generate', () => {
       imageType: aspectRatio.value.type,
       modelName: mode.value.title,
       prompt,
-      noOfOutputs: noOfOutputs.value,
-      ...(supportsOutputQuality ? { outputQuality: outputQuality.value === 0 ? 70 : 100 } : {}),
-      aspectRatio: aspectRatio.value.title,
-      outputFormat: imageFormat.value.title.toLowerCase(),
+      ...pickSupportedImageFields(mode.value.id, {
+        aspectRatio: aspectRatio.value.title,
+        outputFormat: imageFormat.value.title.toLowerCase(),
+        outputQuality: outputQualityFromToggle(outputQuality.value),
+        noOfOutputs: noOfOutputs.value,
+      }),
     };
   }
 
@@ -299,10 +308,13 @@ export const useGenerateStore = defineStore('generate', () => {
 
     const url = `/generate/image`;
     const modelId = imgData?.modelId ?? MODEL_REGISTRY.FLUX_BASIC.key;
-    const supportsOutputQuality = Boolean(
-      MODEL_REGISTRY[modelId as keyof typeof MODEL_REGISTRY]?.fields.outputQuality,
-    );
-
+    // Filtered again here so retried or externally built payloads never send unsupported fields.
+    const supported = pickSupportedImageFields(modelId, {
+      aspectRatio: imgData?.aspectRatio ?? DEFAULT_ASPECT_RATIO,
+      outputFormat: imgData?.outputFormat ?? DEFAULT_OUTPUT_FORMAT,
+      outputQuality: imgData?.outputQuality ?? DEFAULT_OUTPUT_QUALITY,
+      noOfOutputs: imgData?.noOfOutputs ?? DEFAULT_OUTPUT_COUNT,
+    });
     const { error, data } = await useFetch(
       url,
       {
@@ -317,12 +329,13 @@ export const useGenerateStore = defineStore('generate', () => {
           // Default model is sourced from MODEL_REGISTRY to keep metadata in sync with the registry
           modelId,
           imageType: imgData?.imageType ?? 'horizontal',
-          modelName: imgData?.modelName ?? 'Flux Lightning',
+          modelName: imgData?.modelName ?? MODEL_REGISTRY[modelId as ModelKey]?.label,
           prompt: imgData?.prompt ?? '',
-          numOfOutputs: imgData?.noOfOutputs ?? 1,
-          ...(supportsOutputQuality ? { outputQuality: imgData?.outputQuality ?? 70 } : {}),
-          aspectRatio: imgData?.aspectRatio ?? '16:9',
-          outputFormat: imgData?.outputFormat ?? 'jpg',
+          // Fields the model does not support are undefined here, so JSON.stringify drops them.
+          numOfOutputs: supported.noOfOutputs,
+          outputQuality: supported.outputQuality,
+          aspectRatio: supported.aspectRatio,
+          outputFormat: supported.outputFormat,
           styleId: styleId.value,
           enhanceMode: enhanceMode.value,
           ...(referenceImageUrls.length ? { referenceImageUrls } : {}),

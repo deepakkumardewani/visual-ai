@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 
-import { ASPECT_RATIOS, PRIMARY_ASPECT_COUNT } from '@/utils/constants';
+import { aspectFrameSize, parseAspectRatio } from '@/utils/aspectFrame';
+import type { ASPECT_RATIOS } from '@/utils/constants';
 
+import AspectRatioPreview from '@/components/Dashboard/Sidebar/AspectRatioPreview.vue';
 import ChevronCaret from '@/components/primitives/ChevronCaret.vue';
+import Popover from '@/components/primitives/Popover.vue';
 
 type AspectOption = (typeof ASPECT_RATIOS)[number];
 
@@ -16,191 +19,262 @@ const emit = defineEmits<{
   'update:modelValue': [value: AspectOption];
 }>();
 
-const expanded = ref(false);
+const TRIGGER_ICON_BOX = { width: 16, height: 16, padding: 0 };
 
-const primaryOptions = computed(() => props.options.slice(0, PRIMARY_ASPECT_COUNT));
-const extraOptions = computed(() => props.options.slice(PRIMARY_ASPECT_COUNT));
+const open = ref(false);
+const hovered = ref<AspectOption | null>(null);
+const root = ref<HTMLElement | null>(null);
 
-const selectedIsExtra = computed(() =>
-  extraOptions.value.some((r) => r.title === props.modelValue.title),
+/** Shape order: portrait, square, landscape; auto last. Within a shape, nearest to square first. */
+function shapeRank(title: string): number {
+  const ratio = parseAspectRatio(title);
+  if (!ratio) return 3;
+  if (ratio.w === ratio.h) return 1;
+  return ratio.w < ratio.h ? 0 : 2;
+}
+
+function squareDistance(title: string): number {
+  const ratio = parseAspectRatio(title);
+  return ratio ? Math.abs(Math.log(ratio.w / ratio.h)) : 0;
+}
+
+const orderedOptions = computed(() =>
+  [...props.options].sort((a, b) => {
+    const rank = shapeRank(a.title) - shapeRank(b.title);
+    if (rank !== 0) return rank;
+    // Portrait runs tall to square, landscape runs square to wide.
+    const dist = squareDistance(a.title) - squareDistance(b.title);
+    return shapeRank(a.title) === 0 ? -dist : dist;
+  }),
 );
 
-const primaryGridClass = computed(() => {
-  const cols = Math.min(PRIMARY_ASPECT_COUNT, Math.max(1, primaryOptions.value.length));
-  if (cols <= 1) return 'tw-grid-cols-1';
-  if (cols === 2) return 'tw-grid-cols-2';
-  if (cols === 3) return 'tw-grid-cols-3';
-  return 'tw-grid-cols-4';
-});
+const previewed = computed(() => hovered.value ?? props.modelValue);
+const liveLabel = computed(() => `${previewed.value.name} ${previewed.value.title}`);
 
-/** Larger frame preview for the primary row; extras use a slightly smaller frame. */
-const PRIMARY_ICON_MAX_PX = 22;
-const EXTRA_ICON_MAX_PX = 18;
+const triggerIcon = computed(() => aspectFrameSize(props.modelValue.title, TRIGGER_ICON_BOX));
+const isAutoSelected = computed(() => props.modelValue.title === 'auto');
 
-function aspectIconSize(title: string, maxPx: number) {
-  if (title === 'auto' || !title.includes(':')) {
-    return { width: maxPx, height: maxPx };
-  }
-  const [w, h] = title.split(':').map(Number);
-  if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) {
-    return { width: maxPx, height: maxPx };
-  }
-  const scale = maxPx / Math.max(w, h);
-  return { width: Math.max(6, Math.round(w * scale)), height: Math.max(6, Math.round(h * scale)) };
+function focusTrigger() {
+  root.value?.querySelector<HTMLElement>('[data-testid="aspect-trigger"]')?.focus();
 }
 
-function select(ratio: AspectOption) {
+function commit(ratio: AspectOption) {
   emit('update:modelValue', ratio);
-  if (primaryOptions.value.some((r) => r.title === ratio.title)) {
-    expanded.value = false;
-  }
+  open.value = false;
+  hovered.value = null;
+  void nextTick(focusTrigger);
 }
 
-function toggleExpanded() {
-  expanded.value = !expanded.value;
+/** Touch taps commit directly, so only a real mouse drives the hover preview. */
+function onChipPointerEnter(event: PointerEvent, ratio: AspectOption) {
+  if (event.pointerType === 'mouse') hovered.value = ratio;
+}
+
+function onListFocusOut(event: FocusEvent) {
+  const next = event.relatedTarget;
+  if (next instanceof Node && (event.currentTarget as HTMLElement).contains(next)) return;
+  hovered.value = null;
+}
+
+function onListKeydown(event: KeyboardEvent) {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  const chips = Array.from(
+    (event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role="option"]'),
+  );
+  const index = chips.indexOf(document.activeElement as HTMLElement);
+  const step = event.key === 'ArrowRight' ? 1 : -1;
+  event.preventDefault();
+  chips[(index + step + chips.length) % chips.length]?.focus();
+}
+
+function setOpen(value: boolean) {
+  open.value = value;
+  if (!value) hovered.value = null;
 }
 </script>
 
 <template>
-  <div class="tw-flex tw-flex-col tw-gap-2" data-testid="aspect-ratio-picker" data-tour="sizes">
-    <div
-      class="tw-grid tw-gap-1 tw-rounded-md tw-border tw-border-hairline tw-bg-surface-2/60 tw-p-1"
-      :class="primaryGridClass"
-      role="group"
-      aria-label="Aspect ratio"
+  <div ref="root" class="aspect-root" data-testid="aspect-ratio-picker" data-tour="sizes">
+    <Popover
+      :open="open"
+      unstyled-trigger
+      autofocus-selector='[aria-selected="true"]'
+      @update:open="setOpen"
     >
-      <button
-        v-for="ratio in primaryOptions"
-        :key="ratio.title"
-        type="button"
-        :data-testid="`aspect-${ratio.title}`"
-        :aria-pressed="modelValue.title === ratio.title"
-        :aria-label="`${ratio.name} ${ratio.title}`"
-        class="tw-relative tw-flex tw-min-h-[3.5rem] tw-flex-col tw-items-center tw-justify-center tw-gap-1.5 tw-rounded-sm tw-px-1 tw-py-2 tw-text-caption tw-font-medium tw-transition-[color,background-color] tw-duration-fast focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-accent focus-visible:tw-outline-offset-[3px]"
-        :class="
-          modelValue.title === ratio.title
-            ? 'tw-bg-surface-3 tw-text-ink tw-shadow-sm'
-            : 'tw-text-ink-muted hover:tw-bg-surface-3/60 hover:tw-text-ink'
-        "
-        @click="select(ratio)"
-      >
-        <span class="tw-flex tw-h-6 tw-w-full tw-items-center tw-justify-center" aria-hidden="true">
-          <span
-            class="tw-block tw-rounded-[2px] tw-border-2 tw-border-current"
-            :class="modelValue.title === ratio.title ? 'tw-opacity-90' : 'tw-opacity-55'"
-            :style="{
-              width: `${aspectIconSize(ratio.title, PRIMARY_ICON_MAX_PX).width}px`,
-              height: `${aspectIconSize(ratio.title, PRIMARY_ICON_MAX_PX).height}px`,
-            }"
-          />
-        </span>
-        <span class="tw-leading-none">{{ ratio.title }}</span>
-      </button>
-    </div>
-
-    <div v-if="extraOptions.length > 0" class="tw-flex tw-flex-col tw-gap-2">
-      <button
-        type="button"
-        data-testid="aspect-more-trigger"
-        class="tw-flex tw-h-9 max-md:tw-h-11 tw-w-full tw-items-center tw-justify-between tw-gap-2 tw-rounded-md tw-border tw-border-hairline tw-bg-surface-2 tw-px-3 tw-text-body-sm tw-font-medium tw-text-ink tw-transition-[color,background-color,border-color] tw-duration-fast hover:tw-border-accent/40 hover:tw-bg-surface-3 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-accent focus-visible:tw-outline-offset-[3px]"
-        :aria-expanded="expanded"
-        aria-controls="aspect-more-panel"
-        @click="toggleExpanded"
-      >
-        <span class="tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-2">
-          <span
-            v-if="selectedIsExtra"
-            class="tw-flex tw-h-5 tw-w-5 tw-shrink-0 tw-items-center tw-justify-center"
-            aria-hidden="true"
-          >
-            <span
-              class="tw-block tw-rounded-[2px] tw-border-2 tw-border-current tw-opacity-80"
-              :style="{
-                width: `${aspectIconSize(modelValue.title, 14).width}px`,
-                height: `${aspectIconSize(modelValue.title, 14).height}px`,
-              }"
-            />
-          </span>
-          <!-- Ratio strings only — friendly names are local UI labels, not from model docs -->
-          <span class="tw-truncate">{{ selectedIsExtra ? modelValue.title : 'More sizes' }}</span>
-          <span v-if="!selectedIsExtra" class="tw-shrink-0 tw-text-ink-muted"
-            >· {{ extraOptions.length }}</span
-          >
-        </span>
-        <ChevronCaret :open="expanded" />
-      </button>
-
-      <div
-        id="aspect-more-panel"
-        class="aspect-more-panel"
-        :data-open="expanded ? 'true' : 'false'"
-        :aria-hidden="!expanded"
-      >
-        <div class="aspect-more-panel__inner">
-          <div
-            class="tw-grid tw-grid-cols-3 tw-gap-1 tw-rounded-md tw-border tw-border-hairline tw-bg-surface-2/60 tw-p-1 sm:tw-grid-cols-4"
-            role="listbox"
-            aria-label="More aspect ratios"
-          >
-            <button
-              v-for="ratio in extraOptions"
-              :key="ratio.title"
-              type="button"
-              role="option"
-              :data-testid="`aspect-more-${ratio.title}`"
-              :aria-selected="modelValue.title === ratio.title"
-              :aria-label="`${ratio.name} ${ratio.title}`"
-              class="tw-relative tw-flex tw-min-h-[3.25rem] tw-flex-col tw-items-center tw-justify-center tw-gap-1 tw-rounded-sm tw-px-1 tw-py-2 tw-text-caption tw-font-medium tw-transition-[color,background-color] tw-duration-fast focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-accent focus-visible:tw-outline-offset-[3px]"
-              :class="
-                modelValue.title === ratio.title
-                  ? 'tw-bg-surface-3 tw-text-ink tw-shadow-sm'
-                  : 'tw-text-ink-muted hover:tw-bg-surface-3/60 hover:tw-text-ink'
-              "
-              :tabindex="expanded ? 0 : -1"
-              @click="select(ratio)"
+      <template #trigger="{ open: isOpen, triggerProps }">
+        <button
+          v-bind="triggerProps as Record<string, unknown>"
+          data-testid="aspect-trigger"
+          :aria-label="`Aspect ratio, ${modelValue.title}`"
+          class="aspect-trigger"
+        >
+          <span class="tw-text-body-sm tw-font-medium tw-text-ink">Aspect ratio</span>
+          <span class="tw-flex tw-items-center tw-gap-2 tw-text-body-sm tw-text-ink-muted">
+            <svg
+              class="aspect-trigger__icon"
+              viewBox="0 0 16 16"
+              width="16"
+              height="16"
+              aria-hidden="true"
             >
-              <span
-                class="tw-flex tw-h-5 tw-w-full tw-items-center tw-justify-center"
-                aria-hidden="true"
-              >
-                <span
-                  class="tw-block tw-rounded-[2px] tw-border-2 tw-border-current"
-                  :class="modelValue.title === ratio.title ? 'tw-opacity-90' : 'tw-opacity-55'"
-                  :style="{
-                    width: `${aspectIconSize(ratio.title, EXTRA_ICON_MAX_PX).width}px`,
-                    height: `${aspectIconSize(ratio.title, EXTRA_ICON_MAX_PX).height}px`,
-                  }"
-                />
-              </span>
-              <span class="tw-leading-none">{{ ratio.title }}</span>
-            </button>
-          </div>
+              <rect
+                :x="triggerIcon.x"
+                :y="triggerIcon.y"
+                :width="triggerIcon.width"
+                :height="triggerIcon.height"
+                rx="2"
+                :stroke-dasharray="isAutoSelected ? '3 2' : undefined"
+              />
+            </svg>
+            <span data-testid="aspect-trigger-value" class="tw-tabular-nums">{{
+              modelValue.title
+            }}</span>
+            <ChevronCaret :open="isOpen" />
+          </span>
+        </button>
+      </template>
+
+      <div class="aspect-panel" data-testid="aspect-panel">
+        <AspectRatioPreview :title="previewed.title" :name="previewed.name" />
+        <span class="tw-sr-only" aria-live="polite">{{ liveLabel }}</span>
+        <div
+          class="aspect-chips"
+          role="listbox"
+          aria-label="Aspect ratio"
+          @keydown="onListKeydown"
+          @pointerleave="hovered = null"
+          @focusout="onListFocusOut"
+        >
+          <button
+            v-for="ratio in orderedOptions"
+            :key="ratio.title"
+            type="button"
+            role="option"
+            class="aspect-chip"
+            :data-testid="`aspect-${ratio.title}`"
+            :aria-selected="modelValue.title === ratio.title"
+            :aria-label="`${ratio.name} ${ratio.title}`"
+            @pointerenter="onChipPointerEnter($event, ratio)"
+            @focus="hovered = ratio"
+            @click="commit(ratio)"
+          >
+            {{ ratio.title === 'auto' ? 'Auto' : ratio.title }}
+          </button>
         </div>
       </div>
-    </div>
+    </Popover>
   </div>
 </template>
 
 <style scoped>
-/* Height via grid-template-rows — transform/opacity-friendly expand without animating height */
-.aspect-more-panel {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 320ms cubic-bezier(0.16, 1, 0.3, 1);
+/* Popover's wrapper is inline-block; the trigger row must span the rail. */
+.aspect-root :deep(> .tw-inline-block) {
+  display: block;
+  width: 100%;
 }
 
-.aspect-more-panel[data-open='true'] {
-  grid-template-rows: 1fr;
+.aspect-trigger {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  border: 1px solid rgb(var(--tw-hairline));
+  border-radius: 0.5rem;
+  background: rgb(var(--tw-surface-2));
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    transform 150ms ease;
 }
 
-.aspect-more-panel__inner {
-  overflow: hidden;
-  min-height: 0;
+.aspect-trigger:hover {
+  border-color: rgb(var(--tw-accent) / 0.4);
+  background: rgb(var(--tw-surface-3));
+}
+
+.aspect-trigger:active {
+  transform: scale(0.985);
+}
+
+.aspect-trigger:focus-visible,
+.aspect-chip:focus-visible {
+  outline: 2px solid rgb(var(--tw-accent));
+  outline-offset: 3px;
+}
+
+.aspect-trigger__icon rect {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.aspect-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: min(15rem, calc(100vw - 4rem));
+}
+
+.aspect-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.aspect-chip {
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  border: 1px solid rgb(var(--tw-hairline));
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--tw-ink-muted));
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease,
+    transform 150ms ease;
+}
+
+.aspect-chip:hover {
+  color: rgb(var(--tw-ink));
+  border-color: rgb(var(--tw-accent) / 0.5);
+}
+
+.aspect-chip:active {
+  transform: scale(0.95);
+}
+
+.aspect-chip[aria-selected='true'] {
+  background: rgb(var(--tw-ink));
+  border-color: rgb(var(--tw-ink));
+  color: rgb(var(--tw-canvas));
+}
+
+@media (max-width: 767.98px) {
+  .aspect-trigger {
+    min-height: 2.75rem;
+  }
+
+  .aspect-chip {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .aspect-more-panel {
+  .aspect-trigger,
+  .aspect-chip {
     transition: none;
+  }
+
+  .aspect-trigger:active,
+  .aspect-chip:active {
+    transform: none;
   }
 }
 </style>

@@ -33,6 +33,9 @@ function makeMockClient() {
             create: vi.fn(),
             retrieve: vi.fn(),
         },
+        subscriptions: {
+            update: vi.fn(),
+        },
         webhooks: {
             unwrap: vi.fn(),
         },
@@ -262,6 +265,43 @@ describe("createDodoPaymentProvider", () => {
         const status = await provider.getSessionStatus("cks_1")
         expect(status.paymentId).toBeNull()
         expect(status.status).toBe(PAYMENT_STATUS.COMPLETED)
+    })
+
+    it.each([true, false])(
+        "sets cancel_at_next_billing_date to %s on the Dodo subscription",
+        async (cancelAtPeriodEnd) => {
+            const client = makeMockClient()
+            client.subscriptions.update.mockResolvedValue({})
+
+            const provider = createDodoPaymentProvider(client as never)
+            await provider.setSubscriptionCancellation("sub_1", cancelAtPeriodEnd)
+
+            expect(client.subscriptions.update).toHaveBeenCalledWith("sub_1", {
+                cancel_at_next_billing_date: cancelAtPeriodEnd,
+            })
+        },
+    )
+
+    it("wraps subscription update failures as ProviderApiError", async () => {
+        const client = makeMockClient()
+        client.subscriptions.update.mockRejectedValue(new Error("dodo 500"))
+
+        const provider = createDodoPaymentProvider(client as never)
+        await expect(provider.setSubscriptionCancellation("sub_1", true)).rejects.toMatchObject({
+            name: "ProviderApiError",
+            message: "dodo 500",
+        })
+    })
+
+    it("uses the default message when the subscription update rejection is not an Error", async () => {
+        const client = makeMockClient()
+        client.subscriptions.update.mockRejectedValue("broken")
+
+        const provider = createDodoPaymentProvider(client as never)
+        await expect(provider.setSubscriptionCancellation("sub_1", false)).rejects.toMatchObject({
+            name: "ProviderApiError",
+            message: "Dodo subscription cancellation update failed",
+        })
     })
 
     it("wraps retrieve failures as ProviderApiError", async () => {

@@ -34,12 +34,14 @@ export type { Model } from './model';
 export type ImageBody = {
   jobId: string;
   modelId: string;
-  modelName: string;
+  /** Omitted when the caller has no display name; the store falls back to the registry label. */
+  modelName?: string;
   prompt: string;
-  noOfOutputs: number;
+  /** The four optional fields are present only when the model supports them. */
+  noOfOutputs?: number;
   outputQuality?: number;
-  aspectRatio: string;
-  outputFormat: string;
+  aspectRatio?: string;
+  outputFormat?: string;
   imageType: string;
   /** Set only by flagged surfaces that reuse image generation, so the API can gate them. */
   source?: GenerationSource;

@@ -174,8 +174,33 @@ describe('useGenerateStore', () => {
     expect(body.prompt).toBe('');
     expect(body.numOfOutputs).toBe(1);
     expect(body.outputQuality).toBe(70);
+    expect(body.modelName).toBe('Flux Dev');
     expect(store.activePrompt).toBe('');
     expect(store.retryByFeature.image).toBeUndefined();
+  });
+
+  it('generateImage labels a Flux Schnell job from the registry so its failed card reads "Flux Schnell"', async () => {
+    const store = useGenerateStore();
+    await store.generateImage({ ...imageBody, modelId: 'FLUX_QUICK', modelName: undefined });
+    const body = JSON.parse(vi.mocked(useFetch).mock.calls[0][1]!.body as string);
+    expect(body.modelName).toBe('Flux Schnell');
+  });
+
+  it('generateImage sends the aspect ratio Flux Schnell supports', async () => {
+    const store = useGenerateStore();
+    await store.generateImage({ ...imageBody, modelId: 'FLUX_QUICK' });
+    const body = JSON.parse(vi.mocked(useFetch).mock.calls[0][1]!.body as string);
+    expect(body.aspectRatio).toBe('1:1');
+  });
+
+  it('generateImage drops fields an unsupporting model would reject', async () => {
+    const store = useGenerateStore();
+    await store.generateImage({ ...imageBody, modelId: 'Z_IMAGE_TURBO' });
+    const body = JSON.parse(vi.mocked(useFetch).mock.calls[0][1]!.body as string);
+    expect(body).not.toHaveProperty('aspectRatio');
+    expect(body).not.toHaveProperty('numOfOutputs');
+    expect(body).not.toHaveProperty('outputQuality');
+    expect(body.outputFormat).toBe('png');
   });
 
   it('generateImage omits outputQuality for models that do not support it', async () => {

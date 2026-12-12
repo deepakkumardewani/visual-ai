@@ -159,13 +159,13 @@ describe("buildModelInput re-export", () => {
         vi.clearAllMocks()
     })
 
-    it("FLUX_QUICK includes prompt/format/quality/num_outputs but excludes aspect_ratio", () => {
+    it("FLUX_QUICK includes prompt/aspect_ratio/format/quality/num_outputs", () => {
         const input = buildModelInput("FLUX_QUICK", BASE_PARAMS)
         expect(input.prompt).toBe("a photo of a cat")
         expect(input.output_format).toBe("jpg")
         expect(input.output_quality).toBe(80)
         expect(input.num_outputs).toBe(2)
-        expect(input.aspect_ratio).toBeUndefined()
+        expect(input.aspect_ratio).toBe(BASE_PARAMS.aspectRatio)
     })
 
     it("FLUX_BASIC includes aspect_ratio, num_outputs, and output_quality", () => {

@@ -2,35 +2,20 @@
 
 > Research doc for expanding the model catalog in the Visual-AI UI and improving the Dashboard layout.
 > Pricing & schema pulled live from the Replicate API + public model pages (Replicate). All prices in USD.
-> **No code was changed** — this is reference only.
+> Sections 2, 3 and 5 are research notes on candidate models. Sections 1 and 4 describe what the app ships today and are kept in step with the registry and `models.schema.json`.
 
 ---
 
 ## 1. Current models (today)
 
-Source: [demo-api/src/utils/constants.ts](demo-api/src/utils/constants.ts) → `MODEL_IDS`.
+Source of truth: [`MODEL_REGISTRY`](packages/shared/src/models/registry.ts) in `packages/shared`. Every key it exposes is listed in section 4, grouped by role. The UI model pickers and the API read the same registry, so a model is "in the UI" exactly when it is a registry key.
 
-| Key                                    | Replicate model                               | Role                                       |
-| -------------------------------------- | --------------------------------------------- | ------------------------------------------ |
-| `FLUX_QUICK`                           | `black-forest-labs/flux-schnell`              | Fast text→image                            |
-| `FLUX_BASIC`                           | `black-forest-labs/flux-dev`                  | Standard text→image                        |
-| `FLUX_PRO`                             | `black-forest-labs/flux-pro`                  | Premium text→image (locked behind `isPro`) |
-| `FLUX_1_1_PRO`                         | `black-forest-labs/flux-1.1-pro`              | Premium text→image                         |
-| `FLUX_REALISM`                         | `xlabs-ai/flux-dev-realism`                   | Realism LoRA                               |
-| `UPSCALE_IMAGE`                        | `philz1337x/clarity-upscaler`                 | Upscale utility                            |
-| `COLORIZE_BASIC` / `COLORIZE_ADVANCED` | `deoldify` / `ddcolor`                        | Colorize utility                           |
-| `REVIVE` / `OLD_PHOTOS`                | `gfpgan` / `bringing-old-photos-back-to-life` | Restore utility                            |
+**How the web app feeds the API** (image path):
 
-**How the FE feeds the BE today** (text→image path):
-
-- UI controls: `Mode` (model), `AspectRatio`, `ImageFormat`, `OutputQuality`, `ImageVariation` (num outputs) — all in [visual-ai/src/components/Aside/](visual-ai/src/components/Aside/).
-- Premium gating: items with `isPro: true` redirect non-pro users to `/pricing` (`Mode.vue`, `AspectRatio.vue`).
-- BE input shape ([generateRouteHelpers.ts](demo-api/src/helpers/generateRouteHelpers.ts) `processAIImage`):
-  ```ts
-  input = { prompt, output_quality, aspect_ratio, output_format };
-  // num_outputs added EXCEPT for FLUX_PRO / FLUX_1_1_PRO
-  ```
-- So the current contract assumes every model accepts `prompt`, `aspect_ratio`, `output_format`, `output_quality`, `num_outputs`. **Several new models below break this assumption** (use `resolution`/`size`/`image_input` instead) — see §4.
+- UI controls: model, aspect ratio, output format, output quality and number of outputs, in `apps/web/src/components/Dashboard/Sidebar/`. Controls the selected model does not support are hidden.
+- Premium gating: items with `isPro: true` redirect non-pro users to `/pricing`.
+- Web payload: `buildImageGenerateBody` sends only the fields the selected model's registry `fields` declare (`apps/web/src/utils/modelPayload.ts`).
+- API input: `validateModelParams` rejects invalid values and drops unsupported placeholder fields, then `buildModelInput` (`apps/api/src/lib/model-input.ts`) builds the Replicate input from the registry. There is no fixed five-field contract: each model accepts only the inputs in its registry `fields`.
 
 ---
 
@@ -72,35 +57,85 @@ Higher-priced / flagship models are flagged **Premium** (suggested `isPro: true`
 
 ---
 
-## 4. Supported properties (schema) — what each model accepts
+## 4. Supported properties (schema) - what each model accepts
 
-✅ = supported · — = not supported. Custom W×H = accepts raw `width`/`height` ints. "Edit/Ref" = accepts input image(s) for editing or reference.
+The full per-model property list (type, `required`, `default`, `enum`, `min`/`max`, description and our `ourParam` mapping) lives in [`packages/shared/src/models/models.schema.json`](packages/shared/src/models/models.schema.json). It is generated from each model's public Replicate schema page (`https://replicate.com/<owner>/<model>/api/schema`), never hand-written:
 
-| Model                      | prompt | Custom W×H   | Resolution preset      | Aspect ratio     | Output format | Edit / Ref input       | Multi-output          |
-| -------------------------- | ------ | ------------ | ---------------------- | ---------------- | ------------- | ---------------------- | --------------------- |
-| flux-fast                  | ✅     | —            | `image_size` (int)     | ✅ 11            | png/jpg/webp  | —                      | —                     |
-| p-image                    | ✅     | ✅ 256–1440  | —                      | ✅ 8 (+custom)   | —             | LoRA weights           | —                     |
-| grok-imagine-image         | ✅     | —            | —                      | ✅ 15 (+auto)    | —             | ✅ `image`             | —                     |
-| z-image-turbo              | ✅     | ✅ 64–2048   | —                      | —                | png/jpg/webp  | —                      | —                     |
-| seedream-4                 | ✅     | ✅ 1024–4096 | `size` 1K/2K/4K        | ✅ 8             | —             | ✅ `image_input`       | ✅ `max_images`       |
-| flux-2-dev                 | ✅     | ✅ 256–1440  | —                      | ✅ 11            | webp/jpg/png  | ✅ `input_images`      | —                     |
-| flux-2-pro                 | ✅     | ✅ 256–2048  | 0.5–4 MP               | ✅ 11            | webp/jpg/png  | ✅ `input_images` (×8) | —                     |
-| flux-kontext-pro           | ✅     | —            | —                      | ✅ 13            | jpg/png       | ✅ `input_image`       | —                     |
-| grok-imagine-image-quality | ✅     | —            | `resolution` 1k/2k     | ✅ 15            | —             | —                      | —                     |
-| nano-banana-2              | ✅     | —            | `resolution` 1K/2K/4K  | ✅ 14            | jpg/png       | ✅ `image_input`       | —                     |
-| imagen-4-ultra             | ✅     | —            | `image_size` 1K/2K     | ✅ 5             | jpg/png       | —                      | —                     |
-| flux-2-max ⭐              | ✅     | ✅ 256–2048  | 0.5–4 MP               | ✅ 11            | webp/jpg/png  | ✅ `input_images`      | —                     |
-| flux-kontext-max ⭐        | ✅     | —            | —                      | ✅ 13            | jpg/png       | ✅ `input_image`       | —                     |
-| gpt-image-2 ⭐             | ✅     | —            | exact sizes via aspect | ✅ + pixel sizes | png/jpeg/webp | ✅ `input_images`      | ✅ `number_of_images` |
-| nano-banana-pro ⭐         | ✅     | —            | `resolution` 1K/2K/4K  | ✅ 10            | jpg/png       | ✅ `image_input`       | —                     |
+```bash
+node scripts/sync-model-schemas.mjs --model <KEY>   # refresh one model
+node scripts/sync-model-schemas.mjs --check         # exit 1 when the JSON has drifted
+```
 
-### Integration notes for Visual-AI (current contract vs. new models)
+The tables below list every registry key with its required inputs and the inputs the app maps from UI controls. Consult the JSON for enums, ranges and defaults.
 
-- **Drop-in (match today's `aspect_ratio` + `output_format` contract):** `flux-2-dev`, `flux-2-pro`, `flux-2-max`, `flux-fast`, `kontext-pro`, `kontext-max`, `imagen-4-ultra`, `grok-imagine-image`.
-- **Need a param adapter** (no `output_format`, or use `resolution`/`size`/`image_size` instead of `aspect_ratio`): `z-image-turbo` (no aspect, uses W×H), `seedream-4` (`size`), `nano-banana-2` / `nano-banana-pro` (`resolution`, no quality), `grok-imagine-image-quality` (`resolution`).
-- **`num_outputs` is not universal** — only `seedream-4` (`max_images`) and `gpt-image-2` (`number_of_images`) batch; most new models return a single image (same exception you already special-case for `FLUX_PRO`).
-- **Editing-capable models** (`kontext-*`, `seedream-4`, `nano-banana-*`, `gpt-image-2`, `flux-2-*`) accept image input — these could power a future "edit / reference image" mode beyond the current text-only `Prompt`.
-- **`output_quality`** (the FE `OutputQuality` slider) is only meaningful for the Flux-1 family; most new models ignore it.
+### Image generation
+
+| Key                    | Replicate model                                                                              | Required inputs | Inputs we map from the UI                                                        |
+| ---------------------- | -------------------------------------------------------------------------------------------- | --------------- | -------------------------------------------------------------------------------- |
+| `FLUX_QUICK`           | `black-forest-labs/flux-schnell`                                                             | `prompt`        | `prompt`, `aspect_ratio`, `num_outputs`, `output_format`, `output_quality`       |
+| `FLUX_BASIC`           | `black-forest-labs/flux-dev`                                                                 | `prompt`        | `prompt`, `aspect_ratio`, `num_outputs`, `output_format`, `output_quality`       |
+| `FLUX_PRO`             | `black-forest-labs/flux-pro`                                                                 | `prompt`        | `aspect_ratio`, `output_format`, `prompt`                                        |
+| `FLUX_1_1_PRO`         | `black-forest-labs/flux-1.1-pro`                                                             | `prompt`        | `aspect_ratio`, `output_format`, `prompt`                                        |
+| `FLUX_REALISM`         | `xlabs-ai/flux-dev-realism:39b3434f194f87a900d1bc2b6d4b983e90f0dde1d5022c27b52c143d670758fa` | —               | `prompt`, `num_outputs`, `output_format`, `output_quality`                       |
+| `FLUX_FAST`            | `prunaai/flux-fast`                                                                          | `prompt`        | `prompt`, `aspect_ratio`, `output_format`                                        |
+| `P_IMAGE`              | `prunaai/p-image`                                                                            | `prompt`        | `prompt`, `aspect_ratio`, `width`, `height`                                      |
+| `Z_IMAGE_TURBO`        | `prunaai/z-image-turbo`                                                                      | `prompt`        | `prompt`, `height`, `width`, `output_format`                                     |
+| `GROK_IMAGINE`         | `xai/grok-imagine-image`                                                                     | `prompt`        | `prompt`, `image`, `aspect_ratio`                                                |
+| `GROK_IMAGINE_QUALITY` | `xai/grok-imagine-image-quality`                                                             | `prompt`        | `prompt`, `aspect_ratio`, `resolution`                                           |
+| `SEEDREAM_4`           | `bytedance/seedream-4`                                                                       | `prompt`        | `prompt`, `image_input`, `size`, `aspect_ratio`, `width`, `height`, `max_images` |
+| `FLUX_2_DEV`           | `black-forest-labs/flux-2-dev`                                                               | `prompt`        | `prompt`, `input_images`, `aspect_ratio`, `width`, `height`, `output_format`     |
+| `FLUX_2_PRO`           | `black-forest-labs/flux-2-pro`                                                               | `prompt`        | `prompt`, `input_images`, `aspect_ratio`, `width`, `height`, `output_format`     |
+| `FLUX_KONTEXT_PRO`     | `black-forest-labs/flux-kontext-pro`                                                         | `prompt`        | `prompt`, `input_image`, `aspect_ratio`, `output_format`                         |
+| `FLUX_2_MAX`           | `black-forest-labs/flux-2-max`                                                               | `prompt`        | `prompt`, `input_images`, `aspect_ratio`, `width`, `height`, `output_format`     |
+| `FLUX_KONTEXT_MAX`     | `black-forest-labs/flux-kontext-max`                                                         | `prompt`        | `prompt`, `input_image`, `aspect_ratio`, `output_format`                         |
+| `NANO_BANANA_2`        | `google/nano-banana-2`                                                                       | `prompt`        | `prompt`, `image_input`, `aspect_ratio`, `resolution`, `output_format`           |
+| `IMAGEN_4_ULTRA`       | `google/imagen-4-ultra`                                                                      | —               | —                                                                                |
+| `NANO_BANANA_PRO`      | `google/nano-banana-pro`                                                                     | `prompt`        | `prompt`, `image_input`, `aspect_ratio`, `resolution`, `output_format`           |
+| `GPT_IMAGE_2`          | `openai/gpt-image-2`                                                                         | `prompt`        | `prompt`, `aspect_ratio`, `input_images`, `number_of_images`, `output_format`    |
+
+### Image utilities (upscale, colorize, restore, background removal)
+
+| Key                   | Replicate model                                                                                               | Required inputs             | Inputs we map from the UI                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------- | ------------------------------------------ |
+| `UPSCALE_IMAGE`       | `philz1337x/clarity-upscaler:dfad41707589d68ecdccd1dfa600d55a208f9310748e44bfe35b4a6291453d5e`                | `image`                     | `image`, `prompt`                          |
+| `COLORIZE_BASIC`      | `arielreplicate/deoldify_image:0da600fab0c45a66211339f1c16b71345d22f26ef5fea3dca1bb90bb5711e950`              | `input_image`, `model_name` | `input_image`                              |
+| `COLORIZE_ADVANCED`   | `piddnad/ddcolor:ca494ba129e44e45f661d6ece83c4c98a9a7c774309beca01429b58fce8aa695`                            | `image`                     | `image`                                    |
+| `REVIVE`              | `tencentarc/gfpgan:0fbacf7afc6c144e5be9767cff80f25aff23e52b0708f17e20f9879b2f21516c`                          | `img`                       | `img`                                      |
+| `OLD_PHOTOS`          | `microsoft/bringing-old-photos-back-to-life:c75db81db6cbd809d93cc3b7e7a088a351a3349c9fa02b6d393e35e0d51ba799` | `image`                     | `image`                                    |
+| `BACKGROUND_REMOVER`  | `851-labs/background-remover:a029dff38972b5fda4ec5d75d7d1cd25aeff621d2cf4946a41055d7db66b80bc`                | `image`                     | `image`                                    |
+| `UPSCALE_REAL_ESRGAN` | `nightmareai/real-esrgan:b3ef194191d13140337468c916c2c5b96dd0cb06dffc032a022a31807f6a5ea8`                    | `image`                     | `image`, `scale`                           |
+| `UPSCALE_PRUNA`       | `prunaai/p-image-upscale:b998e77850c393ccddb1a4c32e5c298c91f89f2af9d9fc72bb85e1949fd80ae3`                    | `image`                     | `image`, `factor`, `output_format`         |
+| `UPSCALE_RECRAFT`     | `recraft-ai/recraft-crisp-upscale`                                                                            | `image`                     | `image`                                    |
+| `UPSCALE_GOOGLE`      | `google/upscaler`                                                                                             | —                           | —                                          |
+| `UPSCALE_CLARITY_PRO` | `philz1337x/clarity-pro-upscaler:8e33eb474936d75d3ceaa787f3e66f5ba16f35db0853a7697a4ca4e5fc14b6cd`            | `image`                     | `image`, `scale_factor`, `output_format`   |
+| `UPSCALE_TOPAZ`       | `topazlabs/image-upscale`                                                                                     | `image`                     | `image`, `upscale_factor`, `output_format` |
+
+### Media (music, speech, video, tools)
+
+| Key                       | Replicate model                                                                                 | Required inputs    | Inputs we map from the UI                                                                                                                                                                                                                         |
+| ------------------------- | ----------------------------------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LYRIA_2`                 | `google/lyria-2`                                                                                | `prompt`           | `prompt`, `negative_prompt`, `seed`                                                                                                                                                                                                               |
+| `MINIMAX_MUSIC_26`        | `minimax/music-2.6`                                                                             | —                  | `lyrics`, `prompt`, `is_instrumental`, `lyrics_optimizer`, `sample_rate`, `bitrate`, `output_format`                                                                                                                                              |
+| `MINIMAX_MUSIC_15`        | `minimax/music-1.5`                                                                             | `prompt`, `lyrics` | `prompt`, `lyrics`, `sample_rate`, `bitrate`, `output_format`                                                                                                                                                                                     |
+| `STABLE_AUDIO_25`         | `stability-ai/stable-audio-2.5`                                                                 | `prompt`           | `seed`, `steps`, `prompt`, `duration`, `cfg_scale`                                                                                                                                                                                                |
+| `IMAGE_WATERMARK`         | `littletry/image-watermark:e653be4c31a75f7f7327dee68500cd58f9bfe3cf57778488e28a739e8fb76f1c`    | `image`            | `image`, `watermark`, `watermark_text`, `mode`, `position`, `position_x`, `position_y`, `scale`, `opacity`, `margin`, `rotation`, `tile_spacing_x`, `tile_spacing_y`, `shadow`, `backing_plate`, `output_format`, `quality`, `preserve_metadata`  |
+| `AUTOCAPTION`             | `fictions-ai/autocaption:18a45ff0d95feb4449d192bbdc06b4a6df168fa33def76dfc51b78ae224b599b`      | `video_file_input` | `video_file_input`, `transcript_file_input`, `output_video`, `output_transcript`, `subs_position`, `color`, `highlight_color`, `fontsize`, `MaxChars`, `opacity`, `font`, `stroke_color`, `stroke_width`, `kerning`, `right_to_left`, `translate` |
+| `VIDEO_WATERMARK`         | `charlesmccarthy/addwatermark:f274d1efdd9d249cef68fccd028d70e4134b2d59f2b02b42a4e78350849d0e57` | `video`            | `video`, `size`, `watermark`                                                                                                                                                                                                                      |
+| `INWORLD_TTS_2`           | `inworld/realtime-tts-2`                                                                        | `text`             | `text`, `voice_id`, `language`, `temperature`, `audio_format`, `sample_rate`, `speaking_rate`, `text_normalization`                                                                                                                               |
+| `INWORLD_TTS_15_MAX`      | `inworld/realtime-tts-1.5-max`                                                                  | `text`             | `text`, `voice_id`, `temperature`, `audio_format`, `sample_rate`, `speaking_rate`, `text_normalization`                                                                                                                                           |
+| `MINIMAX_SPEECH_28_HD`    | `minimax/speech-2.8-hd`                                                                         | `text`             | `text`, `voice_id`, `speed`, `volume`, `pitch`, `emotion`, `english_normalization`, `sample_rate`, `bitrate`, `audio_format`, `channel`, `subtitle_enable`, `language_boost`                                                                      |
+| `MINIMAX_SPEECH_28_TURBO` | `minimax/speech-2.8-turbo`                                                                      | `text`             | `text`, `voice_id`, `speed`, `volume`, `pitch`, `emotion`, `english_normalization`, `sample_rate`, `bitrate`, `audio_format`, `channel`, `subtitle_enable`, `language_boost`                                                                      |
+| `CHATTERBOX_TURBO`        | `resemble-ai/chatterbox-turbo`                                                                  | `text`             | `text`, `voice`, `temperature`, `top_p`, `top_k`, `repetition_penalty`, `seed`                                                                                                                                                                    |
+| `MINIMAX_VOICE_CLONE`     | `minimax/voice-cloning`                                                                         | `voice_file`       | `voice_file`, `model`, `accuracy`                                                                                                                                                                                                                 |
+| `P_VIDEO`                 | `prunaai/p-video`                                                                               | `prompt`           | `prompt`, `image`, `last_frame_image`, `audio`, `duration`, `aspect_ratio`, `resolution`, `fps`, `draft`, `prompt_upsampling`, `save_audio`, `seed`                                                                                               |
+| `WAN_3`                   | `alibaba/wan-3`                                                                                 | `prompt`           | `prompt`, `image`, `negative_prompt`, `resolution`, `aspect_ratio`, `duration`, `enable_prompt_expansion`, `seed`                                                                                                                                 |
+
+### Integration notes
+
+- `num_outputs` is not universal: only models whose registry `fields` declare `numOutputs` batch, and the UI hides the control for the rest.
+- `output_quality` only applies to the Flux 1 family; most newer models ignore it.
+- Models that use `resolution`, `size` or width/height instead of `aspect_ratio` are declared that way in the registry and in the JSON.
+- Editing-capable models accept reference images through their own input key (`image`, `image_input`, `input_images`, ...); the registry `imageInput` field records which one.
 
 ---
 

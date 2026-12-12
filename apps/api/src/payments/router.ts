@@ -7,12 +7,20 @@ import { BadRequestError } from "../lib/errors.js"
 import { PAYMENTS_MESSAGES } from "./constants.js"
 import { resolveCountry } from "./geo.js"
 import { buildPrices } from "./prices.js"
-import { AlreadySubscribedError, ProviderApiError, UnknownPackError } from "./errors.js"
 import {
+    AlreadySubscribedError,
+    NotSubscribedError,
+    ProviderApiError,
+    UnknownPackError,
+} from "./errors.js"
+import {
+    cancelSubscription,
     createCheckout,
     createSubscriptionCheckout,
     getCheckoutSessionStatus,
     listPaymentsForUser,
+    resumeSubscription,
+    type SubscriptionCancellationState,
 } from "./service.js"
 
 export const paymentsApiRouter = Router()
@@ -145,4 +153,38 @@ paymentsApiRouter.get(
             throw error
         }
     }),
+)
+
+function subscriptionCancellationRoute(
+    action: (userId: string) => Promise<SubscriptionCancellationState>,
+) {
+    return asyncHandler(async (req: Request, res: Response) => {
+        const userId = getUserIdOrRespondUnauthorized(req, res)
+        if (!userId) {
+            return
+        }
+
+        try {
+            res.status(200).json(await action(userId))
+        } catch (error) {
+            if (error instanceof NotSubscribedError) {
+                res.status(409).json({ message: error.message })
+                return
+            }
+            if (error instanceof ProviderApiError) {
+                res.status(502).json({ message: PAYMENTS_MESSAGES.PROVIDER_UNAVAILABLE })
+                return
+            }
+            throw error
+        }
+    })
+}
+
+paymentsApiRouter.post(
+    "/payments/subscription/cancel",
+    subscriptionCancellationRoute(cancelSubscription),
+)
+paymentsApiRouter.post(
+    "/payments/subscription/resume",
+    subscriptionCancellationRoute(resumeSubscription),
 )

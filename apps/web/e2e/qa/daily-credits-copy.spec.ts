@@ -56,8 +56,9 @@ test.describe('daily credits copy (Free = 30)', () => {
 
     await page.goto('/profile');
     const card = page.getByRole('region', { name: 'Credits' });
-    await expect(card).toContainText(`${FREE_DAILY}/${FREE_DAILY} daily`);
-    await expect(card).toContainText(`${PERSISTENT} persistent`);
+    await expect(card).toContainText(`${FREE_DAILY} of ${FREE_DAILY}`);
+    await expect(card).toContainText('Purchased');
+    await expect(card).toContainText(`${PERSISTENT}`);
     await snap('profile-card');
     await page.screenshot({ path: shotPath('profile-card'), fullPage: true });
   });
@@ -112,10 +113,10 @@ test.describe('daily credits copy (Free = 30)', () => {
     await stubBalances(page, { credits: PERSISTENT, dailyCredits: FREE_DAILY });
     await page.goto('/profile');
     const card = page.getByRole('region', { name: 'Credits' });
-    await expect(card).toContainText(`${FREE_DAILY}/${FREE_DAILY} daily`);
+    await expect(card).toContainText(`${FREE_DAILY} of ${FREE_DAILY}`);
 
     await page.reload();
-    await expect(card).toContainText(`${FREE_DAILY}/${FREE_DAILY} daily`);
+    await expect(card).toContainText(`${FREE_DAILY} of ${FREE_DAILY}`);
     await expect(page.getByText(/NaN|undefined/)).toHaveCount(0);
   });
 });

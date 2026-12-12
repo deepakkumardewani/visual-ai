@@ -1,6 +1,4 @@
 import {
-  FeatureType,
-  type FeatureFlagKey,
   getHistoryFullLevel,
   HISTORY_CAP,
   type HistoryFullLevel,
@@ -23,48 +21,6 @@ const MEDIA_ASSETS_PATH = '/media/assets';
 const MEDIA_PAGE_SIZE = 50;
 /** Hard stop so a misbehaving cursor can never loop forever. */
 const MEDIA_MAX_PAGES = 20;
-
-export type HistoryChip = 'all' | 'images' | 'song' | 'music' | 'speech' | 'video' | 'tools';
-
-export const HISTORY_CHIPS: ReadonlyArray<{ id: HistoryChip; label: string }> = [
-  { id: 'all', label: 'All' },
-  { id: 'images', label: 'Images' },
-  { id: 'song', label: 'Song' },
-  { id: 'music', label: 'Music' },
-  { id: 'speech', label: 'Speech' },
-  { id: 'video', label: 'Video' },
-  { id: 'tools', label: 'Tools' },
-];
-
-/** Flags that gate each media chip; a chip shows while any of its surfaces is on. */
-const CHIP_FLAGS: Record<Exclude<HistoryChip, 'all' | 'images'>, readonly FeatureFlagKey[]> = {
-  song: ['song'],
-  music: ['music'],
-  speech: ['speech'],
-  video: ['video'],
-  tools: ['image-watermark', 'video-watermark', 'autocaption'],
-};
-
-/** Chips whose surfaces are on; 'all' and 'images' always stay. */
-export function visibleHistoryChips(
-  isEnabled: (key: FeatureFlagKey) => boolean,
-): ReadonlyArray<{ id: HistoryChip; label: string }> {
-  return HISTORY_CHIPS.filter(
-    (chip) =>
-      chip.id === 'all' ||
-      chip.id === 'images' ||
-      CHIP_FLAGS[chip.id].some((flag) => isEnabled(flag)),
-  );
-}
-
-/** Media features each chip shows; sketch results are normal images and sit under Images (G11). */
-const CHIP_MEDIA_FEATURES: Record<Exclude<HistoryChip, 'all' | 'images'>, readonly string[]> = {
-  song: [FeatureType.SONG],
-  music: [FeatureType.MUSIC],
-  speech: [FeatureType.SPEECH],
-  video: [FeatureType.VIDEO],
-  tools: [FeatureType.WATERMARK_IMAGE, FeatureType.WATERMARK_VIDEO, FeatureType.AUTOCAPTION],
-};
 
 export type HistoryItem =
   | { kind: 'image'; item: IImageObject }
@@ -99,12 +55,6 @@ export function mergeHistoryItems(
     ...media.map((item): HistoryItem => ({ kind: 'media', item })),
   ];
   return entries.sort((a, b) => getHistoryItemTime(b) - getHistoryItemTime(a));
-}
-
-export function matchesChip(entry: HistoryItem, chip: HistoryChip): boolean {
-  if (chip === 'all') return true;
-  if (chip === 'images') return entry.kind === 'image';
-  return entry.kind === 'media' && CHIP_MEDIA_FEATURES[chip].includes(entry.item.feature);
 }
 
 /** Splits out versions whose original is in `entries`; others stay top-level. */
@@ -148,7 +98,6 @@ export const useHistoryStore = defineStore('history', () => {
   const selectedSize = ref('medium');
   const searchQuery = ref('');
   const selectedFeatureTypes = ref<string[]>([]);
-  const activeChip = ref<HistoryChip>('all');
   const mediaAssets = ref<MediaAssetDto[]>([]);
   const isMediaLoading = ref(false);
   const isBulkDeleting = ref(false);
@@ -221,7 +170,6 @@ export const useHistoryStore = defineStore('history', () => {
     selectedSize,
     searchQuery,
     selectedFeatureTypes,
-    activeChip,
     mediaAssets,
     isMediaLoading,
     isBulkDeleting,

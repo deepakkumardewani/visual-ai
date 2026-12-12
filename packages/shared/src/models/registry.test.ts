@@ -6,6 +6,7 @@ import {
   findModelByReplicateId,
   getModelDefinition,
 } from './registry.js';
+import schemaJson from './models.schema.json';
 import { PREMIUM_MODEL_KEYS } from './plans.js';
 import { getModelKind } from './types.js';
 import type { MediaModelKey, ModelDefinition, ModelKey, ModelKind } from './types.js';
@@ -341,5 +342,123 @@ describe('FIXED_INPUTS', () => {
       if (withRules.includes(key)) continue;
       expect(FIXED_INPUTS[key]).toEqual({});
     }
+  });
+});
+
+// ── Replicate schema consistency (models.schema.json, synced by scripts/sync-model-schemas.mjs) ──
+
+interface SchemaInput {
+  name: string;
+  type: string | null;
+  required: boolean;
+  default: unknown;
+  enum: string[] | null;
+  min: number | null;
+  max: number | null;
+  ourParam: string | null;
+}
+
+interface SchemaEntry {
+  replicateId: string;
+  schemaUnavailable?: true;
+  inputs: SchemaInput[];
+}
+
+const MODEL_SCHEMAS = schemaJson as unknown as Record<string, SchemaEntry>;
+
+function schemaInput(key: ModelKey, name: string): SchemaInput {
+  const input = MODEL_SCHEMAS[key]?.inputs.find((candidate) => candidate.name === name);
+  if (!input)
+    throw new Error(`${key}: registry sends "${name}" but the Replicate schema has no such input`);
+  return input;
+}
+
+/** Schema enum that the registry values must come from; UI `jpg` maps to the API's `jpeg`. */
+function expectSubsetOfEnum(key: ModelKey, name: string, values: string[]) {
+  const allowed = schemaInput(key, name).enum;
+  expect(allowed, `${key}.${name} has no enum`).not.toBeNull();
+  const normalized = values.map((v) => (v === 'jpg' && allowed?.includes('jpeg') ? 'jpeg' : v));
+  expect(
+    normalized.filter((v) => !allowed?.includes(v)),
+    `${key}.${name}`,
+  ).toEqual([]);
+}
+
+describe('registry vs models.schema.json', () => {
+  const schemaKeys = Object.keys(MODEL_SCHEMAS).sort();
+  const registryKeys = Object.keys(MODEL_REGISTRY).sort();
+
+  it('has one schema entry per registry key and no extras', () => {
+    expect(schemaKeys).toEqual(registryKeys);
+  });
+
+  it('FLUX_QUICK accepts the flux-schnell aspect ratios and output_quality from 0', () => {
+    const { fields } = MODEL_REGISTRY.FLUX_QUICK;
+    expect(fields.aspectRatio?.values).toContain('21:9');
+    expect(fields.outputQuality?.min).toBe(0);
+  });
+
+  it('records the same replicate id as the registry', () => {
+    for (const key of registryKeys as ModelKey[]) {
+      expect(MODEL_SCHEMAS[key].replicateId, key).toBe(MODEL_REGISTRY[key].replicateId);
+    }
+  });
+
+  const checkable = (registryKeys as ModelKey[]).filter(
+    (key) => !MODEL_SCHEMAS[key]?.schemaUnavailable,
+  );
+
+  it.each(checkable)('%s: declared fields agree with the Replicate schema', (key) => {
+    const { fields, media } = MODEL_REGISTRY[key];
+    if (fields.prompt) schemaInput(key, 'prompt');
+    if (fields.aspectRatio) expectSubsetOfEnum(key, 'aspect_ratio', fields.aspectRatio.values);
+    if (fields.outputFormat) expectSubsetOfEnum(key, 'output_format', fields.outputFormat.values);
+    if (fields.resolution) {
+      expectSubsetOfEnum(key, fields.resolution.inputKey, fields.resolution.values);
+    }
+    if (fields.outputQuality) {
+      const quality = schemaInput(key, 'output_quality');
+      expect({ min: quality.min, max: quality.max }).toEqual(fields.outputQuality);
+    }
+    if (fields.numOutputs) {
+      const outputs = schemaInput(key, fields.numOutputs.inputKey);
+      expect(fields.numOutputs.max).toBeLessThanOrEqual(outputs.max ?? Infinity);
+    }
+    if (fields.dimensions) {
+      for (const name of ['width', 'height']) {
+        const side = schemaInput(key, name);
+        expect(fields.dimensions.min, `${key}.${name} min`).toBeGreaterThanOrEqual(
+          side.min ?? -Infinity,
+        );
+        expect(fields.dimensions.max, `${key}.${name} max`).toBeLessThanOrEqual(
+          side.max ?? Infinity,
+        );
+      }
+    }
+    if (fields.imageInput) {
+      const image = schemaInput(key, fields.imageInput.inputKey);
+      expect(image.type?.startsWith('array'), `${key} imageInput array`).toBe(
+        fields.imageInput.array,
+      );
+    }
+    if (fields.scale) {
+      schemaInput(key, fields.scale.inputKey);
+      for (const extraKey of Object.keys(fields.scale.extraInput ?? {})) schemaInput(key, extraKey);
+    }
+    for (const { inputKey } of Object.values(media?.inputs ?? {})) schemaInput(key, inputKey);
+  });
+
+  it.each(checkable)('%s: every required input without a default is sent', (key) => {
+    const { media } = MODEL_REGISTRY[key];
+    const forced = new Set([
+      ...Object.keys(MODEL_REGISTRY[key].fixedInput ?? {}),
+      ...Object.keys(media?.fixedInputs.send ?? {}),
+      ...(media?.fixedInputs.alwaysSend ?? []),
+    ]);
+    const unsent = MODEL_SCHEMAS[key].inputs
+      .filter((input) => input.required && input.default === null)
+      .filter((input) => !input.ourParam && !forced.has(input.name))
+      .map((input) => input.name);
+    expect(unsent).toEqual([]);
   });
 });
