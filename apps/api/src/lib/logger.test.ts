@@ -9,7 +9,7 @@ const envMock = vi.hoisted(() => ({
     NODE_ENV: "test" as string,
     LOG_LEVEL: "debug" as string,
     AXIOM_TOKEN: undefined as string | undefined,
-    AXIOM_URL: undefined as string | undefined,
+    AXIOM_EDGE_URL: "https://us-east-1.aws.edge.axiom.co",
     AXIOM_DATASET_API: undefined as string | undefined,
     RELEASE: undefined as string | undefined,
 }))
@@ -97,7 +97,7 @@ describe("logger", () => {
         envMock.NODE_ENV = "test"
         envMock.LOG_LEVEL = "debug"
         envMock.AXIOM_TOKEN = undefined
-        envMock.AXIOM_URL = undefined
+        envMock.AXIOM_EDGE_URL = "https://us-east-1.aws.edge.axiom.co"
         envMock.AXIOM_DATASET_API = undefined
         envMock.RELEASE = undefined
         stdoutCapture.current = createCapture()
@@ -184,7 +184,7 @@ describe("logger", () => {
         it("ships to Axiom when both token and dataset are set", async () => {
             envMock.NODE_ENV = "production"
             enableAxiom()
-            envMock.AXIOM_URL = "https://api.eu.axiom.co"
+            envMock.AXIOM_EDGE_URL = "https://eu-central-1.aws.edge.axiom.co"
 
             const { logger, isRemoteLoggingEnabled } = await loadLogger()
             logger.info("hello")
@@ -193,7 +193,11 @@ describe("logger", () => {
             expect(transportMock).toHaveBeenCalledTimes(1)
             expect(transportMock).toHaveBeenCalledWith({
                 target: "@axiomhq/pino",
-                options: { token: TOKEN, dataset: DATASET, url: "https://api.eu.axiom.co" },
+                options: {
+                    token: TOKEN,
+                    dataset: DATASET,
+                    edgeUrl: "https://eu-central-1.aws.edge.axiom.co",
+                },
             })
             expect(axiom().parsed()[0]).toMatchObject({ msg: "hello", service: "api" })
             expect(stdout().parsed()).toHaveLength(1)
