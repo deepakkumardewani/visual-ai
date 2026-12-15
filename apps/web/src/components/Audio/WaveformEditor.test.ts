@@ -223,6 +223,19 @@ describe('WaveformEditor', () => {
       expect(slider.attributes('max')).toBe('20');
     });
 
+    it('skins the zoom range with a token track whose fill and thumb follow the value', async () => {
+      const wrapper = mountEditor();
+      const slider = wrapper.get('input[type="range"]');
+      expect(slider.classes()).toContain('tw-opacity-0');
+      expect(waveformEditorSource).not.toContain('transition: all');
+      await slider.setValue('20');
+      expect(wrapper.find('.tw-bg-accent.tw-origin-left').attributes('style')).toContain(
+        'scaleX(1)',
+      );
+      expect(wrapper.find('[style*="translateX(100%)"]').exists()).toBe(true);
+      expect(slider.attributes('aria-valuetext')).toBe('20x');
+    });
+
     it('keeps region handles 44px wide and zoom targets 44px tall via CSS (AC5, AC7)', () => {
       expect(waveformEditorSource).toMatch(/part\(region-handle\)\s*{\s*width:\s*44px/);
       expect(waveformEditorSource).toContain('tw-h-11');

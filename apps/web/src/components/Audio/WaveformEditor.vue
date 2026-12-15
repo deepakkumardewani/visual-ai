@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useMediaQuery } from '@vueuse/core';
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import WaveSurfer from 'wavesurfer.js';
 import RegionsPlugin, { type Region } from 'wavesurfer.js/dist/plugins/regions.esm.js';
 import TimelinePlugin from 'wavesurfer.js/dist/plugins/timeline.esm.js';
@@ -22,6 +22,7 @@ const STATIC_PREFIX = 'static-';
 const BAR_WIDTH_PX = 2;
 const BAR_GAP_PX = 1;
 const FALLBACK_WIDTH_PX = 320;
+const PERCENT = 100;
 
 const props = defineProps<{
   media: HTMLAudioElement;
@@ -37,6 +38,8 @@ const emit = defineEmits<{ 'update:region': [region: TimeRange | null] }>();
 
 const host = ref<HTMLElement | null>(null);
 const zoom = ref(MIN_ZOOM);
+/** 0 at the widest view, 1 at the closest; drives the skinned track fill and thumb. */
+const zoomRatio = computed(() => (zoom.value - MIN_ZOOM) / (MAX_ZOOM - MIN_ZOOM));
 const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 
 let surface: WaveSurfer | null = null;
@@ -178,15 +181,40 @@ watch(zoom, applyZoom);
       </span>
       <label class="tw-flex tw-min-h-11 tw-items-center tw-gap-2">
         Zoom
-        <input
-          v-model.number="zoom"
-          type="range"
-          :min="MIN_ZOOM"
-          :max="MAX_ZOOM"
-          step="0.5"
-          aria-label="Zoom waveform"
-          class="waveform-editor__zoom tw-h-11 tw-w-28 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent"
-        />
+        <!-- Token skin over a transparent native range: it keeps pointer, keyboard and a11y. -->
+        <span
+          class="tw-group tw-relative tw-h-11 tw-w-28 tw-rounded-chip has-[:focus-visible]:tw-outline has-[:focus-visible]:tw-outline-2 has-[:focus-visible]:tw-outline-offset-2 has-[:focus-visible]:tw-outline-accent"
+        >
+          <span
+            class="tw-absolute tw-inset-x-0 tw-top-1/2 tw-h-1 -tw-translate-y-1/2 tw-overflow-hidden tw-rounded-full tw-bg-surface-3"
+            aria-hidden="true"
+          >
+            <span
+              class="tw-block tw-size-full tw-origin-left tw-bg-accent tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo motion-reduce:tw-transition-none"
+              :style="{ transform: `scaleX(${zoomRatio})` }"
+            />
+          </span>
+          <!-- Full-width rail, so translateX(%) moves the thumb by a share of the track. -->
+          <span
+            class="tw-pointer-events-none tw-absolute tw-inset-y-0 tw-left-2 tw-right-2 tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo motion-reduce:tw-transition-none"
+            :style="{ transform: `translateX(${zoomRatio * PERCENT}%)` }"
+            aria-hidden="true"
+          >
+            <span
+              class="tw-absolute tw-left-0 tw-top-1/2 tw-size-3.5 -tw-translate-x-1/2 -tw-translate-y-1/2 tw-rounded-full tw-bg-accent tw-shadow-sm tw-ring-2 tw-ring-canvas tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo group-hover:tw-scale-125 group-active:tw-scale-110 motion-reduce:tw-transition-none motion-reduce:group-hover:tw-scale-100 motion-reduce:group-active:tw-scale-100"
+            />
+          </span>
+          <input
+            v-model.number="zoom"
+            type="range"
+            :min="MIN_ZOOM"
+            :max="MAX_ZOOM"
+            step="0.5"
+            aria-label="Zoom waveform"
+            :aria-valuetext="`${zoom}x`"
+            class="tw-absolute tw-inset-0 tw-m-0 tw-size-full tw-cursor-pointer tw-appearance-none tw-bg-transparent tw-opacity-0 focus-visible:tw-outline-none"
+          />
+        </span>
       </label>
     </div>
     <div
