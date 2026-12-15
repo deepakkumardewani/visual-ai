@@ -1,9 +1,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import type { Route } from '@playwright/test';
+
 import { test as base } from './base';
 
-import type { FeatureType, JobStatus, MediaAssetDto, MediaJobStage } from '@visual-ai/shared';
+import type {
+  FeatureType,
+  JobStatus,
+  MediaAssetBulkDeleteResponse,
+  MediaAssetDto,
+  MediaJobStage,
+  MediaListSort,
+} from '@visual-ai/shared';
 
 import { E2E_WEB_ORIGIN } from '../support/env';
 import { isPaidCall, paidCallMessage } from '../support/paidCallGuard';
@@ -20,6 +29,9 @@ const CONTENT_TYPE_BY_EXT: Record<string, string> = {
   '.txt': 'text/plain; charset=utf-8',
 };
 const ASSET_DIR = path.join(__dirname, 'assets');
+const VOICE_SAMPLE_FIXTURE = 'sample.wav';
+const DEFAULT_LIST_LIMIT = 50;
+const LIBRARY_PATH_PATTERN = /\/media\/assets(?:\/(?:delete|[^/?]+))?\/?(?:\?.*)?$/;
 
 const DEFAULT_CREDITS_CHARGED = 10;
 const DEFAULT_REQUIRED = 20;
@@ -72,7 +84,22 @@ export interface MediaVariantOptions {
   userCreditsRemaining?: number | null;
 }
 
+export interface LibraryStub {
+  /** Current in-memory rows, after any PATCH or delete the page made. */
+  assets: () => MediaAssetDto[];
+  /** Ids the page sent to the bulk delete endpoint, one array per request. */
+  bulkDeleteRequests: () => string[][];
+  /** Makes the next PATCH answer 500 (to test rollback). */
+  failNextPatch: () => void;
+}
+
 export interface MediaGenerationStub {
+  /**
+   * Replaces the real library endpoints (list with feature/q/sort/favorite/cursor/limit, PATCH,
+   * DELETE and bulk delete) with an in-memory copy of `initial`. Opt-in: specs that seed Mongo
+   * keep hitting the real API.
+   */
+  stubLibrary: (initial: MediaAssetDto[]) => Promise<LibraryStub>;
   /** Selects the variant for every later media POST; `success` is the default. */
   setVariant: (variant: MediaVariant, options?: MediaVariantOptions) => void;
   /** Stubbed media POSTs that were accepted (202); rejected 402/422 posts are not counted. */
@@ -104,6 +131,35 @@ function buildAsset(url: string, credits: number): MediaAssetDto {
     creditsCharged: credits,
     saved: true,
   };
+}
+
+function sortAssets(items: MediaAssetDto[], sort: MediaListSort): MediaAssetDto[] {
+  const byTime = (a: MediaAssetDto, b: MediaAssetDto) =>
+    (b.createdAt ?? '').localeCompare(a.createdAt ?? '');
+  const comparators: Record<MediaListSort, (a: MediaAssetDto, b: MediaAssetDto) => number> = {
+    newest: byTime,
+    oldest: (a, b) => byTime(b, a),
+    title: (a, b) => a.title.localeCompare(b.title),
+    longest: (a, b) => (b.durationSec ?? 0) - (a.durationSec ?? 0),
+    favorites: (a, b) => Number(b.favorite ?? false) - Number(a.favorite ?? false) || byTime(a, b),
+  };
+  return [...items].sort(comparators[sort]);
+}
+
+function filterAssets(items: MediaAssetDto[], params: URLSearchParams): MediaAssetDto[] {
+  const type = params.get('type');
+  const feature = params.get('feature');
+  const query = params.get('q')?.toLowerCase();
+  const favoriteOnly = params.get('favorite') === 'true';
+  return items.filter(
+    (item) =>
+      (!type || item.type === type) &&
+      (!feature || item.feature === feature) &&
+      (!favoriteOnly || item.favorite === true) &&
+      (!query ||
+        item.title.toLowerCase().includes(query) ||
+        (item.prompt ?? '').toLowerCase().includes(query)),
+  );
 }
 
 function sseBody(events: Array<Partial<JobStatus>>): string {
@@ -218,7 +274,89 @@ export const test = base.extend<{ mediaGenerationStub: MediaGenerationStub }>({
       });
     });
 
+    // Voice-sample files are served locally so the voice picker never reaches storage.
+    await page.route(`**${FIXTURE_ASSET_PATH}/voice-samples/*`, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'audio/wav',
+        headers: CORS_HEADERS,
+        body: fs.readFileSync(path.join(ASSET_DIR, VOICE_SAMPLE_FIXTURE)),
+      }),
+    );
+
+    // Anything under /missing/ is a dead audio URL for the failing-audio fixture asset.
+    await page.route(`**${FIXTURE_ASSET_PATH}/missing/*`, (route) =>
+      route.fulfill({ status: 404, headers: CORS_HEADERS, body: 'not found' }),
+    );
+
     await use({
+      stubLibrary: async (initial) => {
+        let rows = initial.map((asset) => ({ ...asset }));
+        const bulkRequests: string[][] = [];
+        let patchShouldFail = false;
+        const json = (route: Route, status: number, body: unknown) =>
+          route.fulfill({ status, headers: CORS_HEADERS, json: body });
+
+        await page.route(LIBRARY_PATH_PATTERN, async (route) => {
+          const request = route.request();
+          const method = request.method();
+          if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS_HEADERS });
+          const { pathname, searchParams } = new URL(request.url());
+          const tail = pathname.split('/').pop() ?? '';
+
+          if (method === 'POST' && tail === 'delete') {
+            const { ids } = request.postDataJSON() as { ids: string[] };
+            bulkRequests.push(ids);
+            const known = new Set(rows.map((row) => row.id));
+            rows = rows.filter((row) => !ids.includes(row.id));
+            const body: MediaAssetBulkDeleteResponse = {
+              results: ids.map((id) => ({
+                id,
+                status: known.has(id) ? 'deleted' : 'not_found',
+                cloudinaryFailed: false,
+              })),
+            };
+            return json(route, 200, body);
+          }
+          if (method === 'GET' && tail === 'assets') {
+            const sorted = sortAssets(
+              filterAssets(rows, searchParams),
+              (searchParams.get('sort') as MediaListSort | null) ?? 'newest',
+            );
+            const start = Number(searchParams.get('cursor') ?? 0);
+            const limit = Number(searchParams.get('limit') ?? DEFAULT_LIST_LIMIT);
+            const end = start + limit;
+            return json(route, 200, {
+              items: sorted.slice(start, end),
+              nextCursor: end < sorted.length ? String(end) : null,
+            });
+          }
+          const row = rows.find((candidate) => candidate.id === tail);
+          if (!row) return json(route, 404, { message: 'Asset not found' });
+          if (method === 'GET') return json(route, 200, row);
+          if (method === 'DELETE') {
+            rows = rows.filter((candidate) => candidate.id !== tail);
+            return route.fulfill({ status: 204, headers: CORS_HEADERS });
+          }
+          if (method === 'PATCH') {
+            if (patchShouldFail) {
+              patchShouldFail = false;
+              return json(route, 500, { message: 'Update failed' });
+            }
+            Object.assign(row, request.postDataJSON() as Partial<MediaAssetDto>);
+            return json(route, 200, row);
+          }
+          return route.fallback();
+        });
+
+        return {
+          assets: () => rows.map((row) => ({ ...row })),
+          bulkDeleteRequests: () => bulkRequests.map((ids) => [...ids]),
+          failNextPatch: () => {
+            patchShouldFail = true;
+          },
+        };
+      },
       setVariant: (next, nextOptions = {}) => {
         variant = next;
         options = nextOptions;
