@@ -250,6 +250,11 @@ const routes: RouteRecordRaw[] = [
           name: 'dev-primitives',
           component: () => import('@/pages/PrimitivesPlayground.vue'),
         },
+        {
+          path: '/dev/studio-frame',
+          name: 'dev-studio-frame',
+          component: () => import('@/pages/StudioFramePlayground.vue'),
+        },
       ]
     : []),
   {

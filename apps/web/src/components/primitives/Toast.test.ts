@@ -51,4 +51,34 @@ describe('Toast', () => {
     expect(document.body.querySelector('[role="status"]')).not.toBeNull();
     wrapper.unmount();
   });
+
+  it('leads with a check icon only for the success tone', () => {
+    const neutral = mount(Toast, {
+      props: { modelValue: true, text: 'Could not delete' },
+      attachTo: document.body,
+    });
+    expect(document.body.querySelector('[role="status"] svg')).toBeNull();
+    neutral.unmount();
+
+    const success = mount(Toast, {
+      props: { modelValue: true, text: 'Saved to your Library', tone: 'success' },
+      attachTo: document.body,
+    });
+    expect(document.body.querySelector('[role="status"] svg')).not.toBeNull();
+    success.unmount();
+  });
+
+  it('runs the action chip and hides', async () => {
+    const wrapper = mount(Toast, {
+      props: { modelValue: true, text: 'Saved to your Library', actionLabel: 'Open' },
+      attachTo: document.body,
+    });
+    const action = document.body.querySelector<HTMLButtonElement>('[role="status"] button');
+    expect(action?.textContent?.trim()).toBe('Open');
+    action?.click();
+    await nextTick();
+    expect(wrapper.emitted('action')).toHaveLength(1);
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([false]);
+    wrapper.unmount();
+  });
 });

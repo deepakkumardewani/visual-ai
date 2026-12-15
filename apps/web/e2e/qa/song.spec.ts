@@ -206,7 +206,7 @@ test.describe('song studio', () => {
     const miniPlayer = page.getByTestId('mini-player');
     await expect(miniPlayer).toBeVisible();
     await expect(page.getByTestId('mini-player-title')).toHaveText(STUB_ASSET_TITLE);
-    await expect(miniPlayer.getByTestId('play-button')).toHaveAttribute('aria-pressed', 'true');
+    await expect(miniPlayer.getByTestId('play-button')).toHaveAttribute('data-state', 'playing');
     await page.screenshot({ path: shotPath('history-plays') });
   });
 

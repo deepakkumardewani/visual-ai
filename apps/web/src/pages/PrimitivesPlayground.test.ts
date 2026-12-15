@@ -13,6 +13,7 @@ describe('PrimitivesPlayground', () => {
           Stepper: { template: '<div class="step-stub" />' },
           TierBadge: { template: '<span class="tier-stub" />' },
           ProviderIcon: { template: '<span class="prov-stub" />' },
+          StudioPrimitivesDemo: { template: '<div class="studio-demo-stub" />' },
         },
       },
     });

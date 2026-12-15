@@ -54,6 +54,19 @@
   --tw-scrim: 9 7 5;
   --tw-on-scrim: 250 246 241;
   --tw-on-scrim-muted: 186 170 154;
+  /* Studio layout: the bottom player sets --tw-player-offset; the composer width is the single 520px source (mirrored by STUDIO_COMPOSER_WIDTH_PX). */
+  --tw-player-offset: 0px;
+  --tw-composer-width: 520px;
+  /* Motion: durations mirror MOTION_DURATION_MS; the ease is the out-expo curve. */
+  --tw-duration-fast: 160ms;
+  --tw-duration-base: 260ms;
+  --tw-duration-slow: 380ms;
+  --tw-ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Procedural cover-art hues (warm family). */
+  --tw-cover-copper: 184 112 62;
+  --tw-cover-gold: 201 168 76;
+  --tw-cover-ember: 176 78 44;
+  --tw-cover-umber: 110 74 50;
 }
 .tw-dark {
   --tw-canvas: 9 7 5;
@@ -70,4 +83,8 @@
   --tw-border-light: 217 207 198;
   --tw-accent: 201 138 90;
   --tw-danger: 248 113 113;
+  --tw-cover-copper: 214 140 86;
+  --tw-cover-gold: 224 190 98;
+  --tw-cover-ember: 204 98 58;
+  --tw-cover-umber: 142 98 68;
 }

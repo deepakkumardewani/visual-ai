@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 
+import StudioPrimitivesDemo from '@/components/dev/StudioPrimitivesDemo.vue';
+
 import Popover from '@/components/primitives/Popover.vue';
 import ProviderIcon from '@/components/primitives/ProviderIcon.vue';
 import SegmentedControl from '@/components/primitives/SegmentedControl.vue';
@@ -32,6 +34,11 @@ const tiers: ModelTier[] = ['budget', 'standard', 'premium'];
 <template>
   <div class="tw-min-h-screen tw-bg-canvas tw-p-8 tw-text-ink">
     <h1 class="tw-font-display tw-text-display-md tw-mb-8">Phase 0 Primitives</h1>
+
+    <section class="tw-mb-10" data-studio="music">
+      <h2 class="tw-mb-4 tw-text-body-lg tw-font-semibold tw-text-ink-muted">Studio controls</h2>
+      <StudioPrimitivesDemo />
+    </section>
 
     <section class="tw-mb-10">
       <h2 class="tw-mb-4 tw-text-body-lg tw-font-semibold tw-text-ink-muted">Token Scratch</h2>

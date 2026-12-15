@@ -1,12 +1,16 @@
-import { mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import MiniPlayer from '@/components/Audio/MiniPlayer.vue';
 import miniPlayerSource from '@/components/Audio/MiniPlayer.vue?raw';
 import { usePlayerStore, type PlayerTrack } from '@/stores/player';
+import { artworkDataUrl, coverSeedOf } from '@/utils/coverArt';
+import { MEDIA_FIXTURE_TRACKS } from '@/utils/mediaFixtures';
 
 const HEIGHT_VAR = '--mini-player-h';
+const OFFSET_VAR = '--tw-player-offset';
+const MEASURED_HEIGHT = 76;
 const TRACK: PlayerTrack = { id: 't1', title: 'Night Drive', src: 'https://cdn.test/a.mp3' };
 
 const playSpy = vi.fn(() => Promise.resolve());
@@ -60,6 +64,7 @@ describe('MiniPlayer', () => {
     wrapper?.unmount();
     wrapper = undefined;
     document.documentElement.style.removeProperty(HEIGHT_VAR);
+    document.documentElement.style.removeProperty(OFFSET_VAR);
     document.body.innerHTML = '';
     vi.unstubAllGlobals();
   });
@@ -99,21 +104,62 @@ describe('MiniPlayer', () => {
     expect(byId('mini-player-close').getAttribute('aria-label')).toBe('Close player');
   });
 
-  it('publishes --mini-player-h while a track is loaded and clears it on close', async () => {
+  describe('matches the playing row', () => {
+    const song = MEDIA_FIXTURE_TRACKS.find((fixture) => fixture.kind === 'song')!;
+    const songTrack: PlayerTrack = {
+      id: song.id,
+      title: song.title,
+      src: 'https://cdn.test/song.mp3',
+      coverSeed: coverSeedOf(song),
+      coverKind: song.kind,
+    };
+
+    it('shows the same song sleeve as the row cover (seed and kind)', () => {
+      usePlayerStore().track = songTrack;
+      mountPlayer();
+
+      const src = byId('mini-player-cover').getAttribute('src');
+      expect(src).toBe(artworkDataUrl(coverSeedOf(song), 'song'));
+      expect(src).not.toBe(artworkDataUrl(coverSeedOf(song), 'music'));
+    });
+
+    it('titles the bar with the row title of the track it plays', async () => {
+      const player = usePlayerStore();
+      await player.play(songTrack, [songTrack]);
+      mountPlayer();
+
+      expect(byId('mini-player-title').textContent?.trim()).toBe(song.title);
+    });
+
+    it('shows a plain tile instead of a broken image when the track has no artwork', () => {
+      usePlayerStore().track = TRACK;
+      mountPlayer();
+
+      const cover = byId('mini-player-cover');
+      expect(cover.tagName).toBe('SPAN');
+      expect(cover.getAttribute('aria-hidden')).toBe('true');
+    });
+  });
+
+  it('publishes its measured height as the player offset while open and clears it on close', async () => {
+    const rect = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue({ height: MEASURED_HEIGHT } as DOMRect);
     const player = usePlayerStore();
     mountPlayer();
     player.track = TRACK;
-    await wrapper!.vm.$nextTick();
+    await flushPromises();
 
-    expect(document.documentElement.style.getPropertyValue(HEIGHT_VAR)).toContain('56px');
-    expect(document.documentElement.style.getPropertyValue(HEIGHT_VAR)).toContain(
-      'safe-area-inset-bottom',
-    );
+    const rootStyle = document.documentElement.style;
+    expect(rootStyle.getPropertyValue(OFFSET_VAR)).toBe(`${MEASURED_HEIGHT}px`);
+    expect(rootStyle.getPropertyValue(HEIGHT_VAR)).toBe(`${MEASURED_HEIGHT}px`);
 
     byId('mini-player-close').click();
     await wrapper!.vm.$nextTick();
 
-    expect(document.documentElement.style.getPropertyValue(HEIGHT_VAR)).toBe('');
+    expect(rootStyle.getPropertyValue(OFFSET_VAR)).toBe('');
+    expect(rootStyle.getPropertyValue(HEIGHT_VAR)).toBe('');
+    rect.mockRestore();
   });
 
   it('clears --mini-player-h when unmounted while visible', () => {
@@ -204,50 +250,41 @@ describe('MiniPlayer', () => {
     expect(player.currentTime).toBe(30);
   });
 
-  it('shows "Tap to play" instead of the scrubber when the browser blocked playback', () => {
+  it('shows a single "Tap to play" affordance instead of the scrubber when the browser blocked playback', () => {
     const player = usePlayerStore();
     player.track = TRACK;
     player.status = 'blocked';
     mountPlayer();
 
-    expect(byId('mini-player-blocked').textContent?.trim()).toBe('Tap to play');
+    expect(byId('mini-player-blocked').textContent?.trim()).toBe('Browser blocked autoplay');
     expect(byId('play-button').getAttribute('aria-label')).toBe('Tap to play');
+    const tapToPlay = Array.from(document.querySelectorAll('[data-testid="mini-player"] *')).filter(
+      (el) =>
+        el.textContent?.trim() === 'Tap to play' || el.getAttribute('aria-label') === 'Tap to play',
+    );
+    expect(tapToPlay).toHaveLength(1);
     expect(document.querySelector('[data-testid="mini-player-scrubber"]')).toBeNull();
   });
 
-  it('draws the peaks sparkline only when the track has peaks', async () => {
-    const fillRect = vi.fn();
-    const ctx = {
-      clearRect: vi.fn(),
-      fillRect,
-      fillStyle: '',
-      globalAlpha: 1,
-    } as unknown as CanvasRenderingContext2D;
-    const getContext = vi
-      .spyOn(HTMLCanvasElement.prototype, 'getContext')
-      .mockReturnValue(ctx as never);
+  it('names the play button by state and speaks the seek position as "elapsed of total"', async () => {
     const player = usePlayerStore();
-    player.track = { ...TRACK, peaks: [0.2, 0.8, 0.5] };
-    player.duration = 10;
-    player.currentTime = 5;
-
+    await player.play(TRACK);
+    player.duration = 190;
+    player.currentTime = 62;
     mountPlayer();
-
-    expect(document.querySelector('canvas')).not.toBeNull();
-    expect(getContext).toHaveBeenCalled();
-    expect(fillRect).toHaveBeenCalled();
-    getContext.mockRestore();
-
-    player.track = TRACK;
     await wrapper!.vm.$nextTick();
-    expect(document.querySelector('canvas')).toBeNull();
+
+    expect(byId('play-button').getAttribute('aria-label')).toBe('Pause');
+    expect(byId('mini-player-scrubber').getAttribute('aria-valuetext')).toBe('1:02 of 3:10');
+
+    player.pause();
+    await wrapper!.vm.$nextTick();
+    expect(byId('play-button').getAttribute('aria-label')).toBe('Play');
   });
 
-  it('disables the slide transition under prefers-reduced-motion', () => {
-    // jsdom does not evaluate scoped CSS, so assert the rule exists in the component's styles.
-    const reducedBlock = miniPlayerSource.split('@media (prefers-reduced-motion: reduce)')[1] ?? '';
-
-    expect(reducedBlock).toContain('.mini-player-enter-active');
-    expect(reducedBlock).toContain('transition: none');
+  it('falls back to an opacity-only slide under prefers-reduced-motion', () => {
+    // jsdom does not evaluate media queries, so assert the reduced-motion classes are declared.
+    expect(miniPlayerSource).toContain('motion-reduce:tw-transition-opacity');
+    expect(miniPlayerSource).toContain('motion-reduce:tw-translate-y-0');
   });
 });

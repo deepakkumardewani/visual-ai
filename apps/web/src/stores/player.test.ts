@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { usePlayerStore, type PlayerTrack } from '@/stores/player';
+import { artworkDataUrl } from '@/utils/coverArt';
 
 const loggerError = vi.hoisted(() => vi.fn());
 vi.mock('@/utils/logger', () => ({
@@ -329,6 +330,42 @@ describe('usePlayerStore', () => {
     });
   });
 
+  describe('prepare', () => {
+    it('loads a track without playing and returns the shared element', () => {
+      const store = usePlayerStore();
+      const el = store.prepare(trackA);
+
+      expect(el).toBe(lastAudio());
+      expect(el.src).toBe(trackA.src);
+      expect(el.play).not.toHaveBeenCalled();
+      expect(store.track).toEqual(trackA);
+      expect(store.status).toBe('paused');
+      expect(store.currentTime).toBe(0);
+    });
+
+    it('keeps the loaded track and its status when the same track is prepared again', async () => {
+      const store = usePlayerStore();
+      await store.play(trackA);
+      lastAudio().pause.mockClear();
+      const el = store.prepare(trackA);
+
+      expect(el).toBe(lastAudio());
+      expect(store.status).toBe('playing');
+      expect(el.pause).not.toHaveBeenCalled();
+    });
+
+    it('pauses the previous track and swaps to a different one', async () => {
+      const store = usePlayerStore();
+      await store.play(trackA);
+      const el = store.prepare(trackB);
+
+      expect(el.pause).toHaveBeenCalled();
+      expect(el.src).toBe(trackB.src);
+      expect(store.track).toEqual(trackB);
+      expect(store.status).toBe('paused');
+    });
+  });
+
   describe('close', () => {
     it('stops playback, releases the source and resets state', async () => {
       const store = usePlayerStore();
@@ -472,5 +509,100 @@ describe('usePlayerStore', () => {
 
     store.close();
     expect(lastAudio().listenerCount).toBe(0);
+  });
+
+  describe('queue and now playing', () => {
+    const trackC: PlayerTrack = { id: 'c', title: 'Track C', src: 'https://cdn.test/c.mp3' };
+    const list = [trackA, trackB, trackC];
+
+    it('exposes nowPlayingId and follows the order of the list it started from', async () => {
+      const store = usePlayerStore();
+      expect(store.nowPlayingId).toBeNull();
+      await store.play(trackB, list);
+      expect(store.nowPlayingId).toBe('b');
+      expect(store.queue).toEqual(['a', 'b', 'c']);
+
+      await store.playNext();
+      expect(store.nowPlayingId).toBe('c');
+      await store.playNext();
+      expect(store.nowPlayingId).toBe('c');
+      await store.playPrevious();
+      await store.playPrevious();
+      expect(store.nowPlayingId).toBe('a');
+      await store.playPrevious();
+      expect(store.nowPlayingId).toBe('a');
+    });
+
+    it('closeIfPlaying on the loaded id stops and closes the player', async () => {
+      const store = usePlayerStore();
+      await store.play(trackA, list);
+      store.closeIfPlaying('a');
+      expect(store.track).toBeNull();
+      expect(store.status).toBe('idle');
+      expect(lastAudio().removeAttribute).toHaveBeenCalledWith('src');
+    });
+
+    it('closeIfPlaying on another id leaves playback alone and drops it from the order', async () => {
+      const store = usePlayerStore();
+      await store.play(trackA, list);
+      const el = lastAudio();
+      el.pause.mockClear();
+      store.closeIfPlaying('b');
+      expect(store.nowPlayingId).toBe('a');
+      expect(store.status).toBe('playing');
+      expect(el.pause).not.toHaveBeenCalled();
+      expect(store.queue).toEqual(['a', 'c']);
+      await store.playNext();
+      expect(store.nowPlayingId).toBe('c');
+    });
+
+    it('updateTrackMeta changes title and Media Session but keeps the artwork', async () => {
+      const store = usePlayerStore();
+      await store.play(trackA, list);
+      store.updateTrackMeta('a', { title: 'Renamed' });
+      expect(store.track?.title).toBe('Renamed');
+      expect(media.session.metadata).toEqual(
+        new FakeMediaMetadata({
+          title: 'Renamed',
+          artist: 'Artist A',
+          artwork: [{ src: 'https://cdn.test/a.jpg' }],
+        }),
+      );
+    });
+
+    it('keeps the same procedural artwork across a rename', async () => {
+      const store = usePlayerStore();
+      await store.play({ ...trackB, coverSeed: 'seed-1' });
+      const before = (media.session.metadata as FakeMediaMetadata).init.artwork;
+      store.updateTrackMeta('b', { title: 'New name' });
+      const after = (media.session.metadata as FakeMediaMetadata).init.artwork as { src: string }[];
+      expect(after[0].src).toMatch(/^data:image\/svg\+xml/);
+      expect(after).toEqual(before);
+    });
+
+    it('uses the track cover kind for Media Session artwork, matching the sleeve', async () => {
+      const store = usePlayerStore();
+      await store.play({ ...trackB, coverSeed: 'seed-1', coverKind: 'song' });
+      const [{ src }] = (media.session.metadata as FakeMediaMetadata).init.artwork as {
+        src: string;
+      }[];
+      expect(src).toBe(artworkDataUrl('seed-1', 'song'));
+      expect(src).not.toBe(artworkDataUrl('seed-1', 'music'));
+      expect(store.artwork).toBe(src);
+    });
+
+    it('updateTrackMeta on another id does not touch the loaded track', async () => {
+      const store = usePlayerStore();
+      await store.play(trackA, list);
+      store.updateTrackMeta('b', { title: 'Other' });
+      expect(store.track?.title).toBe('Track A');
+    });
+
+    it('creates one audio element across track changes', async () => {
+      const store = usePlayerStore();
+      await store.play(trackA, list);
+      await store.playNext();
+      expect(FakeAudio.instances).toHaveLength(1);
+    });
   });
 });

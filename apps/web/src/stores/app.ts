@@ -1,7 +1,7 @@
 import TelemetryDeck from '@telemetrydeck/sdk';
 import { useEventSource, useStorage } from '@vueuse/core';
 import { defineStore, storeToRefs } from 'pinia';
-import { computed, ref, watch } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 
 import type { JobStatus } from '@/types';
 import { FeatureType } from '@/types';
@@ -31,6 +31,18 @@ export interface Plan {
   features: Feature[];
   isFree: boolean;
 }
+/** Trailing action chip on the toast, e.g. "Open" after a save. */
+export interface SnackbarAction {
+  label: string;
+  run: () => void;
+}
+
+/** Optional toast extras; cleared whenever the toast hides so they never leak into the next one. */
+export interface SnackbarDetail {
+  tone?: 'neutral' | 'success';
+  action?: SnackbarAction;
+}
+
 export const useAppStore = defineStore('app', () => {
   const generateStore = useGenerateStore();
   const userStore = useUserStore();
@@ -42,6 +54,10 @@ export const useAppStore = defineStore('app', () => {
   const snackbar = ref(false);
   const snackbarTimeout = ref(2000);
   const snackbarText = ref('');
+  const snackbarDetail = shallowRef<SnackbarDetail | null>(null);
+  watch(snackbar, (shown) => {
+    if (!shown) snackbarDetail.value = null;
+  });
   const progressUrl = ref('');
 
   const td = new TelemetryDeck({
@@ -283,6 +299,7 @@ export const useAppStore = defineStore('app', () => {
     snackbar,
     snackbarTimeout,
     snackbarText,
+    snackbarDetail,
     feature,
   };
 });

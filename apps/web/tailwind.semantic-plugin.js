@@ -14,6 +14,10 @@ const TOKEN_VARS = {
   border: '--tw-border',
   'border-light': '--tw-border-light',
   'studio-accent': '--studio-accent',
+  'cover-copper': '--tw-cover-copper',
+  'cover-gold': '--tw-cover-gold',
+  'cover-ember': '--tw-cover-ember',
+  'cover-umber': '--tw-cover-umber',
 };
 
 /**
@@ -47,56 +51,72 @@ function rgbVar(varName, opacity = 'var(--tw-bg-opacity, 1)') {
 }
 
 /** Generates tw-bg-*, tw-text-*, tw-border-* utilities bound to CSS variables. */
-// eslint-disable-next-line @typescript-eslint/unbound-method
-export default plugin(({ addUtilities, addBase }) => {
-  addBase(studioAccentBase());
-  const utilities = {};
+export default plugin(
+  // eslint-disable-next-line @typescript-eslint/unbound-method
+  ({ addUtilities, addBase }) => {
+    addBase(studioAccentBase());
+    const utilities = {};
 
-  for (const [token, varName] of Object.entries(TOKEN_VARS)) {
-    utilities[`.bg-${token}`] = {
-      '--tw-bg-opacity': '1',
-      backgroundColor: rgbVar(varName),
-    };
-    utilities[`.text-${token}`] = {
-      '--tw-text-opacity': '1',
-      color: rgbVar(varName, 'var(--tw-text-opacity, 1)'),
-    };
-    utilities[`.border-${token}`] = {
-      '--tw-border-opacity': '1',
-      borderColor: rgbVar(varName, 'var(--tw-border-opacity, 1)'),
-    };
-    utilities[`.ring-${token}`] = {
-      '--tw-ring-opacity': '1',
-      '--tw-ring-color': rgbVar(varName, 'var(--tw-ring-opacity, 1)'),
-    };
-    utilities[`.placeholder-${token}`] = {
-      '&::placeholder': {
-        color: rgbVar(varName, '1'),
-        opacity: '1',
-      },
-    };
-    utilities[`.divide-${token}`] = {
-      '& > :not([hidden]) ~ :not([hidden])': {
-        borderColor: rgbVar(varName, 'var(--tw-divide-opacity, 1)'),
-      },
-    };
+    for (const [token, varName] of Object.entries(TOKEN_VARS)) {
+      utilities[`.bg-${token}`] = {
+        '--tw-bg-opacity': '1',
+        backgroundColor: rgbVar(varName),
+      };
+      utilities[`.text-${token}`] = {
+        '--tw-text-opacity': '1',
+        color: rgbVar(varName, 'var(--tw-text-opacity, 1)'),
+      };
+      utilities[`.border-${token}`] = {
+        '--tw-border-opacity': '1',
+        borderColor: rgbVar(varName, 'var(--tw-border-opacity, 1)'),
+      };
+      utilities[`.ring-${token}`] = {
+        '--tw-ring-opacity': '1',
+        '--tw-ring-color': rgbVar(varName, 'var(--tw-ring-opacity, 1)'),
+      };
+      utilities[`.placeholder-${token}`] = {
+        '&::placeholder': {
+          color: rgbVar(varName, '1'),
+          opacity: '1',
+        },
+      };
+      utilities[`.divide-${token}`] = {
+        '& > :not([hidden]) ~ :not([hidden])': {
+          borderColor: rgbVar(varName, 'var(--tw-divide-opacity, 1)'),
+        },
+      };
 
-    for (const opacity of OPACITIES) {
-      const alpha = opacity / 100;
-      utilities[`.bg-${token}\\/${opacity}`] = {
-        backgroundColor: rgbVar(varName, String(alpha)),
-      };
-      utilities[`.text-${token}\\/${opacity}`] = {
-        color: rgbVar(varName, String(alpha)),
-      };
-      utilities[`.border-${token}\\/${opacity}`] = {
-        borderColor: rgbVar(varName, String(alpha)),
-      };
-      utilities[`.ring-${token}\\/${opacity}`] = {
-        '--tw-ring-color': rgbVar(varName, String(alpha)),
-      };
+      for (const opacity of OPACITIES) {
+        const alpha = opacity / 100;
+        utilities[`.bg-${token}\\/${opacity}`] = {
+          backgroundColor: rgbVar(varName, String(alpha)),
+        };
+        utilities[`.text-${token}\\/${opacity}`] = {
+          color: rgbVar(varName, String(alpha)),
+        };
+        utilities[`.border-${token}\\/${opacity}`] = {
+          borderColor: rgbVar(varName, String(alpha)),
+        };
+        utilities[`.ring-${token}\\/${opacity}`] = {
+          '--tw-ring-color': rgbVar(varName, String(alpha)),
+        };
+      }
     }
-  }
 
-  addUtilities(utilities);
-});
+    addUtilities(utilities);
+  },
+  {
+    theme: {
+      extend: {
+        // Studio motion durations (mirror MOTION_DURATION_MS) and the composer width token.
+        transitionDuration: {
+          'studio-fast': 'var(--tw-duration-fast)',
+          'studio-base': 'var(--tw-duration-base)',
+          'studio-slow': 'var(--tw-duration-slow)',
+        },
+        transitionTimingFunction: { 'studio-out-expo': 'var(--tw-ease-out-expo)' },
+        maxWidth: { composer: 'var(--tw-composer-width)' },
+      },
+    },
+  },
+);

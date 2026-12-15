@@ -3,7 +3,9 @@ import type { ModelProvider } from '@/types/primitives';
 import bflLogo from '@/assets/providers/bfl.svg';
 import bytedanceLogo from '@/assets/providers/bytedance.svg';
 import googleLogo from '@/assets/providers/google.svg';
+import minimaxLogo from '@/assets/providers/minimax.svg';
 import openaiLogo from '@/assets/providers/openai.svg';
+import stabilityLogo from '@/assets/providers/stability.svg';
 import xaiLogo from '@/assets/providers/xai.svg';
 
 export const KNOWN_PROVIDERS: readonly ModelProvider[] = [
@@ -26,8 +28,8 @@ export const KNOWN_PROVIDERS: readonly ModelProvider[] = [
 
 /**
  * Brand marks sourced from Simple Icons (OpenAI, Google) and LobeHub icons
- * (BFL, ByteDance, xAI). Pruna, Z-Image and the media providers have no public brand mark and
- * intentionally fall back to a lettermark.
+ * (BFL, ByteDance, xAI, Stability AI, MiniMax). Providers without a public brand mark
+ * (Pruna, Z-Image, Inworld, Resemble and the rest) fall back to a lettermark.
  */
 const PROVIDER_LOGOS: Partial<Record<ModelProvider, string>> = {
   openai: openaiLogo,
@@ -35,6 +37,8 @@ const PROVIDER_LOGOS: Partial<Record<ModelProvider, string>> = {
   bfl: bflLogo,
   bytedance: bytedanceLogo,
   xai: xaiLogo,
+  stability: stabilityLogo,
+  minimax: minimaxLogo,
 };
 
 const PROVIDER_LABELS: Record<ModelProvider, string> = {

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
+import { artworkDataUrl, type CoverKind } from '@/utils/coverArt';
 import { createLogger } from '@/utils/logger';
 
 const log = createLogger('player');
@@ -11,9 +12,25 @@ export interface PlayerTrack {
   src: string;
   artist?: string;
   artworkUrl?: string;
+  /** Cover seed (coverSeedOf); when set and no artworkUrl is given, artwork is the procedural sleeve. */
+  coverSeed?: string;
+  /** Cover kind of the sleeve; must match the CoverArt kind so artwork is the same everywhere. */
+  coverKind?: CoverKind;
   /** Precomputed amplitude peaks (0-1) for the mini-player sparkline. */
   peaks?: number[];
 }
+
+/**
+ * Single source for a track's artwork: the explicit URL, else the procedural sleeve built from the
+ * track's cover seed and kind. Media Session and the mini-player both read this.
+ */
+export function trackArtworkUrl(track: PlayerTrack): string | undefined {
+  if (track.artworkUrl) return track.artworkUrl;
+  return track.coverSeed ? artworkDataUrl(track.coverSeed, track.coverKind) : undefined;
+}
+
+/** Fields a rename or favorite may change on the loaded track; the cover seed never changes. */
+export type PlayerTrackMeta = Partial<Pick<PlayerTrack, 'title' | 'artist'>>;
 
 export type PlayerStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'blocked';
 
@@ -33,6 +50,11 @@ export const usePlayerStore = defineStore('player', () => {
   const muted = ref(false);
   const rate = ref(DEFAULT_RATE);
   const loop = ref(false);
+  /** Ids of the list the loaded track was started from; previous and next follow this order. */
+  const queue = ref<string[]>([]);
+  const nowPlayingId = computed(() => track.value?.id ?? null);
+  const artwork = computed(() => (track.value ? trackArtworkUrl(track.value) : undefined));
+  const queuedTracks = new Map<string, PlayerTrack>();
 
   /** The one audio element for the whole app: created on the first user gesture, never per component. */
   let audio: HTMLAudioElement | null = null;
@@ -77,15 +99,20 @@ export const usePlayerStore = defineStore('player', () => {
     attached = null;
   }
 
+  function buildMetadata(next: PlayerTrack): MediaMetadata {
+    const artwork = trackArtworkUrl(next);
+    return new MediaMetadata({
+      title: next.title,
+      artist: next.artist ?? '',
+      artwork: artwork ? [{ src: artwork }] : [],
+    });
+  }
+
   function registerMediaSession(next: PlayerTrack) {
     const session = navigator.mediaSession;
     if (!session) return;
 
-    session.metadata = new MediaMetadata({
-      title: next.title,
-      artist: next.artist ?? '',
-      artwork: next.artworkUrl ? [{ src: next.artworkUrl }] : [],
-    });
+    session.metadata = buildMetadata(next);
     session.setActionHandler('play', () => void play());
     session.setActionHandler('pause', pause);
     session.setActionHandler('seekto', (details) => seek(details.seekTime ?? 0));
@@ -131,9 +158,19 @@ export const usePlayerStore = defineStore('player', () => {
     status.value = 'paused';
   }
 
-  /** Plays `next` (pausing whatever played before), or resumes the current track when omitted. */
-  async function play(next?: PlayerTrack) {
+  function setQueue(tracks: PlayerTrack[]) {
+    queuedTracks.clear();
+    for (const queued of tracks) queuedTracks.set(queued.id, queued);
+    queue.value = tracks.map((queued) => queued.id);
+  }
+
+  /**
+   * Plays `next` (pausing whatever played before), or resumes the current track when omitted.
+   * `from` is the ordered list `next` was started from; it becomes the previous/next order.
+   */
+  async function play(next?: PlayerTrack, from?: PlayerTrack[]) {
     const el = ensureAudio();
+    if (from) setQueue(from);
     if (next && next.id !== track.value?.id) {
       el.pause();
       loadTrack(el, next);
@@ -182,6 +219,37 @@ export const usePlayerStore = defineStore('player', () => {
     currentTime.value = audio.currentTime;
   }
 
+  async function step(offset: number) {
+    if (!track.value) return;
+    const index = queue.value.indexOf(track.value.id);
+    if (index === -1) return;
+    const target = queuedTracks.get(queue.value[index + offset] ?? '');
+    if (target) await play(target);
+  }
+
+  const playNext = () => step(1);
+  const playPrevious = () => step(-1);
+
+  function removeFromQueue(id: string) {
+    queue.value = queue.value.filter((queuedId) => queuedId !== id);
+    queuedTracks.delete(id);
+  }
+
+  /** Deleting the loaded track stops and closes the player; deleting any other only drops it from the order. */
+  function closeIfPlaying(id: string) {
+    removeFromQueue(id);
+    if (track.value?.id === id) close();
+  }
+
+  /** Rename / favorite: new title and Media Session metadata at once, cover and playback untouched. */
+  function updateTrackMeta(id: string, meta: PlayerTrackMeta) {
+    const queued = queuedTracks.get(id);
+    if (queued) queuedTracks.set(id, { ...queued, ...meta });
+    if (track.value?.id !== id) return;
+    track.value = { ...track.value, ...meta };
+    if (navigator.mediaSession) navigator.mediaSession.metadata = buildMetadata(track.value);
+  }
+
   function close() {
     if (audio) {
       detach(audio);
@@ -190,6 +258,7 @@ export const usePlayerStore = defineStore('player', () => {
       audio.load();
     }
     clearMediaSession();
+    setQueue([]);
     track.value = null;
     status.value = 'idle';
     currentTime.value = 0;
@@ -225,7 +294,15 @@ export const usePlayerStore = defineStore('player', () => {
     muted,
     rate,
     loop,
+    queue,
+    nowPlayingId,
+    artwork,
     play,
+    playNext,
+    playPrevious,
+    removeFromQueue,
+    closeIfPlaying,
+    updateTrackMeta,
     prepare,
     pause,
     toggle,

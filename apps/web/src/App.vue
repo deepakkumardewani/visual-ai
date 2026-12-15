@@ -34,7 +34,7 @@ const appStore = useAppStore();
 const userStore = useUserStore();
 const dialogStore = useDialogStore();
 const { user, isLoaded } = useUser();
-const { snackbar, snackbarTimeout, snackbarText } = storeToRefs(appStore);
+const { snackbar, snackbarTimeout, snackbarText, snackbarDetail } = storeToRefs(appStore);
 const { showChainActionDialog, chainAction, chainActionCreditCost, chainActionExtraCopy } =
   storeToRefs(dialogStore);
 // App-level so media keys and `?` work on every route, not only the Dashboard.
@@ -115,8 +115,9 @@ const isHeaderInFlowBand = computed(
     :class="{ 'sm:max-md:tw-h-dvh': isHeaderInFlowBand }"
   >
     <AppHeader v-if="isHeaderVisible" />
+    <!-- The bottom player publishes its measured height here (0 when closed) so it never covers content. -->
     <div
-      class="tw-flex-1"
+      class="tw-flex-1 tw-pb-[var(--tw-player-offset)]"
       :class="{
         'tw-h-[98vh] tw-overflow-y-hidden': overflowHidden && !isExploreViewer,
         'tw-h-[100dvh] tw-overflow-hidden': isExploreViewer,
@@ -135,7 +136,14 @@ const isHeaderInFlowBand = computed(
     <MiniPlayer />
 
     <FeedbackPopup />
-    <Toast v-model="snackbar" :timeout="snackbarTimeout" :text="snackbarText" />
+    <Toast
+      v-model="snackbar"
+      :timeout="snackbarTimeout"
+      :text="snackbarText"
+      :tone="snackbarDetail?.tone"
+      :action-label="snackbarDetail?.action?.label"
+      @action="snackbarDetail?.action?.run()"
+    />
     <ConfirmChainActionDialog
       :open="showChainActionDialog"
       :action-name="chainActionName"

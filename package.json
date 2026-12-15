@@ -19,6 +19,7 @@
     "check": "vp check",
     "verify": "vp lint --fix && vp check --fix",
     "test": "vp test run",
+    "check:ui-gates": "node scripts/check-ui-gates.mjs",
     "check:model-docs": "bun scripts/check-model-docs.mjs",
     "staging:on": "scripts/staging.sh on",
     "staging:off": "scripts/staging.sh off",

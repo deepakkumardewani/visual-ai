@@ -15,7 +15,15 @@ describe('providerLogos', () => {
   });
 
   it('resolves a brand logo for providers with a public mark', () => {
-    for (const provider of ['openai', 'google', 'bfl', 'bytedance', 'xai'] as const) {
+    for (const provider of [
+      'openai',
+      'google',
+      'bfl',
+      'bytedance',
+      'xai',
+      'stability',
+      'minimax',
+    ] as const) {
       expect(getProviderLogo(provider)).toBeTruthy();
     }
   });

@@ -1,3 +1,22 @@
+<script lang="ts">
+const DEFAULT_PANEL_CLASS =
+  'tw-rounded-md tw-border tw-border-hairline tw-bg-surface-1 tw-p-3 tw-shadow-elevated';
+
+/** M2: lift 4px and scale .98 to rest; 260ms in, 200ms out; opacity only at 150ms when reduced. */
+const PANEL_TRANSITION = {
+  enterActiveClass:
+    'tw-transition-[transform,opacity] tw-duration-studio-base tw-ease-studio-out-expo motion-reduce:tw-transition-opacity motion-reduce:tw-duration-fast',
+  leaveActiveClass:
+    'tw-transition-[transform,opacity] tw-duration-200 tw-ease-studio-out-expo motion-reduce:tw-transition-opacity motion-reduce:tw-duration-fast',
+  enterFromClass:
+    'tw-opacity-0 -tw-translate-y-1 tw-scale-[0.98] motion-reduce:tw-translate-y-0 motion-reduce:tw-scale-100',
+  leaveToClass:
+    'tw-opacity-0 -tw-translate-y-1 tw-scale-[0.98] motion-reduce:tw-translate-y-0 motion-reduce:tw-scale-100',
+} as const;
+
+let panelSequence = 0;
+</script>
+
 <script setup lang="ts">
 import { onClickOutside, useEventListener, useResizeObserver } from '@vueuse/core';
 import { type ComponentPublicInstance, computed, nextTick, ref, watch } from 'vue';
@@ -20,6 +39,15 @@ const props = withDefaults(
     navigateOptionsFromInput?: boolean;
     /** Opt-in CSS selector focused on open instead of the first item; no match falls back to it. */
     autofocusSelector?: string;
+    /**
+     * Keep Tab inside the panel (default). Non-modal popovers pass false: Tab moves on and focus
+     * leaving the panel closes it.
+     */
+    trapFocus?: boolean;
+    /** Replaces the default card styling of the panel's inner surface. */
+    panelClass?: string;
+    /** Fade and lift the panel in and out (opacity/transform; opacity only under reduced motion). */
+    animated?: boolean;
   }>(),
   {
     open: undefined,
@@ -28,6 +56,9 @@ const props = withDefaults(
     unstyledTrigger: false,
     navigateOptionsFromInput: false,
     autofocusSelector: undefined,
+    trapFocus: true,
+    panelClass: DEFAULT_PANEL_CLASS,
+    animated: false,
   },
 );
 
@@ -88,14 +119,20 @@ function setTriggerElement(el: Element | ComponentPublicInstance | null) {
   triggerElement.value = node instanceof HTMLElement ? node : null;
 }
 
+panelSequence += 1;
+const panelId = `popover-panel-${panelSequence}`;
+
 const unstyledTriggerProps = computed(() => ({
   ref: setTriggerElement,
   type: 'button' as const,
   'aria-haspopup': 'dialog' as const,
   'aria-expanded': isOpen.value,
+  'aria-controls': panelId,
   onClick: toggle,
   onKeydown: onTriggerKeydown,
 }));
+
+const transitionClasses = computed(() => (props.animated ? PANEL_TRANSITION : {}));
 
 const onPanelKeydown = (event: KeyboardEvent) => {
   if (event.key === 'Escape') {
@@ -140,11 +177,31 @@ onClickOutside(
     const target = event.target as Node;
     if (triggerRef.value?.contains(target)) return;
     close();
+    void returnFocusIfLost();
   },
   { ignore: [triggerRef] },
 );
 
-useFocusTrap(panelRef, isOpen);
+/** A click on inert page space would drop focus to <body>; send it back to the trigger instead. */
+async function returnFocusIfLost() {
+  await nextTick();
+  const active = document.activeElement;
+  if (!active || active === document.body) triggerElement.value?.focus();
+}
+
+useFocusTrap(
+  panelRef,
+  computed(() => isOpen.value && props.trapFocus),
+);
+
+/** Non-modal panels close once focus moves anywhere outside both the panel and its trigger. */
+function onPanelFocusout(event: FocusEvent) {
+  if (props.trapFocus || !isOpen.value) return;
+  const next = event.relatedTarget;
+  if (!(next instanceof Node)) return;
+  if (panelRef.value?.contains(next) || triggerRef.value?.contains(next)) return;
+  close();
+}
 
 const VIEWPORT_MARGIN_PX = 16;
 const PANEL_GAP_PX = 8;
@@ -168,8 +225,8 @@ function updatePosition() {
   if (!trigger || !panel) return;
 
   const triggerRect = trigger.getBoundingClientRect();
-  const content = panel.firstElementChild as HTMLElement | null;
-  const panelHeight = content?.scrollHeight ?? panel.scrollHeight;
+  // scrollHeight is the full content height even when max-height clips it; add the borders back.
+  const panelHeight = panel.scrollHeight + panel.offsetHeight - panel.clientHeight;
   const panelWidth = panel.offsetWidth || triggerRect.width;
 
   const spaceBelow = window.innerHeight - triggerRect.bottom - PANEL_GAP_PX - VIEWPORT_MARGIN_PX;
@@ -249,7 +306,8 @@ useResizeObserver(
       type="button"
       aria-haspopup="dialog"
       :aria-expanded="isOpen"
-      class="tw-inline-flex tw-min-h-[44px] tw-rounded-chip tw-border tw-border-hairline tw-bg-surface-1 tw-px-4 tw-py-2 tw-text-ink tw-transition-colors tw-duration-fast hover:tw-border-accent/40 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-accent focus-visible:tw-outline-offset-[3px] motion-reduce:tw-transition-none"
+      :aria-controls="panelId"
+      class="tw-inline-flex tw-min-h-11 tw-rounded-chip tw-border tw-border-hairline tw-bg-surface-1 tw-px-4 tw-py-2 tw-text-ink tw-transition-colors tw-duration-fast hover:tw-border-accent/40 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-accent focus-visible:tw-outline-offset-[0.1875rem] motion-reduce:tw-transition-none"
       @click="toggle"
       @keydown="onTriggerKeydown"
     >
@@ -258,21 +316,23 @@ useResizeObserver(
     <slot v-else name="trigger" :open="isOpen" :trigger-props="unstyledTriggerProps" />
 
     <Teleport to="body">
-      <div
-        v-if="isOpen"
-        ref="panelRef"
-        role="dialog"
-        tabindex="-1"
-        class="tw-fixed tw-z-50 tw-min-w-[12rem] tw-overflow-y-auto tw-overscroll-contain"
-        :style="floatingStyle"
-        @keydown="onPanelKeydown"
-      >
+      <Transition v-bind="transitionClasses">
         <div
-          class="tw-rounded-md tw-border tw-border-hairline tw-bg-surface-1 tw-p-3 tw-shadow-elevated"
+          v-if="isOpen"
+          :id="panelId"
+          ref="panelRef"
+          role="dialog"
+          tabindex="-1"
+          class="tw-fixed tw-z-50 tw-min-w-[12rem] tw-overflow-y-auto tw-overscroll-contain tw-font-body"
+          :class="panelClass"
+          :style="floatingStyle"
+          @keydown="onPanelKeydown"
+          @focusout="onPanelFocusout"
         >
+          <!-- Panel styling sits on the scroller itself: an inner panel's shadow would be clipped square by overflow. -->
           <slot />
         </div>
-      </div>
+      </Transition>
     </Teleport>
   </div>
 </template>

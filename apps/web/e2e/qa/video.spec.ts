@@ -398,11 +398,11 @@ test.describe('video studio', () => {
     await expect(page).toHaveURL(/\/assets$/);
     await page.getByRole('button', { name: `Play ${STUB_ASSET_TITLE}`, exact: true }).click();
     const miniPlayer = page.getByTestId('mini-player');
-    await expect(miniPlayer.getByTestId('play-button')).toHaveAttribute('aria-pressed', 'true');
+    await expect(miniPlayer.getByTestId('play-button')).toHaveAttribute('data-state', 'playing');
 
     await page.getByTestId('nav-tab-video').click();
     await expect(page).toHaveURL(/\/video$/);
-    await expect(miniPlayer.getByTestId('play-button')).toHaveAttribute('aria-pressed', 'true');
+    await expect(miniPlayer.getByTestId('play-button')).toHaveAttribute('data-state', 'playing');
     await prompt(page).fill(promptText());
     // The fixed mini-player covers the static desktop action bar (app bug, see report), so Generate
     // is activated from the keyboard instead of a pointer click.

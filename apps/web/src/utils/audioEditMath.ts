@@ -185,3 +185,13 @@ export function computePeaks(samples: Float32Array, buckets = EDITOR_PEAK_BUCKET
   }
   return peaks;
 }
+
+/** Quantisation steps per unit of peak height; coarse enough to keep cached rows small. */
+export const PEAK_QUANT_STEPS = 100;
+
+/** Rounds each 0-1 peak to a 1/PEAK_QUANT_STEPS step so cached waveforms stay compact. */
+export function quantizePeaks(peaks: readonly number[]): number[] {
+  return peaks.map(
+    (peak) => Math.round(Math.min(Math.max(peak, 0), 1) * PEAK_QUANT_STEPS) / PEAK_QUANT_STEPS,
+  );
+}

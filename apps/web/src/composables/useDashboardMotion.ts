@@ -1,6 +1,12 @@
 import { computed, type ComputedRef } from 'vue';
 
 import { useReducedMotion } from '@/composables/useReducedMotion';
+import {
+  MOTION_DURATION_MS,
+  MOTION_REDUCED_FADE_MS,
+  MOTION_STAGGER_MS,
+  MOTION_STAGGER_TOTAL_MAX_MS,
+} from '@/utils/motionTokens';
 
 export interface DashboardMotionClasses {
   reducedMotion: ComputedRef<boolean>;
@@ -100,4 +106,39 @@ export function useDashboardMotion(): DashboardMotionClasses {
     imageCardOverlay,
     imageCardActions,
   };
+}
+
+export interface StudioMotion {
+  /** Whether translate/scale transforms may run. */
+  allowTransforms: ComputedRef<boolean>;
+  /** Whether arrival staggers may run. */
+  allowStagger: ComputedRef<boolean>;
+  /** Effective duration in ms for a named step (capped to the fade under reduced motion). */
+  duration: (step: keyof typeof MOTION_DURATION_MS) => number;
+  /** Delay in ms for the item at `index` of `count`, keeping the total within the cap. */
+  staggerDelay: (index: number, count: number) => number;
+}
+
+/**
+ * Single reduced-motion gate for studio components: they never read prefers-reduced-motion
+ * themselves, they ask this helper.
+ */
+export function useMotion(): StudioMotion {
+  const reduced = useReducedMotion();
+  const allowTransforms = computed(() => !reduced.value);
+  const allowStagger = computed(() => !reduced.value);
+
+  function duration(step: keyof typeof MOTION_DURATION_MS): number {
+    const named = MOTION_DURATION_MS[step];
+    return reduced.value ? Math.min(named, MOTION_REDUCED_FADE_MS) : named;
+  }
+
+  function staggerDelay(index: number, count: number): number {
+    if (reduced.value || count <= 1) return 0;
+    // The total cap beats the MOTION_STAGGER_MS.min floor: past ~11 items the step drops below it.
+    const step = Math.min(MOTION_STAGGER_MS.max, MOTION_STAGGER_TOTAL_MAX_MS / (count - 1));
+    return Math.round(index * step);
+  }
+
+  return { allowTransforms, allowStagger, duration, staggerDelay };
 }

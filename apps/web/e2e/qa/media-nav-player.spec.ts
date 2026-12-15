@@ -251,21 +251,21 @@ test.describe('mini-player and History', () => {
       const miniPlayer = page.getByTestId('mini-player');
       await expect(miniPlayer).toBeVisible();
       await expect(page.getByTestId('mini-player-title')).toHaveText(first.title);
-      await expect(miniPlayer.getByTestId('play-button')).toHaveAttribute('aria-pressed', 'true');
+      await expect(miniPlayer.getByTestId('play-button')).toHaveAttribute('data-state', 'playing');
       await enableLoop(page);
 
       // Navigating away unmounts the History card; the global player must keep going.
       await openMenuAndGo(page, MENU_ITEMS[0]);
       await expect(page.getByTestId(STUDIO_MARKER)).toBeVisible();
       await expect(page.getByTestId('mini-player-title')).toHaveText(first.title);
-      await expect(miniPlayer.getByTestId('play-button')).toHaveAttribute('aria-pressed', 'true');
+      await expect(miniPlayer.getByTestId('play-button')).toHaveAttribute('data-state', 'playing');
       expect(await audioState(page)).toEqual({ count: 1, playing: 1 });
       await page.screenshot({ path: shotPath('player-persists-across-route') });
 
       await openAssets(page);
       await playCard(page, second).click();
       await expect(page.getByTestId('mini-player-title')).toHaveText(second.title);
-      await expect(miniPlayer.getByTestId('play-button')).toHaveAttribute('aria-pressed', 'true');
+      await expect(miniPlayer.getByTestId('play-button')).toHaveAttribute('data-state', 'playing');
       // The first card is no longer active; only one element exists and it is playing the second.
       await expect(playCard(page, first)).toHaveAttribute('aria-pressed', 'false');
       await expect(playCard(page, second)).toHaveAttribute('aria-pressed', 'true');

@@ -370,12 +370,12 @@ test.describe('waveform editor and export', () => {
       .click();
     const miniPlayer = page.getByTestId('mini-player');
     await expect(miniPlayer).toBeVisible();
-    await expect(miniPlayer.getByTestId('play-button')).toHaveAttribute('aria-pressed', 'true');
+    await expect(miniPlayer.getByTestId('play-button')).toHaveAttribute('data-state', 'playing');
     expect(await stats()).toEqual({ elements: 1, playing: 1 });
 
     // Pausing from the mini-player stops the one element the editor waveform is bound to.
     await miniPlayer.getByTestId('play-button').click();
-    await expect(miniPlayer.getByTestId('play-button')).toHaveAttribute('aria-pressed', 'false');
+    await expect(miniPlayer.getByTestId('play-button')).toHaveAttribute('data-state', 'paused');
     expect(await stats()).toEqual({ elements: 1, playing: 0 });
 
     // Selecting in the editor and playing from the card again still uses that same element.
@@ -384,7 +384,7 @@ test.describe('waveform editor and export', () => {
       .getByTestId('result-card')
       .getByRole('button', { name: `Play ${STUB_ASSET_TITLE}` })
       .click();
-    await expect(miniPlayer.getByTestId('play-button')).toHaveAttribute('aria-pressed', 'true');
+    await expect(miniPlayer.getByTestId('play-button')).toHaveAttribute('data-state', 'playing');
     expect(await stats()).toEqual({ elements: 1, playing: 1 });
     await page.screenshot({ path: shotPath('single-player') });
   });

@@ -5,3 +5,4 @@
 !staging.sh
 !lib/
 !sync-model-schemas.mjs
+!check-ui-gates.mjs
