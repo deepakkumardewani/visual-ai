@@ -1,3 +1,6 @@
+import { FeatureType as SharedFeatureType } from '@visual-ai/shared';
+
+import type { HistoryItem } from '@/stores/history';
 import type { GroupedObject, IImageObject } from '@/types';
 
 export enum FeatureType {
@@ -59,4 +62,43 @@ export function groupByDate(data: IImageObject[]): GroupedObject[] {
     data: grouped[key],
     isDeleting: false,
   }));
+}
+
+export type HistoryChipId = 'all' | 'images' | 'videos' | 'music' | 'songs' | 'speech';
+
+export interface HistoryChip {
+  id: HistoryChipId;
+  label: string;
+}
+
+/** Library type tabs (R42). Tool outputs file under Images or Videos by output type, so there is no Tools tab. */
+export const HISTORY_CHIPS: readonly HistoryChip[] = [
+  { id: 'all', label: 'All' },
+  { id: 'images', label: 'Images' },
+  { id: 'videos', label: 'Videos' },
+  { id: 'music', label: 'Music' },
+  { id: 'songs', label: 'Songs' },
+  { id: 'speech', label: 'Speech' },
+];
+
+const CHIP_FEATURE: Partial<Record<HistoryChipId, SharedFeatureType>> = {
+  music: SharedFeatureType.MUSIC,
+  songs: SharedFeatureType.SONG,
+  speech: SharedFeatureType.SPEECH,
+};
+
+/** Tabs that list audio or video, the only ones offering the "longest" sort. */
+export const TIMED_CHIP_IDS: readonly HistoryChipId[] = ['videos', 'music', 'songs', 'speech'];
+
+export function isHistoryChipId(value: unknown): value is HistoryChipId {
+  return HISTORY_CHIPS.some((chip) => chip.id === value);
+}
+
+/** Does `entry` belong under tab `chip`? Media is filed by output type, images always under Images. */
+export function matchesChip(chip: HistoryChipId, entry: HistoryItem): boolean {
+  if (chip === 'all') return true;
+  if (chip === 'images') return entry.kind === 'image' || entry.item.type === 'image';
+  if (entry.kind === 'image') return false;
+  if (chip === 'videos') return entry.item.type === 'video';
+  return entry.item.feature === CHIP_FEATURE[chip];
 }

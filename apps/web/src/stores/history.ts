@@ -1,26 +1,62 @@
 import {
   getHistoryFullLevel,
   HISTORY_CAP,
+  MEDIA_BULK_DELETE_MAX,
+  MEDIA_TITLE_MAX,
   type HistoryFullLevel,
   type IImageObject,
+  type MediaAssetBulkDeleteResponse,
   type MediaAssetDto,
   type MediaAssetListResponse,
+  type MediaAssetPatch,
 } from '@visual-ai/shared';
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 
 import { groupByDate } from '@/pages/utils';
+import { useAppStore } from '@/stores/app';
 import { useUserStore } from '@/stores/user';
 import { useFetch } from '@/composables/useFetch';
 import { createLogger } from '@/utils/logger';
 
 const log = createLogger('history');
 
+// The Tools tab is gone: tool outputs file under Images or Videos by output type (R42).
+export { HISTORY_CHIPS, matchesChip } from '@/pages/utils';
+
 const MEDIA_ASSETS_PATH = '/media/assets';
 /** Assets per request; the loader follows cursors until the list ends. */
 const MEDIA_PAGE_SIZE = 50;
 /** Hard stop so a misbehaving cursor can never loop forever. */
 const MEDIA_MAX_PAGES = 20;
+const MEDIA_BULK_DELETE_PATH = `${MEDIA_ASSETS_PATH}/delete`;
+const JSON_HEADERS = { 'Content-Type': 'application/json' };
+const FAVORITE_FAILED_MESSAGE = "Couldn't update the favorite. Try again.";
+const RENAME_FAILED_MESSAGE = "Couldn't rename the track. Try again.";
+
+export interface BulkMediaDeleteSummary {
+  deleted: number;
+  failed: number;
+}
+
+/** Only audio and video assets carry a title; images show their prompt and cannot be renamed (R46). */
+export function canRenameEntry(entry: HistoryItem): boolean {
+  return entry.kind === 'media';
+}
+
+function chunk<T>(items: readonly T[], size: number): T[][] {
+  const chunks: T[][] = [];
+  for (let start = 0; start < items.length; start += size) {
+    chunks.push(items.slice(start, start + size));
+  }
+  return chunks;
+}
+
+function showToast(message: string) {
+  const appStore = useAppStore();
+  appStore.snackbarText = message;
+  appStore.snackbar = true;
+}
 
 export type HistoryItem =
   | { kind: 'image'; item: IImageObject }
@@ -100,9 +136,15 @@ export const useHistoryStore = defineStore('history', () => {
   const selectedFeatureTypes = ref<string[]>([]);
   const mediaAssets = ref<MediaAssetDto[]>([]);
   const isMediaLoading = ref(false);
+  /** The last full load got no first page: the view shows its error state, never a stale list. */
+  const mediaLoadFailed = ref(false);
   const isBulkDeleting = ref(false);
   const isBulkFavoriting = ref(false);
   const isBulkDownloading = ref(false);
+  /** Cursor of the next unloaded media page; null once the list has ended. */
+  const mediaNextCursor = ref<string | null>(null);
+  /** Sketch results of this session, shown first in the Sketch pane before the saved history. */
+  const sketchSessionResults = ref<IImageObject[]>([]);
 
   const userStore = useUserStore();
   const historyCap = computed(() => HISTORY_CAP[userStore.plan]);
@@ -128,21 +170,119 @@ export const useHistoryStore = defineStore('history', () => {
     return data.value;
   }
 
+  const hasMoreMedia = computed(() => mediaNextCursor.value !== null);
+
   async function loadMedia() {
     if (isMediaLoading.value) return;
     isMediaLoading.value = true;
+    mediaLoadFailed.value = false;
     const loaded: MediaAssetDto[] = [];
     let cursor: string | null = null;
     for (let page = 0; page < MEDIA_MAX_PAGES; page += 1) {
       const response = await fetchMediaPage(cursor);
-      if (!response) break;
+      if (!response) {
+        mediaLoadFailed.value = page === 0;
+        break;
+      }
       loaded.push(...response.items);
       cursor = response.nextCursor;
       if (!cursor) break;
     }
     // A failed page keeps what already loaded instead of blanking the list.
     if (loaded.length > 0 || mediaAssets.value.length === 0) mediaAssets.value = loaded;
+    // Kept when the page cap or a failed page stopped the loop, so loadMoreMedia can resume.
+    mediaNextCursor.value = cursor;
     isMediaLoading.value = false;
+  }
+
+  /** Appends the next unloaded page; a failed page leaves the cursor so it can be retried. */
+  async function loadMoreMedia() {
+    const cursor = mediaNextCursor.value;
+    if (isMediaLoading.value || !cursor) return;
+    isMediaLoading.value = true;
+    const response = await fetchMediaPage(cursor);
+    if (response) {
+      const known = new Set(mediaAssets.value.map((asset) => asset.id));
+      mediaAssets.value = [
+        ...mediaAssets.value,
+        ...response.items.filter((asset) => !known.has(asset.id)),
+      ];
+      mediaNextCursor.value = response.nextCursor;
+    }
+    isMediaLoading.value = false;
+  }
+
+  function replaceMedia(id: string, next: MediaAssetDto) {
+    mediaAssets.value = mediaAssets.value.map((asset) => (asset.id === id ? next : asset));
+  }
+
+  /**
+   * Optimistic PATCH: the list updates at once; a failed request restores the previous row and
+   * raises a toast. Returns true when the server accepted the change.
+   */
+  async function patchMedia(
+    id: string,
+    patch: MediaAssetPatch,
+    failureMessage: string,
+  ): Promise<boolean> {
+    const previous = mediaAssets.value.find((asset) => asset.id === id);
+    if (!previous) return false;
+    replaceMedia(id, { ...previous, ...patch });
+    const { data, error } = await useFetch(`${MEDIA_ASSETS_PATH}/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: JSON_HEADERS,
+      body: JSON.stringify(patch),
+    }).json<MediaAssetDto>();
+    if (error.value || !data.value) {
+      log.error('patchMedia failed', { error: error.value, assetId: id, patch });
+      replaceMedia(id, previous);
+      showToast(failureMessage);
+      return false;
+    }
+    replaceMedia(id, data.value);
+    return true;
+  }
+
+  function favoriteMedia(id: string, favorite: boolean): Promise<boolean> {
+    return patchMedia(id, { favorite }, FAVORITE_FAILED_MESSAGE);
+  }
+
+  /** Rejects empty and over-long titles before any request; the view shows the inline message. */
+  function renameMedia(id: string, title: string): Promise<boolean> {
+    const trimmed = title.trim();
+    if (!trimmed || trimmed.length > MEDIA_TITLE_MAX) return Promise.resolve(false);
+    return patchMedia(id, { title: trimmed }, RENAME_FAILED_MESSAGE);
+  }
+
+  async function deleteMediaChunk(ids: string[]): Promise<BulkMediaDeleteSummary> {
+    const { data, error } = await useFetch(MEDIA_BULK_DELETE_PATH, {
+      method: 'POST',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ ids }),
+    }).json<MediaAssetBulkDeleteResponse>();
+    if (error.value || !data.value) {
+      log.error('bulkDeleteMedia chunk failed', { error: error.value, count: ids.length });
+      return { deleted: 0, failed: ids.length };
+    }
+    // not_found means the row is already gone, which is what the user asked for.
+    const gone = new Set(data.value.results.map((result) => result.id));
+    mediaAssets.value = mediaAssets.value.filter((asset) => !gone.has(asset.id));
+    return { deleted: gone.size, failed: ids.length - gone.size };
+  }
+
+  /** Sequential chunks of MEDIA_BULK_DELETE_MAX; a failed chunk is counted and the rest still run. */
+  async function bulkDeleteMedia(ids: readonly string[]): Promise<BulkMediaDeleteSummary> {
+    const total: BulkMediaDeleteSummary = { deleted: 0, failed: 0 };
+    for (const batch of chunk(ids, MEDIA_BULK_DELETE_MAX)) {
+      const result = await deleteMediaChunk(batch);
+      total.deleted += result.deleted;
+      total.failed += result.failed;
+    }
+    return total;
+  }
+
+  function addSketchResult(item: IImageObject) {
+    sketchSessionResults.value = [item, ...sketchSessionResults.value];
   }
 
   /** Adds a freshly created asset (such as a saved version) without refetching the list. */
@@ -172,11 +312,20 @@ export const useHistoryStore = defineStore('history', () => {
     selectedFeatureTypes,
     mediaAssets,
     isMediaLoading,
+    mediaLoadFailed,
     isBulkDeleting,
     isBulkFavoriting,
     isBulkDownloading,
+    mediaNextCursor,
+    hasMoreMedia,
+    sketchSessionResults,
     loadMedia,
+    loadMoreMedia,
     addMediaAsset,
     deleteMedia,
+    favoriteMedia,
+    renameMedia,
+    bulkDeleteMedia,
+    addSketchResult,
   };
 });

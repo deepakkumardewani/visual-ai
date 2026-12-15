@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import History from '@/components/History/History.vue';
 import { useCollectionsStore } from '@/stores/collections';
@@ -10,6 +10,7 @@ import { useUserStore } from '@/stores/user';
 import { makeImageObject as makeItem } from '@/test/imageFixtures';
 import { FeatureType } from '@visual-ai/shared';
 import type { IImageObject } from '@/types';
+import { APP_SURFACE } from '@/utils/dashboardRoutes';
 
 vi.mock('vue-clerk', () => ({
   useUser: () => ({ isSignedIn: { value: false }, user: { value: null } }),
@@ -36,6 +37,7 @@ function historyStubs() {
     FeatureIcon: { template: '<div class="feature-stub" />' },
     ImageDialog: { template: '<div class="dialog-stub" />' },
     'font-awesome-icon': iconStub,
+    RouterLink: { props: ['to'], template: '<a :data-route="to.name"><slot /></a>' },
   };
 }
 
@@ -53,6 +55,39 @@ function mountHistory(props: { isFavorites?: boolean; embedded?: boolean } = {})
 describe('History', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
+    // The pane loads media on mount; tests drive the store state instead of the network.
+    vi.spyOn(useHistoryStore(), 'loadMedia').mockResolvedValue();
+    // Tiles build Cloudinary URLs; root `bun run test` does not load .env.local.
+    vi.stubEnv('VITE_CLOUDINARY_BASE_URL', 'https://res.cloudinary.com/demo/image/upload');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('shows the quiet loading placeholder only while the first load has nothing yet', async () => {
+    seedHistory([]);
+    useHistoryStore().isMediaLoading = true;
+    const wrapper = mountHistory();
+    expect(wrapper.find('[data-testid="library-loading"]').exists()).toBe(true);
+    expect(wrapper.text()).not.toContain('Nothing here yet');
+
+    seedHistory([makeItem()]);
+    await flushPromises();
+    expect(wrapper.find('[data-testid="library-loading"]').exists()).toBe(false);
+    expect(wrapper.find('.asset-tile').exists()).toBe(true);
+  });
+
+  it('shows the load error with Try again and no list when the library fails to load', async () => {
+    seedHistory([makeItem()]);
+    const historyStore = useHistoryStore();
+    historyStore.mediaLoadFailed = true;
+    const wrapper = mountHistory();
+    expect(wrapper.text()).toContain('Your library didn’t load.');
+    expect(wrapper.find('.asset-tile').exists()).toBe(false);
+
+    await wrapper.find('[data-testid="studio-error-state"] button').trigger('click');
+    expect(historyStore.loadMedia).toHaveBeenCalled();
   });
 
   it('shows the empty shell without a toolbar when there is no history', () => {
@@ -75,6 +110,45 @@ describe('History', () => {
     await wrapper.setProps({ embedded: false, isFavorites: true });
     expect(wrapper.text()).toContain('Favorites');
     expect(wrapper.find('.collections-stub').exists()).toBe(false);
+  });
+
+  it('shows the library empty treatment, not a dashed card, when nothing is favorited', () => {
+    seedHistory([makeItem({ isFavorite: false })]);
+    const wrapper = mountHistory({ isFavorites: true });
+    const empty = wrapper.get('[data-testid="library-empty"]');
+    expect(empty.text()).toContain('Favorites');
+    expect(empty.text()).toContain('Nothing kept here yet.');
+    expect(wrapper.get('[data-testid="library-empty-action"]').attributes('data-route')).toBe(
+      APP_SURFACE.CREATE,
+    );
+    expect(wrapper.find('[data-testid="favorites-empty"]').exists()).toBe(false);
+    expect(wrapper.find('.no-favorites').exists()).toBe(false);
+  });
+
+  it('offers Clear search when a search hides every favorite', async () => {
+    seedHistory([makeItem({ isFavorite: true, prompt: 'A fox in neon rain' })]);
+    const history = useHistoryStore();
+    history.searchQuery = 'whale';
+    const wrapper = mountHistory({ isFavorites: true });
+    await flushPromises();
+    expect(wrapper.get('[data-testid="library-no-results"] h2').text()).toBe(
+      'Nothing matches “whale”',
+    );
+    await wrapper.get('[data-testid="library-clear-search"]').trigger('click');
+    await flushPromises();
+    expect(history.searchQuery).toBe('');
+    expect(wrapper.findAll('.asset-tile')).toHaveLength(1);
+  });
+
+  it('names the type filter when it alone hides every favorite', async () => {
+    seedHistory([makeItem({ isFavorite: true, featureType: FeatureType.IMAGE })]);
+    useHistoryStore().selectedFeatureTypes = ['upscale'];
+    const wrapper = mountHistory({ isFavorites: true });
+    await flushPromises();
+    expect(wrapper.get('[data-testid="library-no-results"] h2').text()).toBe(
+      'No favorites fit these filters',
+    );
+    expect(wrapper.find('[data-testid="library-clear-search"]').exists()).toBe(false);
   });
 
   it('filters by feature, search, favorites, and collection membership', async () => {

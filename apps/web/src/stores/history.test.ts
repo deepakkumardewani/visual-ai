@@ -3,18 +3,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useFetch } from '@/composables/useFetch';
 import {
+  canRenameEntry,
   getHistoryItemFeature,
+  HISTORY_CHIPS,
+  matchesChip,
   getHistoryItemId,
   groupHistoryItems,
   mergeHistoryItems,
   useHistoryStore,
   type HistoryItem,
 } from '@/stores/history';
+import { useAppStore } from '@/stores/app';
 import { useUserStore } from '@/stores/user';
 import type { IImageObject } from '@/types';
 import { FeatureType, HISTORY_CAP, PLAN, type MediaAssetDto } from '@visual-ai/shared';
 
 vi.mock('@/composables/useFetch', () => ({ useFetch: vi.fn() }));
+vi.mock('@/stores/app', () => ({ useAppStore: vi.fn() }));
 vi.mock('@/utils/logger', () => ({
   createLogger: () => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }),
 }));
@@ -234,7 +239,10 @@ function mockMediaPages(...pages: Array<MediaPage | 'error' | 'empty'>) {
   })) as unknown as typeof useFetch);
 }
 
-const requestedUrls = () => vi.mocked(useFetch).mock.calls.map(([url]) => String(url));
+const requestedUrls = () =>
+  vi
+    .mocked(useFetch)
+    .mock.calls.map(([url]) => (typeof url === 'string' ? url : JSON.stringify(url)));
 
 describe('useHistoryStore media', () => {
   beforeEach(() => {
@@ -342,6 +350,19 @@ describe('useHistoryStore media', () => {
     });
   });
 
+  describe('addMediaAsset', () => {
+    it('puts a new asset first and replaces an existing one with the same id', () => {
+      const store = useHistoryStore();
+      store.mediaAssets = [asset('a', FeatureType.SONG), asset('b', FeatureType.MUSIC)];
+
+      store.addMediaAsset({ ...asset('b', FeatureType.MUSIC), title: 'Renamed b' });
+      store.addMediaAsset(asset('c', FeatureType.SPEECH));
+
+      expect(store.mediaAssets.map((item) => item.id)).toEqual(['c', 'b', 'a']);
+      expect(store.mediaAssets[1].title).toBe('Renamed b');
+    });
+  });
+
   describe('deleteMedia', () => {
     const mockDelete = (error: unknown) =>
       vi.mocked(useFetch).mockImplementation((() => ({
@@ -369,6 +390,181 @@ describe('useHistoryStore media', () => {
 
       expect(result).toBe(false);
       expect(store.mediaAssets.map((item) => item.id)).toEqual(['a']);
+    });
+  });
+
+  describe('library actions', () => {
+    let toastApp: { snackbarText: string; snackbar: boolean };
+
+    beforeEach(() => {
+      toastApp = { snackbarText: '', snackbar: false };
+      vi.mocked(useAppStore).mockReturnValue(toastApp as unknown as ReturnType<typeof useAppStore>);
+    });
+
+    const mockPatch = (result: MediaAssetDto | Error) =>
+      vi.mocked(useFetch).mockImplementation((() => ({
+        json: async () =>
+          result instanceof Error
+            ? { data: { value: null }, error: { value: result } }
+            : { data: { value: result }, error: { value: null } },
+      })) as unknown as typeof useFetch);
+
+    it('drops the Tools tab and files tool outputs by output type', () => {
+      expect(HISTORY_CHIPS.map((chip) => chip.id)).toEqual([
+        'all',
+        'images',
+        'videos',
+        'music',
+        'songs',
+        'speech',
+      ]);
+      const watermarkImage: HistoryItem = {
+        kind: 'media',
+        item: { ...asset('w', FeatureType.WATERMARK_IMAGE), type: 'image' },
+      };
+      const autocaption: HistoryItem = {
+        kind: 'media',
+        item: { ...asset('c', FeatureType.AUTOCAPTION), type: 'video' },
+      };
+      expect(matchesChip('images', watermarkImage)).toBe(true);
+      expect(matchesChip('videos', autocaption)).toBe(true);
+      expect(matchesChip('videos', watermarkImage)).toBe(false);
+    });
+
+    it('offers rename for media only', () => {
+      expect(canRenameEntry({ kind: 'media', item: asset('a', FeatureType.SONG) })).toBe(true);
+      expect(canRenameEntry({ kind: 'image', item: { _id: 'i' } as IImageObject })).toBe(false);
+    });
+
+    it('applies a favorite optimistically and keeps the server row', async () => {
+      const store = useHistoryStore();
+      store.mediaAssets = [asset('a', FeatureType.SONG)];
+      mockPatch({ ...asset('a', FeatureType.SONG), favorite: true });
+
+      expect(await store.favoriteMedia('a', true)).toBe(true);
+
+      expect(store.mediaAssets[0].favorite).toBe(true);
+      expect(vi.mocked(useFetch)).toHaveBeenCalledWith(
+        '/media/assets/a',
+        expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ favorite: true }) }),
+      );
+    });
+
+    it('rolls a failed favorite back and raises a toast', async () => {
+      const store = useHistoryStore();
+      store.mediaAssets = [asset('a', FeatureType.SONG)];
+      mockPatch(new Error('500'));
+
+      expect(await store.favoriteMedia('a', true)).toBe(false);
+
+      expect(store.mediaAssets[0].favorite).toBeUndefined();
+      expect(toastApp.snackbar).toBe(true);
+      expect(toastApp.snackbarText).not.toBe('');
+    });
+
+    it('rolls a failed rename back and raises a toast', async () => {
+      const store = useHistoryStore();
+      const original = asset('a', FeatureType.SONG);
+      store.mediaAssets = [original];
+      mockPatch(new Error('500'));
+
+      expect(await store.renameMedia('a', '  New name ')).toBe(false);
+
+      expect(store.mediaAssets[0].title).toBe(original.title);
+      expect(toastApp.snackbar).toBe(true);
+    });
+
+    it('sends the trimmed title and rejects blank or over-long titles without a request', async () => {
+      const store = useHistoryStore();
+      store.mediaAssets = [asset('a', FeatureType.SONG)];
+      mockPatch({ ...asset('a', FeatureType.SONG), title: 'New name' });
+
+      expect(await store.renameMedia('a', '   ')).toBe(false);
+      expect(await store.renameMedia('a', 'x'.repeat(121))).toBe(false);
+      expect(vi.mocked(useFetch)).not.toHaveBeenCalled();
+
+      expect(await store.renameMedia('a', '  New name ')).toBe(true);
+      expect(vi.mocked(useFetch)).toHaveBeenCalledWith(
+        '/media/assets/a',
+        expect.objectContaining({ body: JSON.stringify({ title: 'New name' }) }),
+      );
+      expect(store.mediaAssets[0].title).toBe('New name');
+    });
+
+    describe('bulkDeleteMedia', () => {
+      const ids = (count: number) => Array.from({ length: count }, (_, i) => `id${i}`);
+      const mockBulk = (outcomes: Array<'ok' | 'error'>) => {
+        const queue = [...outcomes];
+        vi.mocked(useFetch).mockImplementation(((_url: string, init: { body: string }) => ({
+          json: async () => {
+            if (queue.shift() === 'error') {
+              return { data: { value: null }, error: { value: new Error('boom') } };
+            }
+            const sent = (JSON.parse(init.body) as { ids: string[] }).ids;
+            return {
+              data: {
+                value: {
+                  results: sent.map((id) => ({ id, status: 'deleted', cloudinaryFailed: false })),
+                },
+              },
+              error: { value: null },
+            };
+          },
+        })) as unknown as typeof useFetch);
+      };
+      const sentSizes = () =>
+        vi
+          .mocked(useFetch)
+          .mock.calls.map(
+            ([, init]) =>
+              (JSON.parse((init as { body: string }).body) as { ids: string[] }).ids.length,
+          );
+
+      it('sends selections over 100 as sequential chunks of 100', async () => {
+        const store = useHistoryStore();
+        store.mediaAssets = ids(250).map((id) => asset(id, FeatureType.MUSIC));
+        mockBulk(['ok', 'ok', 'ok']);
+
+        const result = await store.bulkDeleteMedia(ids(250));
+
+        expect(sentSizes()).toEqual([100, 100, 50]);
+        expect(result).toEqual({ deleted: 250, failed: 0 });
+        expect(store.mediaAssets).toEqual([]);
+      });
+
+      it('counts a failed chunk, keeps its rows and still runs the later chunks', async () => {
+        const store = useHistoryStore();
+        store.mediaAssets = ids(150).map((id) => asset(id, FeatureType.MUSIC));
+        mockBulk(['error', 'ok']);
+
+        const result = await store.bulkDeleteMedia(ids(150));
+
+        expect(result).toEqual({ deleted: 50, failed: 100 });
+        expect(store.mediaAssets).toHaveLength(100);
+      });
+    });
+
+    it('resumes paging from the kept cursor and skips duplicates', async () => {
+      const store = useHistoryStore();
+      store.mediaAssets = [asset('1', FeatureType.SONG)];
+      store.mediaNextCursor = 'c1';
+      mockMediaPages({
+        items: [asset('1', FeatureType.SONG), asset('2', FeatureType.MUSIC)],
+        nextCursor: null,
+      });
+
+      await store.loadMoreMedia();
+
+      expect(store.mediaAssets.map((item) => item.id)).toEqual(['1', '2']);
+      expect(store.hasMoreMedia).toBe(false);
+      expect(requestedUrls()).toEqual(['/media/assets?limit=50&cursor=c1']);
+    });
+
+    it('keeps session sketch results newest first', () => {
+      const store = useHistoryStore();
+      store.addSketchResult({ _id: 's1' } as IImageObject);
+      store.addSketchResult({ _id: 's2' } as IImageObject);
+      expect(store.sketchSessionResults.map((item) => item._id)).toEqual(['s2', 's1']);
     });
   });
 });

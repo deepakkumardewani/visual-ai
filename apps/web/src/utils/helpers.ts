@@ -2,10 +2,11 @@ import { storeToRefs } from 'pinia';
 
 import type { IImage, IImageObject } from '@/types';
 
+import { useAppStore } from '@/stores/app';
 import { useDialogStore } from '@/stores/dialog';
 import { useFeedbackStore } from '@/stores/feedback';
 import { useGenerateStore } from '@/stores/generate';
-import { useHistoryStore } from '@/stores/history';
+import { useHistoryStore, type HistoryItem } from '@/stores/history';
 import { useUserStore } from '@/stores/user';
 
 import { useFetch } from '@/composables/useFetch';
@@ -15,6 +16,11 @@ const log = createLogger('helpers');
 
 export const deleteImage = async (event: Event, image: IImageObject) => {
   event.stopPropagation();
+  return deleteImageObject(image);
+};
+
+/** Deletes one legacy image generation; resolves to whether the server removed it. */
+export const deleteImageObject = async (image: IImageObject): Promise<boolean> => {
   const generateStore = useGenerateStore();
   const { isDeleting, deletingImageIds } = storeToRefs(generateStore);
   const dialogStore = useDialogStore();
@@ -42,17 +48,23 @@ export const deleteImage = async (event: Event, image: IImageObject) => {
     log.error('deleteImage failed', { error: error.value, imageId: image._id });
     isDeleting.value = false;
     deletingImageIds.value = deletingImageIds.value.filter((id) => id !== image._id);
-    return;
+    return false;
   }
-  if (data.value) {
-    isDeleting.value = false;
-    deletingImageIds.value = deletingImageIds.value.filter((id) => id !== image._id);
-    dialogStore.hideImage();
-    history.value = history.value.filter((item: IImageObject) => item._id !== image._id);
-  }
+  if (!data.value) return false;
+  isDeleting.value = false;
+  deletingImageIds.value = deletingImageIds.value.filter((id) => id !== image._id);
+  dialogStore.hideImage();
+  history.value = history.value.filter((item: IImageObject) => item._id !== image._id);
+  return true;
 };
+
 export const favoriteImage = async (event: Event, imageId: string) => {
   event.stopPropagation();
+  return toggleImageFavorite(imageId);
+};
+
+/** Toggles a legacy image generation's favorite; resolves to whether the server accepted it. */
+export const toggleImageFavorite = async (imageId: string): Promise<boolean> => {
   const generateStore = useGenerateStore();
   const { isFavoriting } = storeToRefs(generateStore);
   const userStore = useUserStore();
@@ -70,20 +82,16 @@ export const favoriteImage = async (event: Event, imageId: string) => {
       userId: userId.value,
     }),
   }).json();
+  isFavoriting.value = false;
   if (error.value) {
     log.error('favoriteImage failed', { error: error.value, imageId });
-    isFavoriting.value = false;
-    return;
+    return false;
   }
-  if (data.value) {
-    history.value = history.value.map((item: IImageObject) => {
-      if (item._id === imageId) {
-        return { ...item, isFavorite: data.value.isFavorite };
-      }
-      return item;
-    });
-  }
-  isFavoriting.value = false;
+  if (!data.value) return false;
+  history.value = history.value.map((item: IImageObject) =>
+    item._id === imageId ? { ...item, isFavorite: data.value.isFavorite } : item,
+  );
+  return true;
 };
 export const downloadImage = async (event?: Event, image?: string) => {
   event?.stopPropagation();
@@ -189,7 +197,8 @@ export const bulkFavorite = async (images: IImageObject[]) => {
     });
   }
 };
-export const bulkDelete = async (images: IImageObject[]) => {
+/** Resolves to how many of `images` could not be deleted. */
+export const bulkDelete = async (images: IImageObject[]): Promise<number> => {
   const userStore = useUserStore();
   const { userId, history } = storeToRefs(userStore);
   const historyStore = useHistoryStore();
@@ -212,7 +221,7 @@ export const bulkDelete = async (images: IImageObject[]) => {
   if (error.value) {
     log.error('bulkDelete failed', { error: error.value, count: images.length });
     isBulkDeleting.value = false;
-    return;
+    return images.length;
   }
   if (data.value) {
     history.value = history.value.filter(
@@ -220,6 +229,30 @@ export const bulkDelete = async (images: IImageObject[]) => {
     );
     isBulkDeleting.value = false;
   }
+  return 0;
+};
+
+/**
+ * Deletes a mixed selection: media through the bulk endpoint, images through the image bulk
+ * delete. Both always run; the failed count of both is returned and toasted (R47).
+ */
+export const bulkDeleteHistoryItems = async (entries: HistoryItem[]): Promise<number> => {
+  const historyStore = useHistoryStore();
+  const mediaIds = entries.flatMap((entry) => (entry.kind === 'media' ? [entry.item.id] : []));
+  const images = entries.flatMap((entry) => (entry.kind === 'image' ? [entry.item] : []));
+  historyStore.isBulkDeleting = true;
+  const mediaResult = mediaIds.length
+    ? await historyStore.bulkDeleteMedia(mediaIds)
+    : { deleted: 0, failed: 0 };
+  const failedImages = images.length ? await bulkDelete(images) : 0;
+  historyStore.isBulkDeleting = false;
+  const failed = mediaResult.failed + failedImages;
+  if (failed > 0) {
+    const appStore = useAppStore();
+    appStore.snackbarText = `${failed} ${failed === 1 ? 'item' : 'items'} could not be deleted.`;
+    appStore.snackbar = true;
+  }
+  return failed;
 };
 export const bulkDownload = async (images: IImageObject[]) => {
   let downloadedAny = false;

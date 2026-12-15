@@ -6,16 +6,18 @@ vi.mock('@/composables/useFetch', () => ({
 }));
 
 import { useFetch } from '@/composables/useFetch';
+import { useAppStore } from '@/stores/app';
 import { useDialogStore } from '@/stores/dialog';
 import { useFeedbackStore } from '@/stores/feedback';
 import { useGenerateStore } from '@/stores/generate';
-import { useHistoryStore } from '@/stores/history';
+import { useHistoryStore, type HistoryItem } from '@/stores/history';
 import { useUserStore } from '@/stores/user';
 import { FeatureType } from '@/types';
 import type { IImage, IImageObject } from '@/types';
 import {
   applyReferralCode,
   bulkDelete,
+  bulkDeleteHistoryItems,
   bulkFavorite,
   contactForm,
   deleteImage,
@@ -494,6 +496,56 @@ describe('store-backed helpers', () => {
 
     expect(user.history.map((item) => item._id)).toEqual(['b']);
     expect(history.isBulkDeleting).toBe(false);
+  });
+
+  describe('bulkDeleteHistoryItems', () => {
+    const mediaEntry = (id: string) =>
+      ({ kind: 'media', item: { id, type: 'audio' } }) as unknown as HistoryItem;
+    const imageEntry = (id: string) =>
+      ({ kind: 'image', item: imageObject({ _id: id }) }) as unknown as HistoryItem;
+
+    it('skips the media call for an image-only selection and reports zero failures', async () => {
+      const history = useHistoryStore();
+      const bulkMedia = vi.spyOn(history, 'bulkDeleteMedia');
+      mockFetchJson({ data: { value: { ok: true } }, error: { value: null } });
+
+      const failed = await bulkDeleteHistoryItems([imageEntry('a')]);
+
+      expect(failed).toBe(0);
+      expect(bulkMedia).not.toHaveBeenCalled();
+      expect(history.isBulkDeleting).toBe(false);
+      expect(useAppStore().snackbar).toBe(false);
+    });
+
+    it('sums media and image failures and toasts the plural count', async () => {
+      const history = useHistoryStore();
+      const bulkMedia = vi
+        .spyOn(history, 'bulkDeleteMedia')
+        .mockResolvedValue({ deleted: 1, failed: 1 });
+      mockFetchJson({ data: { value: null }, error: { value: new Error('500') } });
+
+      const failed = await bulkDeleteHistoryItems([
+        mediaEntry('m1'),
+        mediaEntry('m2'),
+        imageEntry('i1'),
+      ]);
+
+      expect(bulkMedia).toHaveBeenCalledWith(['m1', 'm2']);
+      expect(failed).toBe(2);
+      expect(useAppStore().snackbarText).toBe('2 items could not be deleted.');
+      expect(useAppStore().snackbar).toBe(true);
+    });
+
+    it('toasts the singular form for one failure and skips the image call for media only', async () => {
+      const history = useHistoryStore();
+      vi.spyOn(history, 'bulkDeleteMedia').mockResolvedValue({ deleted: 0, failed: 1 });
+
+      const failed = await bulkDeleteHistoryItems([mediaEntry('m1')]);
+
+      expect(failed).toBe(1);
+      expect(useFetch).not.toHaveBeenCalled();
+      expect(useAppStore().snackbarText).toBe('1 item could not be deleted.');
+    });
   });
 
   it('applyReferralCode stores credits and hides the dialog', async () => {

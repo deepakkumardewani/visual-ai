@@ -29,6 +29,9 @@ import ImageActionButtons from '@/components/History/ImageActionButtons.vue';
 import NoResults from '@/components/History/NoResults.vue';
 import SelectActionButtons from '@/components/History/SelectActionButtons.vue';
 import HandoffMenu from '@/components/Studio/HandoffMenu.vue';
+import StudioErrorState from '@/components/Studio/StudioErrorState.vue';
+import LibraryEmpty from '@/components/Library/LibraryEmpty.vue';
+import { LIBRARY_LOAD_ERROR } from '@/components/Library/libraryEmpty';
 import AppModal from '@/components/AppModal.vue';
 import SafeImage from '@/components/primitives/SafeImage.vue';
 import { useDashboardMotion } from '@/composables/useDashboardMotion';
@@ -65,6 +68,8 @@ const {
   selectedFeatureTypes,
   searchQuery,
   mediaAssets,
+  isMediaLoading,
+  mediaLoadFailed,
 } = storeToRefs(historyStore);
 const { selectedCollectionId, collections } = storeToRefs(collectionsStore);
 const { history } = storeToRefs(userStore);
@@ -186,6 +191,19 @@ const flaggedEntries = computed(() =>
 );
 const totalCount = computed(() => flaggedEntries.value.length);
 
+/** Favorites only ever hold images, so emptiness follows the favorited images, not all history. */
+const favoriteCount = computed(() => history.value.filter((item) => item.isFavorite).length);
+
+/** Favorites use the library empty and no-results treatment; null means the list has items. */
+const favoritesEmptyState = computed<'empty' | 'no-results' | null>(() => {
+  if (!props.isFavorites) return null;
+  if (favoriteCount.value === 0) return 'empty';
+  return groupedHistory.value.length === 0 ? 'no-results' : null;
+});
+
+/** Quiet placeholder only for the first load; a later page load keeps the list on screen. */
+const isFirstLoad = computed(() => isMediaLoading.value && totalCount.value === 0);
+
 watch(
   [
     flaggedEntries,
@@ -272,180 +290,195 @@ watch(
     <CollectionsStrip v-if="history.length > 0 && !props.isFavorites" />
 
     <div class="history-scroll tw-flex-1 tw-overflow-y-auto tw-pb-16 tw-pt-6 no-scrollbar">
-      <NoResults
-        :isFavorites="props.isFavorites"
-        :groupedHistory="groupedHistory"
-        :totalCount="totalCount"
+      <!-- A failed load never shows a partial list or counts (it could be wrong). -->
+      <div v-if="mediaLoadFailed" class="tw-mx-auto tw-max-w-[35rem]">
+        <StudioErrorState
+          :heading="LIBRARY_LOAD_ERROR.heading"
+          :message="LIBRARY_LOAD_ERROR.message"
+          :no-charge="false"
+          @action="historyStore.loadMedia()"
+        />
+      </div>
+      <LibraryEmpty v-else-if="isFirstLoad" state="loading" tab="all" />
+      <LibraryEmpty
+        v-else-if="favoritesEmptyState"
+        :state="favoritesEmptyState"
+        tab="favorites"
+        :query="searchQuery"
+        @clear-search="searchQuery = ''"
       />
+      <template v-else>
+        <NoResults :groupedHistory="groupedHistory" :totalCount="totalCount" />
 
-      <div
-        v-for="(item, groupIndex) in groupedHistory"
-        :key="item.title"
-        class="history-date-group"
-        :class="{ 'history-date-group--divided': groupIndex > 0 }"
-      >
-        <div class="group-header tw-mb-3 tw-flex tw-items-center tw-gap-2.5">
-          <h3 class="history-date-group__title">{{ item.title }}</h3>
-          <span class="history-date-group__count" aria-hidden="true">{{ item.data.length }}</span>
-          <button
-            v-if="imagesInGroup(item).length > 0"
-            type="button"
-            class="group-check"
-            :class="{
-              'group-check--visible': isSelecting,
-              'tw-cursor-not-allowed': isBulkBusy,
-              'tw-text-accent': areAllSelectedInGroup(imagesInGroup(item)),
-              'tw-text-ink-faint': !areAllSelectedInGroup(imagesInGroup(item)),
-            }"
-            :aria-label="`Select all in ${item.title}`"
-            @click="toggleGroupSelection(imagesInGroup(item))"
-          >
-            <font-awesome-icon :icon="faCircleCheck" class="tw-h-4 tw-w-4" aria-hidden="true" />
-          </button>
-        </div>
-
-        <div :class="['asset-grid', sizeClasses[selectedSize as keyof typeof sizeClasses]]">
-          <template v-for="(entry, entryIndex) in item.data" :key="getHistoryItemId(entry)">
-            <div
-              v-if="entry.kind === 'image'"
-              class="asset-tile tw-group tw-relative tw-aspect-square tw-cursor-pointer tw-overflow-hidden tw-rounded-card tw-bg-surface-2"
-              :class="[
-                imageCard,
-                {
-                  'asset-tile--selecting': isSelecting,
-                  'asset-tile--selected': isImageSelected(entry.item._id ?? ''),
-                  'asset-tile--idle': !isImageSelected(entry.item._id ?? ''),
-                  'tw-opacity-50':
-                    isBulkDeleting || isBulkFavoriting || (isBulkDownloading && isSelecting),
-                },
-              ]"
-              :style="{ '--tile-index': Math.min(entryIndex, ARRIVAL_STAGGER_CAP) }"
-              @click="showImage(entry.item)"
+        <div
+          v-for="(item, groupIndex) in groupedHistory"
+          :key="item.title"
+          class="history-date-group"
+          :class="{ 'history-date-group--divided': groupIndex > 0 }"
+        >
+          <div class="group-header tw-mb-3 tw-flex tw-items-center tw-gap-2.5">
+            <h3 class="history-date-group__title">{{ item.title }}</h3>
+            <span class="history-date-group__count" aria-hidden="true">{{ item.data.length }}</span>
+            <button
+              v-if="imagesInGroup(item).length > 0"
+              type="button"
+              class="group-check"
+              :class="{
+                'group-check--visible': isSelecting,
+                'tw-cursor-not-allowed': isBulkBusy,
+                'tw-text-accent': areAllSelectedInGroup(imagesInGroup(item)),
+                'tw-text-ink-faint': !areAllSelectedInGroup(imagesInGroup(item)),
+              }"
+              :aria-label="`Select all in ${item.title}`"
+              @click="toggleGroupSelection(imagesInGroup(item))"
             >
-              <SafeImage
-                v-if="entry.item.images.length === 1"
-                :src="thumbUrl(getImageUrl(entry.item, entry.item.images[0]))"
-                :alt="assetAlt(entry.item)"
-                :img-class="imageCardZoom"
-              />
+              <font-awesome-icon :icon="faCircleCheck" class="tw-h-4 tw-w-4" aria-hidden="true" />
+            </button>
+          </div>
 
+          <div :class="['asset-grid', sizeClasses[selectedSize as keyof typeof sizeClasses]]">
+            <template v-for="(entry, entryIndex) in item.data" :key="getHistoryItemId(entry)">
               <div
-                v-else
-                class="multi-image-stack tw-h-full"
-                :class="`multi-image-stack--${Math.min(entry.item.images.length, 4)}`"
+                v-if="entry.kind === 'image'"
+                class="asset-tile tw-group tw-relative tw-aspect-square tw-cursor-pointer tw-overflow-hidden tw-rounded-card tw-bg-surface-2"
+                :class="[
+                  imageCard,
+                  {
+                    'asset-tile--selecting': isSelecting,
+                    'asset-tile--selected': isImageSelected(entry.item._id ?? ''),
+                    'asset-tile--idle': !isImageSelected(entry.item._id ?? ''),
+                    'tw-opacity-50':
+                      isBulkDeleting || isBulkFavoriting || (isBulkDownloading && isSelecting),
+                  },
+                ]"
+                :style="{ '--tile-index': Math.min(entryIndex, ARRIVAL_STAGGER_CAP) }"
+                @click="showImage(entry.item)"
               >
+                <SafeImage
+                  v-if="entry.item.images.length === 1"
+                  :src="thumbUrl(getImageUrl(entry.item, entry.item.images[0]))"
+                  :alt="assetAlt(entry.item)"
+                  :img-class="imageCardZoom"
+                />
+
                 <div
-                  v-for="(img, index) in entry.item.images.slice(0, 4)"
-                  :key="index"
-                  class="multi-image-stack__cell"
+                  v-else
+                  class="multi-image-stack tw-h-full"
+                  :class="`multi-image-stack--${Math.min(entry.item.images.length, 4)}`"
                 >
-                  <SafeImage
-                    :src="thumbUrl(getImageUrl(entry.item, img))"
-                    :alt="assetAlt(entry.item)"
-                    :img-class="imageCardZoom"
+                  <div
+                    v-for="(img, index) in entry.item.images.slice(0, 4)"
+                    :key="index"
+                    class="multi-image-stack__cell"
+                  >
+                    <SafeImage
+                      :src="thumbUrl(getImageUrl(entry.item, img))"
+                      :alt="assetAlt(entry.item)"
+                      :img-class="imageCardZoom"
+                    />
+                  </div>
+                </div>
+
+                <div
+                  class="tw-pointer-events-none tw-absolute tw-inset-0"
+                  :class="[imageCardOverlay, { '!tw-opacity-100': isSelecting }]"
+                >
+                  <div
+                    class="tw-absolute tw-inset-x-0 tw-top-0 tw-h-16 tw-bg-gradient-to-b tw-from-black/45 tw-to-transparent"
                   />
+                  <div class="tw-relative tw-z-10 tw-flex tw-items-start tw-justify-between tw-p-2">
+                    <div class="tw-flex tw-items-center tw-gap-1.5">
+                      <button
+                        type="button"
+                        class="tw-pointer-events-auto tw-flex tw-h-7 tw-w-7 tw-items-center tw-justify-center"
+                        :class="isBulkBusy ? 'tw-cursor-not-allowed' : 'tw-cursor-pointer'"
+                        :aria-label="
+                          isImageSelected(entry.item._id ?? '') ? 'Deselect image' : 'Select image'
+                        "
+                        @click.stop="toggleImageSelection($event, entry.item)"
+                      >
+                        <font-awesome-icon
+                          :icon="faCircleCheck"
+                          class="tw-h-[18px] tw-w-[18px] tw-drop-shadow"
+                          :class="
+                            isImageSelected(entry.item._id ?? '')
+                              ? 'tw-text-accent'
+                              : 'tw-text-white/80'
+                          "
+                          aria-hidden="true"
+                        />
+                      </button>
+                      <FeatureIcon :item="entry.item" />
+                    </div>
+
+                    <div
+                      class="tw-pointer-events-auto tw-flex tw-flex-col tw-gap-1.5"
+                      :class="imageCardActions"
+                    >
+                      <ImageActionButtons :item="entry.item" />
+                    </div>
+                  </div>
                 </div>
               </div>
-
-              <div
-                class="tw-pointer-events-none tw-absolute tw-inset-0"
-                :class="[imageCardOverlay, { '!tw-opacity-100': isSelecting }]"
+              <article
+                v-else
+                class="tw-flex tw-flex-col tw-gap-2"
+                :data-testid="`history-${entry.item.type}-item`"
               >
+                <TrackCard v-if="entry.item.type === 'audio'" :track="toPlayerTrack(entry.item)" />
                 <div
-                  class="tw-absolute tw-inset-x-0 tw-top-0 tw-h-16 tw-bg-gradient-to-b tw-from-black/45 tw-to-transparent"
+                  v-else-if="entry.item.type === 'image'"
+                  class="tw-aspect-video tw-w-full tw-overflow-hidden tw-rounded-card"
+                >
+                  <SafeImage :src="entry.item.url" :alt="entry.item.title" fit="contain" />
+                </div>
+                <video
+                  v-else
+                  :src="entry.item.url"
+                  :poster="entry.item.posterUrl"
+                  :aria-label="entry.item.title"
+                  controls
+                  preload="none"
+                  playsinline
+                  class="tw-aspect-video tw-w-full tw-rounded-card tw-bg-surface-2 tw-object-cover"
                 />
-                <div class="tw-relative tw-z-10 tw-flex tw-items-start tw-justify-between tw-p-2">
-                  <div class="tw-flex tw-items-center tw-gap-1.5">
-                    <button
-                      type="button"
-                      class="tw-pointer-events-auto tw-flex tw-h-7 tw-w-7 tw-items-center tw-justify-center"
-                      :class="isBulkBusy ? 'tw-cursor-not-allowed' : 'tw-cursor-pointer'"
-                      :aria-label="
-                        isImageSelected(entry.item._id ?? '') ? 'Deselect image' : 'Select image'
-                      "
-                      @click.stop="toggleImageSelection($event, entry.item)"
+                <div class="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+                  <FeatureIcon :feature="entry.item.feature" />
+                  <HandoffMenu :asset="entry.item" />
+                  <div class="tw-ml-auto tw-flex tw-items-center tw-gap-1">
+                    <a
+                      :href="entry.item.url"
+                      download
+                      target="_blank"
+                      rel="noopener"
+                      class="media-action"
+                      :aria-label="`Download ${entry.item.title}`"
                     >
                       <font-awesome-icon
-                        :icon="faCircleCheck"
-                        class="tw-h-[18px] tw-w-[18px] tw-drop-shadow"
-                        :class="
-                          isImageSelected(entry.item._id ?? '')
-                            ? 'tw-text-accent'
-                            : 'tw-text-white/80'
-                        "
+                        :icon="faDownload"
+                        class="tw-h-3.5 tw-w-3.5"
+                        aria-hidden="true"
+                      />
+                    </a>
+                    <button
+                      type="button"
+                      class="media-action"
+                      :aria-label="`Delete ${entry.item.title}`"
+                      @click="mediaPendingDelete = entry.item"
+                    >
+                      <font-awesome-icon
+                        :icon="faTrashAlt"
+                        class="tw-h-3.5 tw-w-3.5"
                         aria-hidden="true"
                       />
                     </button>
-                    <FeatureIcon :item="entry.item" />
-                  </div>
-
-                  <div
-                    class="tw-pointer-events-auto tw-flex tw-flex-col tw-gap-1.5"
-                    :class="imageCardActions"
-                  >
-                    <ImageActionButtons :item="entry.item" />
                   </div>
                 </div>
-              </div>
-            </div>
-            <article
-              v-else
-              class="tw-flex tw-flex-col tw-gap-2"
-              :data-testid="`history-${entry.item.type}-item`"
-            >
-              <TrackCard v-if="entry.item.type === 'audio'" :track="toPlayerTrack(entry.item)" />
-              <div
-                v-else-if="entry.item.type === 'image'"
-                class="tw-aspect-video tw-w-full tw-overflow-hidden tw-rounded-card"
-              >
-                <SafeImage :src="entry.item.url" :alt="entry.item.title" fit="contain" />
-              </div>
-              <video
-                v-else
-                :src="entry.item.url"
-                :poster="entry.item.posterUrl"
-                :aria-label="entry.item.title"
-                controls
-                preload="none"
-                playsinline
-                class="tw-aspect-video tw-w-full tw-rounded-card tw-bg-surface-2 tw-object-cover"
-              />
-              <div class="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
-                <FeatureIcon :feature="entry.item.feature" />
-                <HandoffMenu :asset="entry.item" />
-                <div class="tw-ml-auto tw-flex tw-items-center tw-gap-1">
-                  <a
-                    :href="entry.item.url"
-                    download
-                    target="_blank"
-                    rel="noopener"
-                    class="media-action"
-                    :aria-label="`Download ${entry.item.title}`"
-                  >
-                    <font-awesome-icon
-                      :icon="faDownload"
-                      class="tw-h-3.5 tw-w-3.5"
-                      aria-hidden="true"
-                    />
-                  </a>
-                  <button
-                    type="button"
-                    class="media-action"
-                    :aria-label="`Delete ${entry.item.title}`"
-                    @click="mediaPendingDelete = entry.item"
-                  >
-                    <font-awesome-icon
-                      :icon="faTrashAlt"
-                      class="tw-h-3.5 tw-w-3.5"
-                      aria-hidden="true"
-                    />
-                  </button>
-                </div>
-              </div>
-            </article>
-          </template>
+              </article>
+            </template>
+          </div>
         </div>
-      </div>
+      </template>
     </div>
   </div>
   <ImageDialog :item="imageDialogItem" />
