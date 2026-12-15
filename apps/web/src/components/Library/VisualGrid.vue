@@ -1,0 +1,214 @@
+<script setup lang="ts">
+/**
+ * Wall of prints for images and videos: a masonry of real thumbnails at their own aspect ratio.
+ * Videos show their poster (never autoplay) with a duration chip. Every action is emitted; the
+ * page owns favorite, menus and the viewer.
+ */
+import type { MediaAssetDto } from '@visual-ai/shared';
+
+import { thumbUrl } from '@/utils/cloudinaryUrl';
+import { formatTimeCode } from '@/utils/timeCode';
+
+import SafeImage from '@/components/primitives/SafeImage.vue';
+
+import { claimArrival } from './trackRow';
+
+/** Above-the-fold prints load eagerly so the first screen never pops in. */
+const EAGER_COUNT = 6;
+const SQUARE_RATIO = 1;
+
+const props = withDefaults(
+  defineProps<{
+    assets: readonly MediaAssetDto[];
+    /**
+     * `wall`: masonry (a type tab). `strip`: one equal-height row whose prints share the width by
+     * aspect ratio (a day group in All); below md both fall back to the two-column masonry.
+     */
+    layout?: 'wall' | 'strip';
+  }>(),
+  { layout: 'wall' },
+);
+
+const WALL_CLASS = 'md:tw-columns-[5_12.5rem] md:tw-gap-x-3';
+const STRIP_CLASS = 'md:tw-flex md:tw-columns-auto md:tw-gap-3';
+const STRIP_PRINT_CLASS = 'md:tw-mb-0 md:tw-h-[13.125rem] md:tw-min-w-0';
+
+const emit = defineEmits<{
+  open: [asset: MediaAssetDto];
+  favorite: [asset: MediaAssetDto, next: boolean];
+  more: [asset: MediaAssetDto, anchor: HTMLElement];
+}>();
+
+/** Arrival is decided on a print's first render and kept, so re-renders never replay it (M20). */
+const arrivals = new Map<string, boolean>();
+
+function isArriving(asset: MediaAssetDto): boolean {
+  const known = arrivals.get(asset.id);
+  if (known !== undefined) return known;
+  const arriving = claimArrival(asset.id, asset.createdAt);
+  arrivals.set(asset.id, arriving);
+  return arriving;
+}
+
+function aspectRatio(asset: MediaAssetDto): number {
+  if (!asset.width || !asset.height) return SQUARE_RATIO;
+  return asset.width / asset.height;
+}
+
+/** In a strip each print grows by its aspect ratio, so every print keeps its shape at one height. */
+function stripStyle(asset: MediaAssetDto): Record<string, string> | undefined {
+  if (props.layout !== 'strip') return undefined;
+  return { flex: `${aspectRatio(asset)} 1 0` };
+}
+
+function thumbOf(asset: MediaAssetDto): string {
+  return thumbUrl(asset.type === 'video' ? asset.posterUrl : asset.url);
+}
+
+function altOf(asset: MediaAssetDto): string {
+  return asset.prompt || asset.title;
+}
+
+function onMore(asset: MediaAssetDto, event: MouseEvent) {
+  emit('more', asset, event.currentTarget as HTMLElement);
+}
+
+const overlayButtonClass =
+  'tw-grid tw-size-[1.875rem] tw-place-items-center tw-rounded-[0.5625rem] tw-border-0 tw-bg-[rgb(var(--tw-scrim)/0.55)] tw-text-[rgb(var(--tw-on-scrim))] tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo hover:tw-bg-[rgb(var(--tw-scrim)/0.75)] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent active:tw-scale-90 motion-reduce:tw-transition-none motion-reduce:active:tw-scale-100';
+</script>
+
+<template>
+  <ul
+    class="tw-m-0 tw-list-none tw-columns-2 tw-gap-x-2 tw-p-0"
+    :class="layout === 'strip' ? STRIP_CLASS : WALL_CLASS"
+    data-testid="visual-grid"
+  >
+    <li
+      v-for="(asset, index) in props.assets"
+      :key="asset.id"
+      class="tw-group/print tw-relative tw-mb-2 tw-break-inside-avoid tw-overflow-hidden tw-rounded-card tw-bg-surface-2 tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo active:tw-scale-[0.985] motion-reduce:tw-transition-none motion-reduce:active:tw-scale-100 md:tw-mb-3"
+      :class="[
+        { 'visual-grid-arrive': isArriving(asset) },
+        layout === 'strip' && STRIP_PRINT_CLASS,
+      ]"
+      :style="stripStyle(asset)"
+      data-testid="visual-grid-print"
+      :data-asset-id="asset.id"
+    >
+      <button
+        type="button"
+        class="tw-block tw-h-full tw-w-full tw-border-0 tw-bg-transparent tw-p-0 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-[-0.125rem] focus-visible:tw-outline-accent"
+        :aria-label="`Open ${asset.title}`"
+        :title="asset.title"
+        @click="emit('open', asset)"
+      >
+        <span
+          class="tw-block tw-h-full tw-w-full tw-transition-transform tw-duration-[380ms] tw-ease-studio-out-expo group-hover/print:tw-scale-[1.04] motion-reduce:tw-transition-none motion-reduce:group-hover/print:tw-scale-100"
+          :style="{ aspectRatio: aspectRatio(asset) }"
+        >
+          <SafeImage
+            :src="thumbOf(asset)"
+            :alt="altOf(asset)"
+            :loading="index < EAGER_COUNT ? 'eager' : 'lazy'"
+            :draggable="false"
+            :placeholder-label="asset.type === 'video' ? 'Video' : 'Image'"
+          />
+        </span>
+      </button>
+
+      <!-- Hover / focus overlay (M9): opacity only; the buttons stay reachable by keyboard. -->
+      <div
+        class="tw-pointer-events-none tw-absolute tw-inset-0 tw-flex tw-flex-col tw-justify-between tw-bg-gradient-to-b tw-from-transparent tw-from-50% tw-to-[rgb(var(--tw-scrim)/0.6)] tw-p-2 tw-opacity-0 tw-transition-opacity tw-duration-studio-fast tw-ease-studio-out-expo group-focus-within/print:tw-opacity-100 group-hover/print:tw-opacity-100 motion-reduce:tw-duration-fast"
+      >
+        <div class="tw-pointer-events-auto tw-flex tw-justify-end tw-gap-1">
+          <button
+            type="button"
+            :class="overlayButtonClass"
+            :aria-label="`Favorite ${asset.title}`"
+            :aria-pressed="asset.favorite === true"
+            data-testid="visual-grid-favorite"
+            @click="emit('favorite', asset, asset.favorite !== true)"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              class="tw-size-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M12 19.5s-7-4.3-7-9.6A3.9 3.9 0 0 1 12 7.6a3.9 3.9 0 0 1 7 2.3c0 5.3-7 9.6-7 9.6z"
+                :fill="asset.favorite ? 'currentColor' : 'none'"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            :class="overlayButtonClass"
+            :aria-label="`More actions for ${asset.title}`"
+            aria-haspopup="menu"
+            data-testid="visual-grid-more"
+            @click="onMore(asset, $event)"
+          >
+            <svg viewBox="0 0 24 24" class="tw-size-4" fill="currentColor" aria-hidden="true">
+              <circle cx="5.5" cy="12" r="1.4" />
+              <circle cx="12" cy="12" r="1.4" />
+              <circle cx="18.5" cy="12" r="1.4" />
+            </svg>
+          </button>
+        </div>
+        <p
+          v-if="asset.prompt"
+          class="tw-m-0 tw-line-clamp-2 tw-text-[0.78125rem] tw-leading-snug tw-text-[rgb(var(--tw-on-scrim))]"
+        >
+          {{ asset.prompt }}
+        </p>
+      </div>
+
+      <span
+        v-if="asset.type === 'video'"
+        class="tw-pointer-events-none tw-absolute tw-bottom-2 tw-left-2 tw-inline-flex tw-h-[1.375rem] tw-items-center tw-gap-1 tw-rounded-[0.4375rem] tw-bg-[rgb(var(--tw-scrim)/0.55)] tw-pl-1 tw-pr-[0.4375rem] tw-text-[0.71875rem] tw-font-semibold tw-tabular-nums tw-text-[rgb(var(--tw-on-scrim))] tw-transition-opacity tw-duration-studio-fast tw-ease-studio-out-expo group-focus-within/print:tw-opacity-0 group-hover/print:tw-opacity-0 motion-reduce:tw-duration-fast"
+      >
+        <svg viewBox="0 0 24 24" class="tw-size-3" fill="currentColor" aria-hidden="true">
+          <path d="M8 5.5v13l10.5-6.5z" />
+        </svg>
+        {{ formatTimeCode(asset.durationSec ?? 0) }}
+        <span class="tw-sr-only">video</span>
+      </span>
+      <span
+        v-if="asset.favorite"
+        class="tw-pointer-events-none tw-absolute tw-bottom-2 tw-right-2 tw-text-[rgb(var(--tw-on-scrim))] tw-transition-opacity tw-duration-studio-fast tw-ease-studio-out-expo group-focus-within/print:tw-opacity-0 group-hover/print:tw-opacity-0 motion-reduce:tw-duration-fast"
+        aria-hidden="true"
+      >
+        <svg viewBox="0 0 24 24" class="tw-size-4 tw-drop-shadow" fill="currentColor">
+          <path
+            d="M12 19.5s-7-4.3-7-9.6A3.9 3.9 0 0 1 12 7.6a3.9 3.9 0 0 1 7 2.3c0 5.3-7 9.6-7 9.6z"
+          />
+        </svg>
+      </span>
+    </li>
+  </ul>
+</template>
+
+<style scoped>
+/* New print from a studio (library M20): scale .9 to 1 once; reduced motion shows it at once. */
+.visual-grid-arrive {
+  --print-arrive-duration: 380ms;
+  animation: visual-grid-arrive var(--print-arrive-duration) var(--tw-ease-out-expo) both;
+}
+
+@keyframes visual-grid-arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .visual-grid-arrive {
+    animation: none;
+  }
+}
+</style>

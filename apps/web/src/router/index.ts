@@ -255,6 +255,11 @@ const routes: RouteRecordRaw[] = [
           name: 'dev-studio-frame',
           component: () => import('@/pages/StudioFramePlayground.vue'),
         },
+        {
+          path: '/dev/library',
+          name: 'dev-library',
+          component: () => import('@/pages/LibraryPlayground.vue'),
+        },
       ]
     : []),
   {
