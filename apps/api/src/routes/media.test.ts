@@ -4,10 +4,14 @@ const enqueueGeneration = vi.hoisted(() => vi.fn())
 const resolveUserIsPro = vi.hoisted(() => vi.fn())
 const checkPromptSafety = vi.hoisted(() => vi.fn())
 const getAvailableCredits = vi.hoisted(() => vi.fn())
+const updateAndGetUserCredits = vi.hoisted(() => vi.fn())
+const runReplicate = vi.hoisted(() => vi.fn())
 const hasExistingJob = vi.hoisted(() => vi.fn())
 const assets = vi.hoisted(() => ({
     createVersion: vi.fn(),
     deleteMediaAsset: vi.fn(),
+    deleteMediaAssets: vi.fn(),
+    updateMediaAsset: vi.fn(),
     getMediaAsset: vi.fn(),
     listMediaAssets: vi.fn(),
     persistMediaAsset: vi.fn(),
@@ -105,10 +109,8 @@ vi.mock("../services/media-service.js", async () => {
 })
 vi.mock("../models/user.js", () => ({ UserModel: {} }))
 vi.mock("../models/media-upload.js", () => ({ MediaUploadModel: uploadModel }))
-vi.mock("../lib/credit-deduction.js", () => ({
-    updateAndGetUserCredits: vi.fn(),
-}))
-vi.mock("../lib/replicate.js", () => ({ runReplicate: vi.fn() }))
+vi.mock("../lib/credit-deduction.js", () => ({ updateAndGetUserCredits }))
+vi.mock("../lib/replicate.js", () => ({ runReplicate }))
 vi.mock("../services/redis-service.js", () => ({ RedisService: class {} }))
 vi.mock("../lib/logger.js", () => ({
     createLogger: () => ({ debug: vi.fn(), error: vi.fn(), info: vi.fn() }),
@@ -676,7 +678,11 @@ describe("POST /generate/audio/speech", () => {
 })
 
 /** Drives the matching route's whole handler chain; settles on json, end or next(err). */
-function call(method: "get" | "delete" | "post", path: string, req: Record<string, unknown>) {
+function call(
+    method: "get" | "delete" | "post" | "patch",
+    path: string,
+    req: Record<string, unknown>,
+) {
     const layer = mediaRoutes.stack.find(
         (entry: any) => entry.route?.path === path && entry.route.methods[method],
     )
@@ -1290,6 +1296,154 @@ describe("DELETE /media/assets/:id", () => {
             statusCode: 401,
         })
         expect(assets.deleteMediaAsset).not.toHaveBeenCalled()
+    })
+})
+
+describe("GET /media/assets filters", () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+        assets.listMediaAssets.mockResolvedValue({ items: [], nextCursor: null })
+    })
+
+    it("passes feature, trimmed q, sort and favorite to the service", async () => {
+        await call("get", LIST, {
+            ...session,
+            query: { feature: "music", q: "  calm  ", sort: "favorites", favorite: "true" },
+        })
+
+        expect(assets.listMediaAssets).toHaveBeenCalledWith(
+            "user_1",
+            expect.objectContaining({
+                feature: "music",
+                q: "calm",
+                sort: "favorites",
+                favorite: true,
+            }),
+        )
+    })
+
+    it.each([
+        ["an unknown feature", { feature: "bogus" }],
+        ["an empty q", { q: "   " }],
+        ["an over-long q", { q: "x".repeat(101) }],
+        ["an unknown sort", { sort: "random" }],
+        ["favorite other than true", { favorite: "false" }],
+    ])("rejects %s with 400", async (_name, query) => {
+        await expect(call("get", LIST, { ...session, query })).rejects.toMatchObject({
+            statusCode: 400,
+        })
+        expect(assets.listMediaAssets).not.toHaveBeenCalled()
+    })
+})
+
+/** Library management is free and never reaches a provider. */
+function expectNoCreditOrProviderCall() {
+    expect(getAvailableCredits).not.toHaveBeenCalled()
+    expect(updateAndGetUserCredits).not.toHaveBeenCalled()
+    expect(runReplicate).not.toHaveBeenCalled()
+}
+
+describe("PATCH /media/assets/:id", () => {
+    beforeEach(() => vi.clearAllMocks())
+
+    it("renames with a trimmed title for the session user", async () => {
+        assets.updateMediaAsset.mockResolvedValue({ id: "a1", title: "New" })
+
+        const res = await call("patch", ONE, {
+            ...session,
+            params: { id: "a1" },
+            body: { title: "  New  " },
+        })
+
+        expect(res.body).toEqual({ id: "a1", title: "New" })
+        expect(assets.updateMediaAsset).toHaveBeenCalledWith("user_1", "a1", { title: "New" })
+        expectNoCreditOrProviderCall()
+    })
+
+    it("favorites without a title", async () => {
+        assets.updateMediaAsset.mockResolvedValue({ id: "a1", favorite: true })
+
+        await call("patch", ONE, { ...session, params: { id: "a1" }, body: { favorite: true } })
+
+        expect(assets.updateMediaAsset).toHaveBeenCalledWith("user_1", "a1", { favorite: true })
+        expectNoCreditOrProviderCall()
+    })
+
+    it.each([
+        ["an empty body", {}],
+        ["a blank title", { title: "   " }],
+        ["a title over 120 characters", { title: "t".repeat(121) }],
+        ["a non-boolean favorite", { favorite: "yes" }],
+    ])("rejects %s with 400 and updates nothing", async (_name, body) => {
+        await expect(
+            call("patch", ONE, { ...session, params: { id: "a1" }, body }),
+        ).rejects.toMatchObject({ statusCode: 400 })
+        expect(assets.updateMediaAsset).not.toHaveBeenCalled()
+    })
+
+    it("forwards a not-found error for a foreign asset", async () => {
+        assets.updateMediaAsset.mockRejectedValue(
+            Object.assign(new Error("nf"), { statusCode: 404 }),
+        )
+
+        await expect(
+            call("patch", ONE, { ...session, params: { id: "x" }, body: { favorite: true } }),
+        ).rejects.toMatchObject({ statusCode: 404 })
+    })
+
+    it("returns 401 without a session", async () => {
+        await expect(
+            call("patch", ONE, { params: { id: "a1" }, body: { favorite: true } }),
+        ).rejects.toMatchObject({ statusCode: 401 })
+        expect(assets.updateMediaAsset).not.toHaveBeenCalled()
+    })
+})
+
+describe("POST /media/assets/delete", () => {
+    const BULK = "/media/assets/delete"
+    beforeEach(() => vi.clearAllMocks())
+
+    it("returns per-id results for the session user", async () => {
+        const results = [
+            { id: "a1", status: "deleted", cloudinaryFailed: false },
+            { id: "a2", status: "not_found", cloudinaryFailed: false },
+        ]
+        assets.deleteMediaAssets.mockResolvedValue({ results })
+
+        const res = await call("post", BULK, { ...session, body: { ids: ["a1", "a2"] } })
+
+        expect(res.body).toEqual({ results })
+        expect(assets.deleteMediaAssets).toHaveBeenCalledWith("user_1", ["a1", "a2"])
+        expectNoCreditOrProviderCall()
+    })
+
+    it("accepts exactly 100 ids", async () => {
+        assets.deleteMediaAssets.mockResolvedValue({ results: [] })
+        const ids = Array.from({ length: 100 }, (_, i) => `id${i}`)
+
+        await call("post", BULK, { ...session, body: { ids } })
+
+        expect(assets.deleteMediaAssets).toHaveBeenCalledWith("user_1", ids)
+    })
+
+    it.each([
+        ["101 ids", { ids: Array.from({ length: 101 }, (_, i) => `id${i}`) }],
+        ["no ids", { ids: [] }],
+        ["a missing ids field", {}],
+        ["an empty id", { ids: [""] }],
+        ["non-string ids", { ids: [1] }],
+    ])("rejects %s with 400 and deletes nothing", async (_name, body) => {
+        await expect(call("post", BULK, { ...session, body })).rejects.toMatchObject({
+            statusCode: 400,
+        })
+        expect(assets.deleteMediaAssets).not.toHaveBeenCalled()
+    })
+
+    it("returns 401 without a session", async () => {
+        await expect(call("post", BULK, { body: { ids: ["a1"] } })).rejects.toMatchObject({
+            statusCode: 401,
+        })
+        expect(assets.deleteMediaAssets).not.toHaveBeenCalled()
     })
 })
 

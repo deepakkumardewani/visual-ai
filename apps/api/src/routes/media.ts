@@ -6,6 +6,9 @@ import {
     AutocaptionRequestSchema,
     ImageWatermarkRequestSchema,
     MAX_VERSION_FILE_BYTES,
+    MediaAssetBulkDeleteSchema,
+    MediaAssetListFiltersSchema,
+    MediaAssetPatchSchema,
     MusicRequestSchema,
     SongRequestSchema,
     SpeechRequestSchema,
@@ -13,7 +16,7 @@ import {
     VideoWatermarkRequestSchema,
 } from "@visual-ai/shared"
 import type { FeatureFlagKey, MediaAssetType, MediaModelKey } from "@visual-ai/shared"
-import type { ZodType } from "zod"
+import type { ZodType, ZodTypeDef } from "zod"
 
 import { asyncHandler } from "../lib/async-handler.js"
 import { BadRequestError, NotFoundError, UnauthorizedError } from "../lib/errors.js"
@@ -39,8 +42,10 @@ import type { MediaJobBody, MediaJobKind } from "../queue/generation-queue.js"
 import {
     createVersion,
     deleteMediaAsset,
+    deleteMediaAssets,
     getMediaAsset,
     listMediaAssets,
+    updateMediaAsset,
 } from "../services/media-asset-service.js"
 import {
     getAutocaptionCreditCost,
@@ -115,7 +120,7 @@ function sessionUserId(req: Request): string {
 }
 
 /** Parses a request body, naming the first offending field so the client can show it inline. */
-function parseBody<T>(schema: ZodType<T>, body: unknown): T {
+function parseBody<T>(schema: ZodType<T, ZodTypeDef, unknown>, body: unknown): T {
     const parsed = schema.safeParse(body)
     if (parsed.success) return parsed.data
     const [issue] = parsed.error.issues
@@ -357,10 +362,12 @@ function parseListQuery(req: Request) {
     if (parsedLimit !== undefined && !Number.isInteger(parsedLimit)) {
         throw new BadRequestError("limit: must be an integer")
     }
+    const { feature, q, sort, favorite } = req.query
     return {
         type: type as MediaAssetType | undefined,
         cursor: typeof cursor === "string" && cursor ? cursor : undefined,
         limit: parsedLimit,
+        ...parseBody(MediaAssetListFiltersSchema, { feature, q, sort, favorite }),
     }
 }
 
@@ -396,6 +403,26 @@ mediaRoutes.delete(
     asyncHandler(async (req: Request, res: Response) => {
         await deleteMediaAsset(sessionUserId(req), String(req.params.id))
         res.status(204).end()
+    }),
+)
+
+mediaRoutes.patch(
+    "/media/assets/:id",
+    // @ts-ignore
+    requireAuth,
+    asyncHandler(async (req: Request, res: Response) => {
+        const patch = parseBody(MediaAssetPatchSchema, req.body)
+        res.json(await updateMediaAsset(sessionUserId(req), String(req.params.id), patch))
+    }),
+)
+
+mediaRoutes.post(
+    "/media/assets/delete",
+    // @ts-ignore
+    requireAuth,
+    asyncHandler(async (req: Request, res: Response) => {
+        const { ids } = parseBody(MediaAssetBulkDeleteSchema, req.body)
+        res.json(await deleteMediaAssets(sessionUserId(req), ids))
     }),
 )
 

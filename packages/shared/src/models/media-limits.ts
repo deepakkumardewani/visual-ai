@@ -19,6 +19,15 @@ export const MEDIA_PROMPT_MAX_CHARS = 2000;
 /** Largest edited audio/video file accepted when saving a new version. */
 export const MAX_VERSION_FILE_BYTES = 50 * BYTES_PER_MB;
 
+// ── Library management ───────────────────────────────────────────────────────
+
+/** Longest title a user may give a library item (rename). */
+export const MEDIA_TITLE_MAX = 120;
+/** Ids one bulk delete request may carry. */
+export const MEDIA_BULK_DELETE_MAX = 100;
+/** Longest library search text. */
+export const MEDIA_SEARCH_MAX = 100;
+
 // ── Voices ───────────────────────────────────────────────────────────────────
 
 /** Cloned voices one user may hold (gap G5). */

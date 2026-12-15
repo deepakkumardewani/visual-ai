@@ -8,7 +8,8 @@ export class HttpError extends Error {
     ) {
         super(message)
         this.name = "HttpError"
-        Object.setPrototypeOf(this, HttpError.prototype)
+        // new.target keeps subclass prototypes intact, so `instanceof NotFoundError` works.
+        Object.setPrototypeOf(this, new.target.prototype)
     }
 }
 

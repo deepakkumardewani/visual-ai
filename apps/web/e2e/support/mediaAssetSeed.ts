@@ -81,3 +81,63 @@ export async function deleteAudioAsset(id: string): Promise<void> {
 
 /** Type-neutral alias: the same delete works for any seeded media asset. */
 export const deleteMediaAsset = deleteAudioAsset;
+
+export type SeedLibraryAssetOptions = {
+  userId: string;
+  /** Unique per test; lands in the title, prompt and jobId so the unique jobId index never collides. */
+  token: string;
+  /** Distinguishes rows of one test, e.g. `a` / `b`. */
+  label: string;
+  feature?: 'music' | 'song' | 'speech';
+  favorite?: boolean;
+  durationSec?: number;
+  createdAt?: Date;
+  prompt?: string;
+};
+
+/** Inserts one saved library asset Mongo-direct (empty publicId, so no Cloudinary delete is ever made). */
+export async function seedLibraryAsset(options: SeedLibraryAssetOptions): Promise<SeededAsset> {
+  const title = `e2e-lib-${options.token}-${options.label}`;
+  const doc = {
+    userId: options.userId,
+    type: 'audio',
+    feature: options.feature ?? 'music',
+    modelKey: 'LYRIA_2',
+    title,
+    url: `https://res.cloudinary.com/e2e-mock-guard/video/upload/e2e/${title}.mp3`,
+    publicId: '',
+    resourceType: 'video',
+    prompt: options.prompt ?? title,
+    durationSec: options.durationSec ?? 1,
+    jobId: `job-${title}`,
+    creditsCharged: 0,
+    saved: true,
+    ...(options.favorite ? { favorite: true } : {}),
+    createdAt: options.createdAt ?? new Date(),
+  };
+  const { insertedId } = await withMediaAssets((assets) => assets.insertOne(doc));
+  return { id: insertedId.toString(), title };
+}
+
+/** Removes every seeded row whose jobId carries the token (cleanup for rows the API did not delete). */
+export async function deleteLibraryAssetsByToken(token: string): Promise<void> {
+  await withMediaAssets((assets) =>
+    assets.deleteMany({ jobId: { $regex: `^job-e2e-lib-${token}-` } }),
+  );
+}
+
+export async function countMediaAssets(ids: string[]): Promise<number> {
+  return withMediaAssets((assets) =>
+    assets.countDocuments({ _id: { $in: ids.map((id) => new mongoose.Types.ObjectId(id)) } }),
+  );
+}
+
+/** Reads the stored title and favorite flag straight from Mongo, bypassing the API under test. */
+export async function readStoredAsset(
+  id: string,
+): Promise<{ title: string; favorite?: boolean } | null> {
+  const doc = await withMediaAssets((assets) =>
+    assets.findOne({ _id: new mongoose.Types.ObjectId(id) }),
+  );
+  return doc ? { title: doc.title as string, favorite: doc.favorite as boolean | undefined } : null;
+}

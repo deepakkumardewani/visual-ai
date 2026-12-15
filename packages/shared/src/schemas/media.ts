@@ -2,7 +2,10 @@ import { z } from 'zod';
 
 import {
   IMAGE_WATERMARK_TEXT_LIMIT,
+  MEDIA_BULK_DELETE_MAX,
   MEDIA_PROMPT_MAX_CHARS,
+  MEDIA_SEARCH_MAX,
+  MEDIA_TITLE_MAX,
   P_VIDEO_MAX_SEC,
   SONG_LYRICS_LIMITS,
   SONG_PROMPT_LIMITS,
@@ -13,6 +16,7 @@ import {
 } from '../models/media-limits.js';
 import { MODEL_REGISTRY } from '../models/registry.js';
 import type { MediaModelConfig } from '../models/types.js';
+import { FeatureType } from '../types/domain.js';
 
 /** Fields every media request carries; cost and userId are never accepted from the client. */
 const mediaRequestBase = {
@@ -371,3 +375,58 @@ export const AutocaptionRequestSchema = z.object({
   uploadId: toolUploadId,
 });
 export type AutocaptionRequest = z.infer<typeof AutocaptionRequestSchema>;
+
+// ── Library management ───────────────────────────────────────────────────────
+
+/** Features whose results live in the media library. */
+export const MEDIA_LIBRARY_FEATURES = [
+  FeatureType.SONG,
+  FeatureType.MUSIC,
+  FeatureType.SPEECH,
+  FeatureType.VIDEO,
+  FeatureType.WATERMARK_IMAGE,
+  FeatureType.WATERMARK_VIDEO,
+  FeatureType.AUTOCAPTION,
+] as const;
+
+export const MEDIA_LIST_SORTS = ['newest', 'oldest', 'title', 'longest', 'favorites'] as const;
+export type MediaListSort = (typeof MEDIA_LIST_SORTS)[number];
+
+/** Optional GET /media/assets filters; type, cursor and limit are parsed separately. */
+export const MediaAssetListFiltersSchema = z.object({
+  feature: z.enum(MEDIA_LIBRARY_FEATURES).optional(),
+  q: z.string().trim().min(1, 'q must not be empty').max(MEDIA_SEARCH_MAX).optional(),
+  sort: z.enum(MEDIA_LIST_SORTS).optional(),
+  favorite: z
+    .literal('true', { errorMap: () => ({ message: 'favorite must be "true"' }) })
+    .transform(() => true as const)
+    .optional(),
+});
+export type MediaAssetListFilters = z.infer<typeof MediaAssetListFiltersSchema>;
+
+/** Rename and/or favorite; the title is trimmed before the length check. */
+export const MediaAssetPatchSchema = z
+  .object({
+    title: z.string().trim().min(1, 'Title is required').max(MEDIA_TITLE_MAX).optional(),
+    favorite: z.boolean().optional(),
+  })
+  .refine((patch) => patch.title !== undefined || patch.favorite !== undefined, {
+    message: 'Provide a title or favorite',
+  });
+export type MediaAssetPatch = z.infer<typeof MediaAssetPatchSchema>;
+
+export const MediaAssetBulkDeleteSchema = z.object({
+  ids: z.array(z.string().min(1)).min(1, 'ids is required').max(MEDIA_BULK_DELETE_MAX),
+});
+export type MediaAssetBulkDelete = z.infer<typeof MediaAssetBulkDeleteSchema>;
+
+/** `cloudinaryFailed` means the row is gone but its file could not be removed. */
+export interface MediaAssetDeleteResult {
+  id: string;
+  status: 'deleted' | 'not_found';
+  cloudinaryFailed: boolean;
+}
+
+export interface MediaAssetBulkDeleteResponse {
+  results: MediaAssetDeleteResult[];
+}

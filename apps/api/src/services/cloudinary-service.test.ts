@@ -206,6 +206,6 @@ describe("deleteMediaByPublicIds", () => {
     it("swallows a Cloudinary failure so the record can still be removed", async () => {
         vi.mocked(cloudinary.api.delete_resources).mockRejectedValueOnce(new Error("down"))
 
-        await expect(deleteMediaByPublicIds(["a"])).resolves.toBeUndefined()
+        await expect(deleteMediaByPublicIds(["a"])).resolves.toBe(false)
     })
 })

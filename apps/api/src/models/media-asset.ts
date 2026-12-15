@@ -30,10 +30,13 @@ const MediaAssetSchema = new Schema({
     jobId: { type: String },
     creditsCharged: { type: Number, required: true, default: 0 },
     saved: { type: Boolean, default: true },
+    favorite: { type: Boolean, default: false },
     createdAt: { type: Date, default: Date.now },
 })
 
 MediaAssetSchema.index({ userId: 1, createdAt: -1 })
+// Serves the favorites sort and the favorite filter per user without a collection scan.
+MediaAssetSchema.index({ userId: 1, favorite: -1, createdAt: -1 })
 MediaAssetSchema.index({ jobId: 1 }, { unique: true, sparse: true })
 MediaAssetSchema.index({ parentId: 1 })
 

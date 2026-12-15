@@ -105,6 +105,8 @@ export interface MediaAssetDto {
   creditsCharged: number;
   /** False when the history cap was reached and the asset was delivered but not stored. */
   saved: boolean;
+  /** Absent on older rows; treat as false. */
+  favorite?: boolean;
   createdAt?: string;
 }
 

@@ -59,18 +59,21 @@ export async function deleteImageByObject(imageObject: IImageObject): Promise<vo
 /**
  * Deletes media resources of one resource_type (audio and video are filed under "video").
  * Errors are logged and not re-thrown, like the image helpers: an orphaned file must not
- * block removing the user's record.
+ * block removing the user's record. Resolves false when the delete failed so bulk callers
+ * can report the orphan.
  */
 export async function deleteMediaByPublicIds(
     allPublicIds: string[],
     resourceType: MediaResourceType = "video",
-): Promise<void> {
+): Promise<boolean> {
     // Fake e2e assets have nothing to delete on the real account.
     const publicIds = allPublicIds.filter((id) => !isFakeCloudinaryId(id))
-    if (publicIds.length === 0) return
+    if (publicIds.length === 0) return true
     try {
         await cloudinary.api.delete_resources(publicIds, { resource_type: resourceType })
+        return true
     } catch (error) {
         logger.error({ err: error }, "Error deleting media from Cloudinary")
+        return false
     }
 }
