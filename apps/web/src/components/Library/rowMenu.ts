@@ -69,7 +69,12 @@ export function primaryGroup(asset: MediaAssetDto): RowMenuItem[] {
       };
   if (asset.type === 'image') {
     return [
-      { id: 'open', label: 'Open', description: 'See it full size', icon: ICON.open },
+      {
+        id: 'open',
+        label: 'Open',
+        description: 'See it full size',
+        icon: ICON.open,
+      },
       favorite,
     ];
   }
@@ -81,14 +86,29 @@ export function primaryGroup(asset: MediaAssetDto): RowMenuItem[] {
   };
   if (asset.type === 'video') {
     return [
-      { id: 'open', label: 'Open', description: 'Watch it full size', icon: ICON.open },
+      {
+        id: 'open',
+        label: 'Open',
+        description: 'Watch it full size',
+        icon: ICON.open,
+      },
       rename,
       favorite,
     ];
   }
   return [
-    { id: 'play', label: 'Play', description: 'Start in the bottom player', icon: ICON.play },
-    { id: 'edit', label: 'Open in editor', description: 'Trim, fade and export', icon: ICON.edit },
+    {
+      id: 'play',
+      label: 'Play',
+      description: 'Start in the bottom player',
+      icon: ICON.play,
+    },
+    {
+      id: 'edit',
+      label: 'Open in editor',
+      description: 'Trim, fade and export',
+      icon: ICON.edit,
+    },
     rename,
     favorite,
   ];
@@ -110,7 +130,9 @@ export function rowMenuGroups(
     {
       id: 'copy-prompt',
       label: 'Copy prompt',
-      description: asset.lyrics ? 'Style and lyrics to clipboard' : 'The prompt to clipboard',
+      description: asset.lyrics
+        ? 'Put the style and lyrics on your clipboard'
+        : 'Put the prompt on your clipboard',
       icon: ICON.copy,
     },
     {
@@ -142,10 +164,7 @@ export const ANCHOR_GAP_PX = 6;
 export const VIEWPORT_MARGIN_PX = 12;
 export const DESKTOP_QUERY = '(min-width: 768px)';
 
-export type MenuSide = 'below' | 'above';
-
 export interface MenuPlacement {
-  side: MenuSide;
   /** Inline styles for the fixed panel; `maxHeight` is set only when neither side fits. */
   style: Record<string, string>;
 }
@@ -156,26 +175,30 @@ interface AnchorRect {
   right: number;
 }
 
+interface Size {
+  width: number;
+  height: number;
+}
+
 /**
  * Keeps the menu flush to its trigger and never over it: below when it fits, else above with its
  * bottom at the trigger's top, else on the roomier side with a capped height and internal scroll.
+ * Right-aligned to the trigger, shifted right when a trigger near the left edge leaves no width.
  */
-export function placeMenu(
-  anchor: AnchorRect,
-  menuHeight: number,
-  viewport: { width: number; height: number },
-): MenuPlacement {
+export function placeMenu(anchor: AnchorRect, menu: Size, viewport: Size): MenuPlacement {
   const spaceBelow = viewport.height - VIEWPORT_MARGIN_PX - (anchor.bottom + ANCHOR_GAP_PX);
   const spaceAbove = anchor.top - ANCHOR_GAP_PX - VIEWPORT_MARGIN_PX;
-  const fitsBelow = menuHeight <= spaceBelow;
-  const side: MenuSide =
-    fitsBelow || (menuHeight > spaceAbove && spaceBelow >= spaceAbove) ? 'below' : 'above';
-  const style: Record<string, string> = {
-    right: `${Math.max(VIEWPORT_MARGIN_PX, viewport.width - anchor.right)}px`,
-  };
-  if (side === 'below') style.top = `${anchor.bottom + ANCHOR_GAP_PX}px`;
+  const fitsBelow = menu.height <= spaceBelow;
+  const opensBelow = fitsBelow || (menu.height > spaceAbove && spaceBelow >= spaceAbove);
+  const furthestRight = viewport.width - VIEWPORT_MARGIN_PX - menu.width;
+  const right = Math.max(
+    VIEWPORT_MARGIN_PX,
+    Math.min(viewport.width - anchor.right, furthestRight),
+  );
+  const style: Record<string, string> = { right: `${right}px` };
+  if (opensBelow) style.top = `${anchor.bottom + ANCHOR_GAP_PX}px`;
   else style.bottom = `${viewport.height - anchor.top + ANCHOR_GAP_PX}px`;
-  const room = side === 'below' ? spaceBelow : spaceAbove;
-  if (menuHeight > room) style.maxHeight = `${Math.max(0, room)}px`;
-  return { side, style };
+  const room = opensBelow ? spaceBelow : spaceAbove;
+  if (menu.height > room) style.maxHeight = `${Math.max(0, room)}px`;
+  return { style };
 }

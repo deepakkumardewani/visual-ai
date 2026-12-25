@@ -24,6 +24,19 @@ const flagsStore = useFlagsStore();
 const typeOptions = computed(() => visibleHistoryTypeOptions(flagsStore.isEnabled));
 
 const sizeOpen = ref(false);
+const searchInput = ref<HTMLInputElement | null>(null);
+
+function focusSearch() {
+  searchInput.value?.focus();
+}
+
+/** The clear button unmounts with the text, so focus goes back to the field. */
+function clearSearch() {
+  searchQuery.value = '';
+  focusSearch();
+}
+
+defineExpose({ focusSearch });
 
 const sizeLabel = computed(
   () => IMAGE_SIZE_OPTIONS.find((size) => size.value === selectedSize.value)?.title ?? 'Size',
@@ -67,6 +80,7 @@ function toggleFeatureType(id: string) {
         aria-hidden="true"
       />
       <input
+        ref="searchInput"
         v-model="searchQuery"
         type="text"
         placeholder="Search prompts"
@@ -77,8 +91,8 @@ function toggleFeatureType(id: string) {
         v-if="searchQuery"
         type="button"
         aria-label="Clear search"
-        class="tw-shrink-0 tw-rounded-full tw-p-1 tw-text-ink-faint tw-transition-colors tw-duration-fast hover:tw-text-ink"
-        @click="searchQuery = ''"
+        class="tw-shrink-0 tw-rounded-full tw-p-1 tw-text-ink-faint tw-transition-colors tw-duration-fast hover:tw-text-ink focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent active:tw-scale-90 motion-reduce:tw-transition-none motion-reduce:active:tw-scale-100"
+        @click="clearSearch"
       >
         <font-awesome-icon :icon="faXmark" class="tw-h-3 tw-w-3" aria-hidden="true" />
       </button>
@@ -238,6 +252,16 @@ function toggleFeatureType(id: string) {
   &:hover,
   &:focus-visible {
     background: rgb(var(--tw-surface-2));
+  }
+
+  /* Inset, so the popover's padding never clips it. */
+  &:focus-visible {
+    outline: 2px solid rgb(var(--tw-accent));
+    outline-offset: -2px;
+  }
+
+  &:active {
+    background: rgb(var(--tw-surface-3));
   }
 }
 </style>

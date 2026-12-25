@@ -73,8 +73,9 @@ function onMore(asset: MediaAssetDto, event: MouseEvent) {
   emit('more', asset, event.currentTarget as HTMLElement);
 }
 
+/** Buttons ignore the pointer until the overlay shows them, so an unseen one never takes a tap. */
 const overlayButtonClass =
-  'tw-grid tw-size-[1.875rem] tw-place-items-center tw-rounded-[0.5625rem] tw-border-0 tw-bg-[rgb(var(--tw-scrim)/0.55)] tw-text-[rgb(var(--tw-on-scrim))] tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo hover:tw-bg-[rgb(var(--tw-scrim)/0.75)] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent active:tw-scale-90 motion-reduce:tw-transition-none motion-reduce:active:tw-scale-100';
+  'tw-pointer-events-none tw-relative tw-grid group-focus-within/print:tw-pointer-events-auto group-hover/print:tw-pointer-events-auto aria-expanded:tw-pointer-events-auto tw-size-[1.875rem] tw-place-items-center tw-rounded-[0.5625rem] tw-border-0 tw-bg-[rgb(var(--tw-scrim)/0.55)] tw-text-[rgb(var(--tw-on-scrim))] tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo hover:tw-bg-[rgb(var(--tw-scrim)/0.75)] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent active:tw-scale-90 motion-reduce:tw-transition-none motion-reduce:active:tw-scale-100';
 </script>
 
 <template>
@@ -86,7 +87,7 @@ const overlayButtonClass =
     <li
       v-for="(asset, index) in props.assets"
       :key="asset.id"
-      class="tw-group/print tw-relative tw-mb-2 tw-break-inside-avoid tw-overflow-hidden tw-rounded-card tw-bg-surface-2 tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo active:tw-scale-[0.985] motion-reduce:tw-transition-none motion-reduce:active:tw-scale-100 md:tw-mb-3"
+      class="print tw-group/print tw-relative tw-mb-2 tw-break-inside-avoid tw-overflow-hidden tw-rounded-card tw-bg-surface-2 tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo active:tw-scale-[0.985] motion-reduce:tw-transition-none motion-reduce:active:tw-scale-100 md:tw-mb-3"
       :class="[
         { 'visual-grid-arrive': isArriving(asset) },
         layout === 'strip' && STRIP_PRINT_CLASS,
@@ -116,13 +117,16 @@ const overlayButtonClass =
         </span>
       </button>
 
-      <!-- Hover / focus overlay (M9): opacity only; the buttons stay reachable by keyboard. -->
+      <!-- Hover / focus overlay (M9): opacity only; the buttons stay reachable by keyboard, and it
+           stays up while its menu is open so the menu never floats free of its trigger. Touch has
+           no hover, so there it rests as just the more button (see the style block). -->
       <div
-        class="tw-pointer-events-none tw-absolute tw-inset-0 tw-flex tw-flex-col tw-justify-between tw-bg-gradient-to-b tw-from-transparent tw-from-50% tw-to-[rgb(var(--tw-scrim)/0.6)] tw-p-2 tw-opacity-0 tw-transition-opacity tw-duration-studio-fast tw-ease-studio-out-expo group-focus-within/print:tw-opacity-100 group-hover/print:tw-opacity-100 motion-reduce:tw-duration-fast"
+        class="print-overlay tw-pointer-events-none tw-absolute tw-inset-0 tw-flex tw-flex-col tw-justify-between tw-bg-gradient-to-b tw-from-transparent tw-from-50% tw-to-[rgb(var(--tw-scrim)/0.6)] tw-p-2 tw-opacity-0 tw-transition-opacity tw-duration-studio-fast tw-ease-studio-out-expo group-focus-within/print:tw-opacity-100 group-hover/print:tw-opacity-100 has-[[aria-expanded=true]]:tw-opacity-100 motion-reduce:tw-duration-fast"
       >
-        <div class="tw-pointer-events-auto tw-flex tw-justify-end tw-gap-1">
+        <div class="tw-flex tw-justify-end tw-gap-1">
           <button
             type="button"
+            class="print-favorite"
             :class="overlayButtonClass"
             :aria-label="`Favorite ${asset.title}`"
             :aria-pressed="asset.favorite === true"
@@ -146,6 +150,7 @@ const overlayButtonClass =
           </button>
           <button
             type="button"
+            class="print-more"
             :class="overlayButtonClass"
             :aria-label="`More actions for ${asset.title}`"
             aria-haspopup="menu"
@@ -161,7 +166,7 @@ const overlayButtonClass =
         </div>
         <p
           v-if="asset.prompt"
-          class="tw-m-0 tw-line-clamp-2 tw-text-[0.78125rem] tw-leading-snug tw-text-[rgb(var(--tw-on-scrim))]"
+          class="print-prompt tw-m-0 tw-line-clamp-2 tw-text-[0.78125rem] tw-leading-snug tw-text-[rgb(var(--tw-on-scrim))]"
         >
           {{ asset.prompt }}
         </p>
@@ -169,7 +174,7 @@ const overlayButtonClass =
 
       <span
         v-if="asset.type === 'video'"
-        class="tw-pointer-events-none tw-absolute tw-bottom-2 tw-left-2 tw-inline-flex tw-h-[1.375rem] tw-items-center tw-gap-1 tw-rounded-[0.4375rem] tw-bg-[rgb(var(--tw-scrim)/0.55)] tw-pl-1 tw-pr-[0.4375rem] tw-text-[0.71875rem] tw-font-semibold tw-tabular-nums tw-text-[rgb(var(--tw-on-scrim))] tw-transition-opacity tw-duration-studio-fast tw-ease-studio-out-expo group-focus-within/print:tw-opacity-0 group-hover/print:tw-opacity-0 motion-reduce:tw-duration-fast"
+        class="print-marker tw-pointer-events-none tw-absolute tw-bottom-2 tw-left-2 tw-inline-flex tw-h-[1.375rem] tw-items-center tw-gap-1 tw-rounded-[0.4375rem] tw-bg-[rgb(var(--tw-scrim)/0.55)] tw-pl-1 tw-pr-[0.4375rem] tw-text-[0.71875rem] tw-font-semibold tw-tabular-nums tw-text-[rgb(var(--tw-on-scrim))] tw-transition-opacity tw-duration-studio-fast tw-ease-studio-out-expo motion-reduce:tw-duration-fast"
       >
         <svg viewBox="0 0 24 24" class="tw-size-3" fill="currentColor" aria-hidden="true">
           <path d="M8 5.5v13l10.5-6.5z" />
@@ -179,7 +184,7 @@ const overlayButtonClass =
       </span>
       <span
         v-if="asset.favorite"
-        class="tw-pointer-events-none tw-absolute tw-bottom-2 tw-right-2 tw-text-[rgb(var(--tw-on-scrim))] tw-transition-opacity tw-duration-studio-fast tw-ease-studio-out-expo group-focus-within/print:tw-opacity-0 group-hover/print:tw-opacity-0 motion-reduce:tw-duration-fast"
+        class="print-marker tw-pointer-events-none tw-absolute tw-bottom-2 tw-right-2 tw-text-[rgb(var(--tw-on-scrim))] tw-transition-opacity tw-duration-studio-fast tw-ease-studio-out-expo motion-reduce:tw-duration-fast"
         aria-hidden="true"
       >
         <svg viewBox="0 0 24 24" class="tw-size-4 tw-drop-shadow" fill="currentColor">
@@ -193,6 +198,40 @@ const overlayButtonClass =
 </template>
 
 <style scoped>
+/* The duration chip and heart make way for the overlay's prompt; touch never shows it. */
+@media (hover: hover) and (pointer: fine) {
+  .print:hover .print-marker,
+  .print:focus-within .print-marker,
+  .print:has([aria-expanded='true']) .print-marker {
+    opacity: 0;
+  }
+}
+
+/* Touch: only the more button rests on the print. Favorite is in its menu, and two 44px targets
+   would cover half of a two-column print. */
+@media (hover: none), (pointer: coarse) {
+  .print-overlay {
+    background: none;
+    opacity: 1;
+  }
+
+  .print-favorite,
+  .print-prompt {
+    display: none;
+  }
+
+  .print-more {
+    pointer-events: auto;
+  }
+
+  /* 30px chip plus this on each side is a 44px target, inside the overlay's 8px padding. */
+  .print-more::before {
+    content: '';
+    position: absolute;
+    inset: -0.4375rem;
+  }
+}
+
 /* New print from a studio (library M20): scale .9 to 1 once; reduced motion shows it at once. */
 .visual-grid-arrive {
   --print-arrive-duration: 380ms;
@@ -206,9 +245,25 @@ const overlayButtonClass =
   }
 }
 
+/* A thumbnail that fails to load fades to its placeholder instead of popping. */
+.print :deep(.image-placeholder) {
+  --print-fade-duration: 260ms;
+  animation: print-placeholder-fade var(--print-fade-duration) var(--tw-ease-out-expo) both;
+}
+
+@keyframes print-placeholder-fade {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .visual-grid-arrive {
     animation: none;
+  }
+
+  .print :deep(.image-placeholder) {
+    --print-fade-duration: 150ms;
   }
 }
 </style>

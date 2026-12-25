@@ -32,7 +32,10 @@ import WaveformStrip from '@/components/Audio/WaveformStrip.vue';
 const log = createLogger('track-row');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const MADE_DATE_FORMAT: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' };
+const MADE_DATE_FORMAT: Intl.DateTimeFormatOptions = {
+  month: 'short',
+  day: 'numeric',
+};
 /** Bars sample the peaks a few buckets apart so they move independently. */
 const EQ_BAR_OFFSETS = [0, 3, 6] as const;
 /** Static equaliser for paused or reduced motion. */
@@ -67,6 +70,7 @@ const { allowTransforms } = useMotion();
 /** Read once at mount: a later re-render (filter, sort) must not restart the reveal. */
 const isArriving = claimArrival(props.asset.id, props.asset.createdAt);
 const isHeartPopping = ref(false);
+const playButton = ref<HTMLButtonElement | null>(null);
 
 const coverTrack = computed(() => coverTrackOf(props.asset));
 const coverSeed = computed(() => coverSeedOf(coverTrack.value));
@@ -115,6 +119,21 @@ function madeLabel(createdAt?: string): string {
   return made.toLocaleDateString(undefined, MADE_DATE_FORMAT);
 }
 
+/** Plays the asset and reports whether anything (this row, the mini player) paused it meanwhile. */
+async function playUntilSettled(): Promise<boolean> {
+  let wasPaused = false;
+  const stopListening = player.$onAction(({ name }) => {
+    if (name === 'pause' || name === 'toggle') wasPaused = true;
+  });
+  const from = props.queue.filter((item) => item.type === 'audio').map(toPlayerTrack);
+  try {
+    await player.play(toPlayerTrack(props.asset), from.length > 0 ? from : undefined);
+  } finally {
+    stopListening();
+  }
+  return wasPaused;
+}
+
 /**
  * The player has no error state: a dead URL rejects play() and leaves the loaded track paused at
  * zero. That is the failure signal; the player is closed so it never sits on a broken track.
@@ -127,9 +146,9 @@ function didFailToLoad(): boolean {
 
 async function startPlayback() {
   failedAudioIds.delete(props.asset.id);
-  const from = props.queue.filter((item) => item.type === 'audio').map(toPlayerTrack);
-  await player.play(toPlayerTrack(props.asset), from.length > 0 ? from : undefined);
-  if (!didFailToLoad()) return;
+  // Pausing a track that is still loading leaves the same state as a dead URL, but is not a failure.
+  const wasPaused = await playUntilSettled();
+  if (wasPaused || !didFailToLoad()) return;
   log.warn('audio failed to load', { assetId: props.asset.id });
   failedAudioIds.add(props.asset.id);
   player.closeIfPlaying(props.asset.id);
@@ -142,6 +161,13 @@ function togglePlay() {
     return;
   }
   void startPlayback();
+}
+
+/** Starting playback removes the error line, so focus leaves Retry first or it would drop to body. */
+function retry() {
+  playButton.value?.focus();
+  // The line stays clickable while it fades out; a double click must not start playback twice.
+  if (hasFailed.value) void startPlayback();
 }
 
 function onSeek(ratio: number) {
@@ -186,13 +212,14 @@ function onMore(event: MouseEvent) {
 
     <button
       v-if="!compact"
+      ref="playButton"
       type="button"
       data-testid="track-row-play"
       :aria-label="playLabel"
-      class="tw-order-4 tw-grid tw-size-[2.125rem] tw-place-items-center tw-rounded-full tw-border-0 tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent active:tw-scale-90 motion-reduce:tw-transition-none motion-reduce:active:tw-scale-100 md:tw-order-none"
+      class="tw-order-4 tw-grid tw-size-[2.125rem] tw-place-items-center tw-rounded-full tw-border-0 tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo hover:tw-scale-105 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent active:tw-scale-90 motion-reduce:tw-transition-none motion-reduce:hover:tw-scale-100 motion-reduce:active:tw-scale-100 md:tw-order-none"
       :class="
         isCurrent
-          ? 'tw-bg-accent tw-text-canvas'
+          ? 'tw-bg-accent tw-text-on-accent'
           : 'tw-bg-transparent tw-text-ink-muted tw-ring-1 tw-ring-inset tw-ring-hairline group-hover/cover:tw-bg-ink group-hover/cover:tw-text-canvas group-hover/cover:tw-ring-0'
       "
       @click.stop="togglePlay"
@@ -217,10 +244,11 @@ function onMore(event: MouseEvent) {
 
     <button
       v-if="compact"
+      ref="playButton"
       type="button"
       data-testid="track-row-play"
       :aria-label="playLabel"
-      class="tw-group/cover tw-block tw-rounded-chip tw-border-0 tw-bg-transparent tw-p-0 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent"
+      class="tw-group/cover tw-block tw-rounded-chip tw-border-0 tw-bg-transparent tw-p-0 tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent active:tw-scale-95 motion-reduce:tw-transition-none motion-reduce:active:tw-scale-100"
       :class="{ 'track-row-arrive-cover': isArriving }"
       @click.stop="togglePlay"
     >
@@ -234,7 +262,7 @@ function onMore(event: MouseEvent) {
       <p class="tw-m-0 tw-flex tw-min-w-0 tw-items-center tw-gap-2">
         <span
           v-if="compact && isArriving"
-          class="tw-flex-none tw-rounded tw-bg-accent tw-px-1.5 tw-text-[0.625rem] tw-font-bold tw-uppercase tw-leading-4 tw-tracking-wider tw-text-canvas"
+          class="tw-flex-none tw-rounded tw-bg-accent tw-px-1.5 tw-text-[0.625rem] tw-font-bold tw-uppercase tw-leading-4 tw-tracking-wider tw-text-on-accent"
           >New</span
         >
         <span
@@ -244,7 +272,7 @@ function onMore(event: MouseEvent) {
         >
         <button
           type="button"
-          class="tw-min-w-0 tw-truncate tw-rounded tw-border-0 tw-bg-transparent tw-p-0 tw-text-left tw-text-[0.9375rem] tw-font-semibold tw-underline-offset-4 tw-decoration-hairline hover:tw-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent"
+          class="tw-min-w-0 tw-truncate tw-rounded tw-border-0 tw-bg-transparent tw-p-0 tw-text-left tw-text-[0.9375rem] tw-font-semibold tw-underline-offset-4 tw-decoration-hairline hover:tw-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent active:tw-opacity-70"
           :class="isCurrent ? 'tw-text-accent' : 'tw-text-ink-primary'"
           :title="asset.title"
           :aria-expanded="expanded"
@@ -254,24 +282,36 @@ function onMore(event: MouseEvent) {
           {{ asset.title }}
         </button>
       </p>
-      <p
-        v-if="hasFailed"
-        class="tw-m-0 tw-flex tw-min-w-0 tw-items-center tw-gap-1.5 tw-text-xs tw-text-[rgb(var(--tw-danger))] md:tw-gap-2 md:tw-text-[0.8125rem]"
-        data-testid="track-row-error"
+      <Transition
+        mode="out-in"
+        enter-active-class="tw-transition-opacity tw-duration-studio-fast tw-ease-studio-out-expo motion-reduce:tw-duration-fast"
+        leave-active-class="tw-transition-opacity tw-duration-studio-fast tw-ease-studio-out-expo motion-reduce:tw-duration-fast"
+        enter-from-class="tw-opacity-0"
+        leave-to-class="tw-opacity-0"
       >
-        <span class="tw-truncate">Couldn't load audio</span>
-        <button
-          type="button"
-          class="tw-flex-none tw-rounded tw-border-0 tw-bg-transparent tw-p-0 tw-font-semibold tw-text-ink-primary tw-underline tw-decoration-hairline tw-underline-offset-2 tw-transition-opacity tw-duration-studio-fast tw-ease-studio-out-expo hover:tw-opacity-70 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent active:tw-opacity-50 motion-reduce:tw-duration-fast"
-          data-testid="track-row-retry"
-          @click.stop="startPlayback"
+        <p
+          v-if="hasFailed"
+          class="tw-m-0 tw-flex tw-min-w-0 tw-items-center tw-gap-1.5 tw-text-xs tw-text-[rgb(var(--tw-danger))] md:tw-gap-2 md:tw-text-[0.8125rem]"
+          data-testid="track-row-error"
         >
-          Retry
-        </button>
-      </p>
-      <p v-else class="tw-m-0 tw-truncate tw-text-[0.8125rem] tw-text-ink-muted" :title="subtitle">
-        {{ subtitle }}
-      </p>
+          <span class="tw-truncate" role="alert">Couldn't load audio</span>
+          <button
+            type="button"
+            class="tw-flex-none tw-rounded tw-border-0 tw-bg-transparent tw-p-0 tw-font-semibold tw-text-ink-primary tw-underline tw-decoration-hairline tw-underline-offset-2 tw-transition-opacity tw-duration-studio-fast tw-ease-studio-out-expo hover:tw-opacity-70 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent active:tw-opacity-50 motion-reduce:tw-duration-fast"
+            data-testid="track-row-retry"
+            @click.stop="retry"
+          >
+            Retry
+          </button>
+        </p>
+        <p
+          v-else
+          class="tw-m-0 tw-truncate tw-text-[0.8125rem] tw-text-ink-muted"
+          :title="subtitle"
+        >
+          {{ subtitle }}
+        </p>
+      </Transition>
     </div>
 
     <div class="tw-hidden tw-min-w-0 md:tw-block" :class="{ 'track-row-arrive-text': isArriving }">

@@ -164,8 +164,13 @@ test.describe('History thumbnails', () => {
     await seedHistory(page, []);
     await openAssets(page);
 
-    await expect(page.getByText('Nothing here yet')).toBeVisible();
-    await expect(page.getByTestId('dashboard-assets-panel').getByRole('img')).toHaveCount(0);
+    const panel = page.getByTestId('dashboard-assets-panel');
+    await expect(
+      panel
+        .getByTestId('library-empty')
+        .getByRole('heading', { name: 'Nothing on the shelf yet.' }),
+    ).toBeVisible();
+    await expect(panel.getByRole('img')).toHaveCount(0);
     // Prerendered production builds load the landing gallery's Cloudinary images on /assets,
     // so only history-grid (thumbnail-transform) requests are relevant here.
     expect(cloudinaryMock.requestedUrls.filter((url) => url.includes(THUMB_TRANSFORM))).toEqual([]);

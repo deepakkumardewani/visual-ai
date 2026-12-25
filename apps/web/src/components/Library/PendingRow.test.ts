@@ -27,7 +27,13 @@ type Props = Partial<InstanceType<typeof PendingRow>['$props']>;
 
 function mountRow(props: Props = {}) {
   return mount(PendingRow, {
-    props: { jobId: 'job-1', stage: 'queued', elapsedMs: 0, kind: 'music', ...props },
+    props: {
+      jobId: 'job-1',
+      stage: 'queued',
+      elapsedMs: 0,
+      kind: 'music',
+      ...props,
+    },
     global: { stubs: { CoverArt: true, WaveformStrip: true } },
   });
 }
@@ -101,7 +107,11 @@ describe('PendingRow', () => {
   });
 
   it('swaps to the finished TrackRow, stops the clock and re-emits its events', async () => {
-    const wrapper = mountRow({ elapsedMs: 1000, queue: [asset], compact: true });
+    const wrapper = mountRow({
+      elapsedMs: 1000,
+      queue: [asset],
+      compact: true,
+    });
     expect(wrapper.find('[data-testid="pending-row-stage"]').exists()).toBe(true);
     await wrapper.setProps({ asset });
     const row = wrapper.getComponent(TrackRow);
@@ -111,7 +121,9 @@ describe('PendingRow', () => {
     const anchor = document.createElement('button');
     row.vm.$emit('favorite', asset, true);
     row.vm.$emit('more', asset, anchor);
+    row.vm.$emit('open', asset, anchor);
     expect(wrapper.emitted('favorite')).toEqual([[asset, true]]);
     expect(wrapper.emitted('more')).toEqual([[asset, anchor]]);
+    expect(wrapper.emitted('open')).toEqual([[asset, anchor]]);
   });
 });

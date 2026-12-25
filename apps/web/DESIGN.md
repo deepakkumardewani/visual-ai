@@ -42,6 +42,8 @@
 | `accent-hover`  | `#D9996A`   | Hover state of accent elements                         | Per element       |
 | `accent-subtle` | `#C98A5A1A` | Tinted backgrounds (10% opacity)                       | Ambient — many OK |
 
+Text and icons on a solid `accent` fill use `on-accent` (`tw-text-on-accent`): `ink-primary` in light, `canvas` in dark, so they are dark on copper in both themes. Never put `canvas` or `ink-primary` on copper directly; each is unreadable in one theme.
+
 **Tier 2 — Gold (precious):** Metallic gold is the rare "precious" highlight. Always rendered as a gradient or with a glow — never a flat fill. Reserved for the 1–3 highest-impact moments per viewport.
 
 | Token              | Value                                               | Usage                                | Budget                          |

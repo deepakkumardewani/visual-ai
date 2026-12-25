@@ -10,6 +10,7 @@ const TOKEN_VARS = {
   'ink-primary': '--tw-ink-primary',
   'ink-muted': '--tw-ink-muted',
   'ink-faint': '--tw-ink-faint',
+  'on-accent': '--tw-on-accent',
   hairline: '--tw-hairline',
   border: '--tw-border',
   'border-light': '--tw-border-light',

@@ -133,10 +133,16 @@ async function stubAssetsApi(page: Page, options: AssetsMockOptions = {}) {
     if (route.request().method() === 'OPTIONS') {
       return route.fulfill({ status: 204, headers: API_CORS });
     }
-    const body = route.request().postDataJSON() as { image?: IImageObject; imageIds?: string[] };
+    const body = route.request().postDataJSON() as {
+      image?: IImageObject;
+      imageIds?: string[];
+    };
     if (route.request().method() === 'DELETE' && body.imageIds?.length) {
       history = history.filter((item) => !body.imageIds!.includes(item._id ?? ''));
-      return fulfillJson(route, { success: true, message: 'Images deleted successfully' });
+      return fulfillJson(route, {
+        success: true,
+        message: 'Images deleted successfully',
+      });
     }
     if (route.request().method() === 'DELETE' && body.image?._id) {
       history = history.filter((item) => item._id !== body.image!._id);
@@ -153,7 +159,10 @@ async function stubAssetsApi(page: Page, options: AssetsMockOptions = {}) {
     if (route.request().method() === 'OPTIONS') {
       return route.fulfill({ status: 204, headers: API_CORS });
     }
-    const body = route.request().postDataJSON() as { imageId?: string; imageIds?: string[] };
+    const body = route.request().postDataJSON() as {
+      imageId?: string;
+      imageIds?: string[];
+    };
     if (body.imageIds?.length) {
       history = history.map((item) =>
         body.imageIds!.includes(item._id ?? '') ? { ...item, isFavorite: true } : item,
@@ -241,7 +250,10 @@ test.describe('My assets', () => {
     await openAssets(page);
 
     await test.step('empty copy', async () => {
-      await expect(page.getByText('Nothing here yet')).toBeVisible();
+      const shelf = assetsPanel(page).getByTestId('library-empty');
+      await expect(shelf.getByRole('heading', { name: 'Nothing on the shelf yet.' })).toBeVisible();
+      await expect(shelf.getByRole('link', { name: 'Make an image' })).toBeVisible();
+      await expect(page.getByText('Nothing here yet')).toHaveCount(0);
     });
 
     await test.step('toolbar hidden', async () => {
@@ -283,7 +295,9 @@ test.describe('My assets', () => {
   test('type filter shows one tool’s results', async ({ page }) => {
     await stubAssetsApi(page, {
       history: [
-        historyItem('e2e-type-img', 'e2e text to image fox', { featureType: FeatureType.IMAGE }),
+        historyItem('e2e-type-img', 'e2e text to image fox', {
+          featureType: FeatureType.IMAGE,
+        }),
         historyItem('e2e-type-up', 'e2e upscale mountain', {
           featureType: FeatureType.UPSCALE,
           images: [
@@ -317,7 +331,14 @@ test.describe('My assets', () => {
     await openAssets(page);
 
     await assetsPanel(page).getByLabel('Search by prompt').fill('no-such-prompt-xyz');
-    await expect(page.getByText('No results match your filters.')).toBeVisible();
+    await expect(
+      page.getByRole('heading', {
+        name: 'Nothing matches “no-such-prompt-xyz”',
+      }),
+    ).toBeVisible();
+    await assetsPanel(page).getByTestId('library-clear-search').click();
+    await expect(assetsPanel(page).getByLabel('Search by prompt')).toBeFocused();
+    await expect(assetTiles(page)).toHaveCount(1);
   });
 
   test('search and filters reset after a reload', async ({ page }) => {

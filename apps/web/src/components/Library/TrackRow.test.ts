@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -8,7 +8,14 @@ import { usePlayerStore } from '@/stores/player';
 import { coverSeedOf } from '@/utils/coverArt';
 
 import TrackRow from './TrackRow.vue';
-import { claimArrival, coverKindOf, coverTrackOf, modelLabelOf, toPlayerTrack } from './trackRow';
+import {
+  claimArrival,
+  coverKindOf,
+  coverTrackOf,
+  failedAudioIds,
+  modelLabelOf,
+  toPlayerTrack,
+} from './trackRow';
 
 vi.mock('@/utils/peaks', () => ({
   cachedPeaks: vi.fn(() => null),
@@ -41,8 +48,15 @@ function makeAsset(overrides: Partial<MediaAssetDto> = {}): MediaAssetDto {
   } as MediaAssetDto;
 }
 
-function mountRow(props: Record<string, unknown> & { asset: MediaAssetDto }) {
-  return mount(TrackRow, { props, global: { stubs: { WaveformStrip: WaveformStub } } });
+function mountRow(
+  props: Record<string, unknown> & { asset: MediaAssetDto },
+  attachTo?: HTMLElement,
+) {
+  return mount(TrackRow, {
+    props,
+    attachTo,
+    global: { stubs: { WaveformStrip: WaveformStub } },
+  });
 }
 
 describe('TrackRow helpers', () => {
@@ -73,7 +87,10 @@ describe('TrackRow helpers', () => {
   });
 
   it('toPlayerTrack builds the player track with type and model subline', () => {
-    const asset = makeAsset({ feature: FeatureType.SONG, modelKey: 'retired-x' });
+    const asset = makeAsset({
+      feature: FeatureType.SONG,
+      modelKey: 'retired-x',
+    });
     expect(toPlayerTrack(asset)).toEqual({
       id: asset.id,
       title: asset.title,
@@ -91,7 +108,10 @@ describe('TrackRow', () => {
   });
 
   it('renders title, type-prefixed subtitle, duration and model', () => {
-    const asset = makeAsset({ feature: FeatureType.SONG, title: 'Night Drive' });
+    const asset = makeAsset({
+      feature: FeatureType.SONG,
+      title: 'Night Drive',
+    });
     const wrapper = mountRow({ asset });
     expect(wrapper.get('[data-testid="track-row-title"]').text()).toBe('Night Drive');
     expect(wrapper.text()).toContain('Song · dreamy synth');
@@ -100,9 +120,13 @@ describe('TrackRow', () => {
   });
 
   it('falls back to lyrics, then to the bare type label for the subtitle', () => {
-    const lyrics = mountRow({ asset: makeAsset({ prompt: undefined, lyrics: 'la la' }) });
+    const lyrics = mountRow({
+      asset: makeAsset({ prompt: undefined, lyrics: 'la la' }),
+    });
     expect(lyrics.text()).toContain('Music · la la');
-    const bare = mountRow({ asset: makeAsset({ prompt: undefined, durationSec: undefined }) });
+    const bare = mountRow({
+      asset: makeAsset({ prompt: undefined, durationSec: undefined }),
+    });
     expect(bare.get('p[title]').text()).toBe('Music');
     expect(bare.text()).toContain('0:00');
   });
@@ -125,12 +149,16 @@ describe('TrackRow', () => {
   ])('labels an asset made %s', (label, daysAgo) => {
     const made = new Date();
     made.setDate(made.getDate() - daysAgo);
-    const wrapper = mountRow({ asset: makeAsset({ createdAt: made.toISOString() }) });
+    const wrapper = mountRow({
+      asset: makeAsset({ createdAt: made.toISOString() }),
+    });
     expect(wrapper.text()).toContain(label);
   });
 
   it('labels an older asset with a short date and an undated one with nothing', () => {
-    const old = mountRow({ asset: makeAsset({ createdAt: '2020-03-05T12:00:00.000Z' }) });
+    const old = mountRow({
+      asset: makeAsset({ createdAt: '2020-03-05T12:00:00.000Z' }),
+    });
     expect(old.text()).toMatch(/Mar\s5|5\sMar/);
     const undated = mountRow({ asset: makeAsset({ createdAt: undefined }) });
     expect(undated.text()).not.toMatch(/Today|Yesterday|Mar/);
@@ -223,6 +251,68 @@ describe('TrackRow', () => {
 
     await wrapper.get('[data-testid="track-row-retry"]').trigger('click');
     await vi.waitFor(() => expect(player.play).toHaveBeenCalledTimes(2));
+  });
+
+  it.each(['pause', 'toggle'] as const)(
+    'does not report a failure when the track is paused while loading (%s)',
+    async (action) => {
+      const player = usePlayerStore();
+      const asset = makeAsset();
+      let settle = () => {};
+      vi.spyOn(player, 'play').mockImplementation((next) => {
+        player.track = next ?? null;
+        player.status = 'loading';
+        return new Promise<void>((resolve) => (settle = resolve));
+      });
+      const close = vi.spyOn(player, 'closeIfPlaying');
+      const wrapper = mountRow({ asset });
+      await wrapper.get('[data-testid="track-row-play"]').trigger('click');
+      player[action]();
+      settle();
+      await flushPromises();
+
+      expect(player.status).toBe('paused');
+      expect(wrapper.find('[data-testid="track-row-error"]').exists()).toBe(false);
+      expect(close).not.toHaveBeenCalled();
+    },
+  );
+
+  it('starts playback once when Retry is double clicked', async () => {
+    const player = usePlayerStore();
+    const asset = makeAsset();
+    const play = vi.spyOn(player, 'play').mockResolvedValue();
+    failedAudioIds.add(asset.id);
+    const retry = mountRow({ asset }).get('[data-testid="track-row-retry"]');
+    // Both clicks land before the line re-renders away.
+    void retry.trigger('click');
+    void retry.trigger('click');
+    await flushPromises();
+    expect(play).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([false, true])(
+    'moves focus from Retry to the play button before the error line goes (compact: %s)',
+    async (compact) => {
+      const player = usePlayerStore();
+      const asset = makeAsset();
+      const play = vi.spyOn(player, 'play').mockResolvedValue();
+      failedAudioIds.add(asset.id);
+      const wrapper = mountRow({ asset, compact }, document.body);
+      const retry = wrapper.get<HTMLButtonElement>('[data-testid="track-row-retry"]');
+      retry.element.focus();
+      await retry.trigger('click');
+
+      expect(play).toHaveBeenCalledTimes(1);
+      expect(wrapper.find('[data-testid="track-row-retry"]').exists()).toBe(false);
+      expect(document.activeElement).toBe(wrapper.get('[data-testid="track-row-play"]').element);
+      wrapper.unmount();
+    },
+  );
+
+  it('announces the failure without reading out the Retry button', () => {
+    const asset = makeAsset();
+    failedAudioIds.add(asset.id);
+    expect(mountRow({ asset }).get('[role="alert"]').text()).toBe("Couldn't load audio");
   });
 
   it('clears the failure once a retry loads', async () => {

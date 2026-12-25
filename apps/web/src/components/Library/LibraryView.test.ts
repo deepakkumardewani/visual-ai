@@ -48,7 +48,7 @@ const DetailPanelStub = {
 const RowMenuStub = {
   name: 'RowMenu',
   props: ['asset', 'anchor', 'open'],
-  emits: ['action', 'handoff', 'update:open'],
+  emits: ['action', 'handoff', 'update:open', 'anchor-lost'],
   template: '<div data-testid="row-menu" />',
 };
 const AppModalStub = {
@@ -126,7 +126,11 @@ describe('LibraryView helpers', () => {
   it('toVisualAsset passes media through and turns legacy images into prints', () => {
     const media = makeVisual();
     expect(toVisualAsset({ kind: 'media', item: media })).toBe(media);
-    const image = makeImageObject({ _id: 'img-1', prompt: 'a cat', isFavorite: true });
+    const image = makeImageObject({
+      _id: 'img-1',
+      prompt: 'a cat',
+      isFavorite: true,
+    });
     const print = toVisualAsset({ kind: 'image', item: image });
     expect(print).toMatchObject({
       id: 'img-1',
@@ -143,13 +147,20 @@ describe('LibraryView helpers', () => {
   it('toVisualAsset falls back to the image name or prompt for the id and dates', () => {
     const named = toVisualAsset({
       kind: 'image',
-      item: makeImageObject({ _id: undefined, createdAt: '2024-05-05T00:00:00.000Z' }),
+      item: makeImageObject({
+        _id: undefined,
+        createdAt: '2024-05-05T00:00:00.000Z',
+      }),
     });
     expect(named.id).toBe('test-image');
     expect(named.createdAt).toBe('2024-05-05T00:00:00.000Z');
     const bare = toVisualAsset({
       kind: 'image',
-      item: makeImageObject({ _id: undefined, images: [], modelName: undefined }),
+      item: makeImageObject({
+        _id: undefined,
+        images: [],
+        modelName: undefined,
+      }),
     });
     expect(bare.id).toBe(bare.prompt);
     expect(bare.modelKey).toBe('');
@@ -289,6 +300,23 @@ describe('LibraryView', () => {
       '',
     );
   });
+
+  it.each(['library-search-clear', 'library-clear-search'])(
+    'puts focus in the search field after %s, which leaves with the search',
+    async (button) => {
+      seed([makeAudio()]);
+      const wrapper = mountView();
+      document.body.appendChild(wrapper.element);
+      const input = wrapper.get<HTMLInputElement>('[data-testid="library-search"]');
+      await input.setValue('zzz');
+      await vi.waitFor(() => expect(wrapper.attributes('data-state')).toBe('no-results'));
+      await flushPromises();
+      await wrapper.get(`[data-testid="${button}"]`).trigger('click');
+      expect(input.element.value).toBe('');
+      expect(document.activeElement).toBe(input.element);
+      wrapper.unmount();
+    },
+  );
 
   it('sorts via the select', async () => {
     seed([makeAudio({ title: 'B' }), makeAudio({ title: 'A' })]);
@@ -440,6 +468,72 @@ describe('LibraryView', () => {
       expect(openEditor).toHaveBeenCalledTimes(1);
     });
 
+    it('keeps the row as the way back when edit comes from the panel menu', async () => {
+      const asset = makeAudio();
+      seed([asset]);
+      const wrapper = mountView();
+      const title = wrapper.get('[data-testid="track-row-title"]');
+      await title.trigger('click');
+      const inPanel = document.createElement('button');
+      const panel = wrapper.getComponent(DetailPanelStub);
+      panel.vm.$emit('more', asset, inPanel);
+      await nextTick();
+      wrapper.getComponent(RowMenuStub).vm.$emit('action', 'edit', asset);
+      await flushPromises();
+      const focus = vi.spyOn(title.element as HTMLElement, 'focus');
+      panel.vm.$emit('close');
+      await flushPromises();
+      expect(focus).toHaveBeenCalled();
+    });
+
+    describe('when the menu lost its trigger', () => {
+      async function loseTrigger(wrapper: Awaited<ReturnType<typeof openMenuFor>>) {
+        const detached = document.createElement('button');
+        wrapper
+          .getComponent({ name: 'TrackRow' })
+          .vm.$emit('more', wrapper.getComponent(RowMenuStub).props('asset'), detached);
+        await nextTick();
+      }
+
+      it("focuses the row's current more button", async () => {
+        const asset = makeAudio();
+        const wrapper = await openMenuFor(asset);
+        await loseTrigger(wrapper);
+        const focus = vi.spyOn(
+          wrapper.get('[data-testid="track-row-more"]').element as HTMLElement,
+          'focus',
+        );
+        wrapper.getComponent(RowMenuStub).vm.$emit('anchor-lost', asset);
+        expect(focus).toHaveBeenCalledTimes(1);
+      });
+
+      it('prefers the visible copy beside a hidden trigger', async () => {
+        const asset = makeAudio();
+        const wrapper = await openMenuFor(asset);
+        const container = document.createElement('div');
+        container.dataset.assetId = asset.id;
+        container.innerHTML =
+          '<button aria-haspopup="menu"></button><button aria-haspopup="menu"></button>';
+        const [hidden, shown] = Array.from(container.querySelectorAll('button'));
+        hidden!.getClientRects = () => [] as unknown as DOMRectList;
+        shown!.getClientRects = () => [{}] as unknown as DOMRectList;
+        const focus = vi.spyOn(shown!, 'focus');
+        const menu = wrapper.getComponent(RowMenuStub);
+        wrapper.getComponent({ name: 'TrackRow' }).vm.$emit('more', asset, hidden);
+        await nextTick();
+        menu.vm.$emit('anchor-lost', asset);
+        expect(focus).toHaveBeenCalledTimes(1);
+      });
+
+      it('falls back to the heading when the item is gone too', async () => {
+        const wrapper = await openMenuFor(makeAudio());
+        await loseTrigger(wrapper);
+        const focus = vi.spyOn(wrapper.get('h2').element as HTMLElement, 'focus');
+        wrapper.getComponent(RowMenuStub).vm.$emit('anchor-lost', makeAudio());
+        expect(focus).toHaveBeenCalledTimes(1);
+      });
+    });
+
     it('downloads through a transient link', async () => {
       const asset = makeAudio();
       const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
@@ -472,7 +566,9 @@ describe('LibraryView', () => {
     it('reports a failed copy without throwing', async () => {
       const asset = makeAudio();
       vi.stubGlobal('navigator', {
-        clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+        clipboard: {
+          writeText: vi.fn().mockRejectedValue(new Error('denied')),
+        },
       });
       try {
         const wrapper = await openMenuFor(asset);
@@ -537,6 +633,54 @@ describe('LibraryView', () => {
       expect(useAppStore().snackbarText).toBe('Could not delete. Please try again.');
     });
 
+    describe('focus afterwards', () => {
+      const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+      async function deleteFrom(assets: MediaAssetDto[], target: MediaAssetDto) {
+        const history = useHistoryStore();
+        vi.spyOn(history, 'deleteMedia').mockImplementation(async (id) => {
+          history.mediaAssets = history.mediaAssets.filter((asset) => asset.id !== id);
+          return true;
+        });
+        seed(assets);
+        const wrapper = mountView();
+        document.body.appendChild(wrapper.element);
+        const more = wrapper.get(
+          `[data-testid="track-row"][data-asset-id="${target.id}"] [data-testid="track-row-more"]`,
+        );
+        await more.trigger('click');
+        wrapper.getComponent(RowMenuStub).vm.$emit('action', 'delete', target);
+        await nextTick();
+        await wrapper.get('[data-testid="library-delete-confirm"]').trigger('click');
+        await flushPromises();
+        await nextFrame();
+        return wrapper;
+      }
+
+      const focusedRowId = () =>
+        document.activeElement?.closest<HTMLElement>('[data-asset-id]')?.dataset.assetId;
+
+      it.each([
+        ['the next row', 0, 1],
+        ['the previous row when the last one goes', 2, 1],
+      ])('moves to %s', async (_name, deleted, focused) => {
+        const assets = [3, 2, 1].map((day) =>
+          makeAudio({ createdAt: `2020-01-0${day}T00:00:00.000Z` }),
+        );
+        const wrapper = await deleteFrom(assets, assets[deleted]!);
+        expect(focusedRowId()).toBe(assets[focused]!.id);
+        expect(document.activeElement?.getAttribute('data-testid')).toBe('track-row-more');
+        wrapper.unmount();
+      });
+
+      it('moves to the heading when nothing is left', async () => {
+        const asset = makeAudio();
+        const wrapper = await deleteFrom([asset], asset);
+        expect(document.activeElement).toBe(wrapper.get('h2').element);
+        wrapper.unmount();
+      });
+    });
+
     it('ignores a second confirm while deleting and disables the button', async () => {
       let resolve!: (value: boolean) => void;
       const remove = vi
@@ -547,10 +691,151 @@ describe('LibraryView', () => {
       await confirm.trigger('click');
       expect(confirm.text()).toBe('Deleting…');
       expect(confirm.attributes('disabled')).toBeDefined();
+      const keep = wrapper.findAll('[data-testid="modal"] button')[0]!;
+      expect(keep.attributes('disabled')).toBeDefined();
       await confirm.trigger('click');
       expect(remove).toHaveBeenCalledTimes(1);
       resolve(true);
       await flushPromises();
+    });
+
+    describe('dismissed while the delete is still running', () => {
+      const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+      async function dismissMidDelete(wasFocusedOn: 'elsewhere' | 'nothing') {
+        const history = useHistoryStore();
+        const [target, other] = [makeAudio(), makeAudio()];
+        let finish!: () => void;
+        vi.spyOn(history, 'deleteMedia').mockImplementation(async (id) => {
+          await new Promise<void>((done) => (finish = done));
+          history.mediaAssets = history.mediaAssets.filter((asset) => asset.id !== id);
+          return true;
+        });
+        seed([target, other]);
+        const wrapper = mountView();
+        document.body.appendChild(wrapper.element);
+        const menu = () => wrapper.getComponent(RowMenuStub);
+        await wrapper.get('[data-testid="track-row-more"]').trigger('click');
+        menu().vm.$emit('action', 'delete', target);
+        await nextTick();
+        await wrapper.get('[data-testid="library-delete-confirm"]').trigger('click');
+        wrapper.getComponent(AppModalStub).vm.$emit('close');
+        await nextTick();
+        const search = wrapper.get('[data-testid="library-search"]').element as HTMLElement;
+        if (wasFocusedOn === 'elsewhere') search.focus();
+        else (document.activeElement as HTMLElement | null)?.blur();
+        const settle = async () => {
+          finish();
+          await flushPromises();
+          await nextFrame();
+        };
+        return { wrapper, other, search, menu, settle };
+      }
+
+      it('leaves focus where the user moved it', async () => {
+        const { wrapper, search, settle } = await dismissMidDelete('elsewhere');
+        await settle();
+        expect(useAppStore().snackbarText).toBe('Deleted');
+        expect(document.activeElement).toBe(search);
+        wrapper.unmount();
+      });
+
+      it('still rescues focus that fell to the page', async () => {
+        const { wrapper, other, settle } = await dismissMidDelete('nothing');
+        await settle();
+        const row = document.activeElement?.closest<HTMLElement>('[data-asset-id]');
+        expect(row?.dataset.assetId).toBe(other.id);
+        wrapper.unmount();
+      });
+
+      it("keeps another item's dialog open", async () => {
+        const { wrapper, other, menu, settle } = await dismissMidDelete('elsewhere');
+        menu().vm.$emit('action', 'delete', other);
+        await nextTick();
+        await settle();
+        expect(wrapper.get('[data-testid="modal"]').text()).toContain(`"${other.title}"`);
+        wrapper.unmount();
+      });
+    });
+
+    describe("while another item's delete runs", () => {
+      const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+      async function openSecondDialog() {
+        const [first, second] = [makeAudio(), makeAudio()];
+        const finish = new Map<string, (deleted: boolean) => void>();
+        const history = useHistoryStore();
+        const remove = vi.spyOn(history, 'deleteMedia').mockImplementation(async (id) => {
+          const deleted = await new Promise<boolean>((done) => finish.set(id, done));
+          if (deleted) history.mediaAssets = history.mediaAssets.filter((item) => item.id !== id);
+          return deleted;
+        });
+        seed([first, second]);
+        const wrapper = mountView();
+        document.body.appendChild(wrapper.element);
+        await wrapper.get('[data-testid="track-row-more"]').trigger('click');
+        const ask = async (asset: MediaAssetDto) => {
+          wrapper.getComponent(RowMenuStub).vm.$emit('action', 'delete', asset);
+          await nextTick();
+        };
+        const confirm = () => wrapper.get('[data-testid="library-delete-confirm"]');
+        const keep = () => wrapper.findAll('[data-testid="modal"] button')[0]!;
+        await ask(first);
+        await confirm().trigger('click');
+        wrapper.getComponent(AppModalStub).vm.$emit('close');
+        await ask(second);
+        const settle = async (asset: MediaAssetDto, deleted: boolean) => {
+          finish.get(asset.id)!(deleted);
+          await flushPromises();
+          await nextFrame();
+        };
+        return { wrapper, first, second, remove, ask, confirm, keep, settle };
+      }
+
+      it('opens idle, and the running item still shows its own progress', async () => {
+        const { wrapper, first, ask, confirm, keep } = await openSecondDialog();
+        expect(confirm().text()).toBe('Delete');
+        expect(confirm().attributes('disabled')).toBeUndefined();
+        expect(keep().attributes('disabled')).toBeUndefined();
+        await ask(first);
+        expect(confirm().text()).toBe('Deleting…');
+        wrapper.unmount();
+      });
+
+      it.each([
+        ['finishes', true],
+        ['fails', false],
+      ])('stays open, usable and focused when the first %s', async (_name, deleted) => {
+        const { wrapper, first, second, keep, confirm, settle } = await openSecondDialog();
+        (keep().element as HTMLElement).focus();
+        await settle(first, deleted);
+        expect(wrapper.get('[data-testid="modal"]').text()).toContain(`"${second.title}"`);
+        expect(confirm().attributes('disabled')).toBeUndefined();
+        expect(document.activeElement).toBe(keep().element);
+        expect(useAppStore().snackbarText).toBe(
+          deleted ? 'Deleted' : `Could not delete "${first.title}". Please try again.`,
+        );
+        wrapper.unmount();
+      });
+
+      it('leaves the dialog alone even when focus is on nothing', async () => {
+        const { wrapper, first, settle } = await openSecondDialog();
+        (document.activeElement as HTMLElement | null)?.blur();
+        await settle(first, true);
+        expect(document.activeElement).toBe(document.body);
+        wrapper.unmount();
+      });
+
+      it('deletes both, and the first to finish does not clear the second', async () => {
+        const { wrapper, first, second, remove, confirm, settle } = await openSecondDialog();
+        await confirm().trigger('click');
+        expect(remove).toHaveBeenCalledTimes(2);
+        await settle(first, true);
+        expect(confirm().text()).toBe('Deleting…');
+        await settle(second, true);
+        expect(wrapper.find('[data-testid="modal"]').exists()).toBe(false);
+        wrapper.unmount();
+      });
     });
 
     it('does nothing when confirm fires with nothing pending', async () => {
@@ -561,6 +846,24 @@ describe('LibraryView', () => {
       await nextTick();
       expect(remove).not.toHaveBeenCalled();
     });
+  });
+
+  it('moves focus to the heading when Try again removes itself', async () => {
+    const history = useHistoryStore();
+    const load = vi.spyOn(history, 'loadMedia').mockImplementation(async () => {
+      history.mediaLoadFailed = false;
+    });
+    const wrapper = mountView();
+    history.mediaLoadFailed = true;
+    await nextTick();
+    document.body.appendChild(wrapper.element);
+    const retry = wrapper.get('[data-testid="studio-error-state"] button');
+    (retry.element as HTMLElement).focus();
+    load.mockClear();
+    await retry.trigger('click');
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(wrapper.get('h2').element);
+    wrapper.unmount();
   });
 
   it('keeps the player title in step with a rename', async () => {

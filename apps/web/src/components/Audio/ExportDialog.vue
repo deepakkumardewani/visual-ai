@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useObjectUrl } from '@vueuse/core';
-import { computed, ref, toRef, watch } from 'vue';
+import { computed, nextTick, ref, toRef, watch } from 'vue';
 
 import AppModal from '@/components/AppModal.vue';
 
@@ -9,6 +9,7 @@ import {
   useAudioExport,
   type ExportFormat,
 } from '@/composables/useAudioExport';
+import { isFocusLost } from '@/utils/focus';
 import type { EditState } from '@/utils/audioEditMath';
 import { formatFileSize } from '@/utils/helpers';
 import type { PlayerTrack } from '@/stores/player';
@@ -48,6 +49,14 @@ const sizeLabels = computed(
   () => new Map(FORMATS.map(({ id }) => [id, formatFileSize(estimateExportBytes(props.edit, id))])),
 );
 
+const content = ref<HTMLElement | null>(null);
+
+/** Each action button is swapped out or disabled by its own press; focus must stay in the dialog. */
+function runAction(action: () => unknown) {
+  content.value?.focus();
+  void action();
+}
+
 function close() {
   exporter.cancel();
   exporter.reset();
@@ -56,6 +65,12 @@ function close() {
 
 // Changing the choice after a finished render would offer a file that no longer matches it.
 watch(format, () => exporter.reset());
+// Cancel also leaves by itself when the render ends.
+watch(exporter.isEncoding, async (isEncoding) => {
+  if (isEncoding || !props.open) return;
+  await nextTick();
+  if (isFocusLost()) content.value?.focus();
+});
 watch(
   () => props.open,
   (open) => !open && exporter.cancel(),
@@ -72,7 +87,12 @@ watch(
   >
     <template #title>Export your song</template>
 
-    <div class="tw-flex tw-flex-col tw-gap-4" data-testid="export-dialog">
+    <div
+      ref="content"
+      tabindex="-1"
+      class="tw-flex tw-flex-col tw-gap-4 focus:tw-outline-none"
+      data-testid="export-dialog"
+    >
       <fieldset
         class="tw-m-0 tw-flex tw-min-w-0 tw-flex-col tw-gap-2 tw-border-0 tw-p-0"
         :disabled="exporter.isEncoding.value"
@@ -102,7 +122,7 @@ watch(
         </label>
       </fieldset>
 
-      <div v-if="exporter.isEncoding.value" class="tw-flex tw-flex-col tw-gap-2">
+      <div v-if="exporter.isEncoding.value" class="export-arrive tw-flex tw-flex-col tw-gap-2">
         <div
           role="progressbar"
           aria-label="Exporting"
@@ -123,7 +143,7 @@ watch(
       <p
         v-if="exporter.errorMessage.value"
         role="alert"
-        class="tw-m-0 tw-text-sm tw-text-ink-primary"
+        class="export-arrive tw-m-0 tw-text-sm tw-text-ink-primary"
         data-testid="export-error"
       >
         {{ exporter.errorMessage.value }}
@@ -131,7 +151,7 @@ watch(
       <p
         v-if="savedVersion"
         role="status"
-        class="tw-m-0 tw-text-sm tw-text-ink-primary"
+        class="export-arrive tw-m-0 tw-text-sm tw-text-ink-primary"
         data-testid="export-saved"
       >
         Saved as a new version. No credits were used.
@@ -139,7 +159,7 @@ watch(
       <p
         v-if="exporter.saveError.value"
         role="alert"
-        class="tw-m-0 tw-text-sm tw-text-ink-primary"
+        class="export-arrive tw-m-0 tw-text-sm tw-text-ink-primary"
         data-testid="export-save-error"
       >
         {{ exporter.saveError.value }}
@@ -152,7 +172,7 @@ watch(
         type="button"
         data-testid="export-cancel"
         class="export-btn"
-        @click="exporter.cancel()"
+        @click="runAction(exporter.cancel)"
       >
         Cancel
       </button>
@@ -170,7 +190,7 @@ watch(
           data-testid="export-save"
           class="export-btn"
           :disabled="exporter.isSaving.value || Boolean(savedVersion)"
-          @click="exporter.saveVersion(assetId)"
+          @click="runAction(() => exporter.saveVersion(assetId))"
         >
           {{ exporter.isSaving.value ? 'Saving...' : 'Save as new version' }}
         </button>
@@ -180,7 +200,7 @@ watch(
         type="button"
         data-testid="export-start"
         class="export-btn export-btn--primary"
-        @click="exporter.start(format)"
+        @click="runAction(() => exporter.start(format))"
       >
         {{ exporter.errorMessage.value ? 'Try again' : 'Export' }}
       </button>
@@ -189,6 +209,17 @@ watch(
 </template>
 
 <style scoped lang="scss">
+/* Opacity only and 150ms, so it also suits reduced motion. */
+@keyframes export-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+.export-arrive {
+  animation: export-arrive var(--tw-duration-fast) var(--tw-ease-out-expo);
+}
+
 .export-option--active {
   border-color: rgb(var(--tw-accent));
   background: rgb(var(--tw-accent) / 0.12);
@@ -212,6 +243,7 @@ watch(
   font-size: 0.875rem;
   text-decoration: none;
   cursor: pointer;
+  animation: export-arrive var(--tw-duration-fast) var(--tw-ease-out-expo);
 
   &:focus-visible {
     outline: 2px solid rgb(var(--tw-accent));

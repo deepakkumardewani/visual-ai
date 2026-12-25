@@ -127,6 +127,82 @@ describe('HandoffMenu', () => {
     expect(w.find('[role="menu"]').exists()).toBe(false);
   });
 
+  it('returns focus to the trigger when the outside click left it on nothing', async () => {
+    const w = mountMenu(VIDEO);
+    await openWithClick(w);
+    (document.activeElement as HTMLElement).blur();
+    document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await nextTick();
+    expect(document.activeElement).toBe(w.get('[data-testid="handoff-trigger"]').element);
+  });
+
+  describe('placement', () => {
+    const VIEWPORT = { width: 375, height: 800 };
+    const TRIGGER = { width: 100, height: 44 };
+    const MENU = { width: 192, height: 96, gap: 4 };
+
+    /** jsdom has no layout, so the trigger box and the menu's size are given. */
+    function stubLayout(anchor: { left: number; top: number }) {
+      vi.stubGlobal('innerWidth', VIEWPORT.width);
+      vi.stubGlobal('innerHeight', VIEWPORT.height);
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(anchor.left, anchor.top, TRIGGER.width, TRIGGER.height),
+      );
+      const size = {
+        offsetWidth: MENU.width,
+        offsetHeight: MENU.height,
+        offsetTop: TRIGGER.height + MENU.gap,
+      };
+      for (const [name, value] of Object.entries(size)) {
+        vi.spyOn(HTMLElement.prototype, name as keyof typeof size, 'get').mockReturnValue(value);
+      }
+    }
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+      document.documentElement.style.removeProperty('--tw-player-offset');
+    });
+
+    async function openedMenu(anchor: { left: number; top: number }) {
+      stubLayout(anchor);
+      const w = mountMenu(VIDEO);
+      await openWithClick(w);
+      return w.get<HTMLElement>('[role="menu"]');
+    }
+
+    it('stays left-aligned below the trigger where it fits', async () => {
+      const menu = await openedMenu({ left: 16, top: 100 });
+      expect(menu.element.style.left).toBe('0px');
+      expect(menu.classes()).not.toContain('handoff__menu--above');
+    });
+
+    it('shifts left to keep the 16px gutter near the right edge', async () => {
+      const menu = await openedMenu({ left: 194, top: 100 });
+      expect(menu.element.style.left).toBe('-27px');
+    });
+
+    it('opens above when the bottom of the viewport would cut it off', async () => {
+      const menu = await openedMenu({ left: 16, top: 700 });
+      expect(menu.classes()).toContain('handoff__menu--above');
+    });
+
+    it('counts the bottom player as taken space', async () => {
+      document.documentElement.style.setProperty('--tw-player-offset', '80px');
+      const menu = await openedMenu({ left: 16, top: 600 });
+      expect(menu.classes()).toContain('handoff__menu--above');
+    });
+
+    it('re-places an open menu when the window is resized', async () => {
+      const menu = await openedMenu({ left: 194, top: 100 });
+      vi.stubGlobal('innerWidth', 1440);
+      window.dispatchEvent(new Event('resize'));
+      await nextTick();
+      expect(menu.element.style.left).toBe('0px');
+    });
+  });
+
   it('opens the chosen studio with the asset id and closes the menu', async () => {
     const w = mountMenu(VIDEO);
     await openWithClick(w);

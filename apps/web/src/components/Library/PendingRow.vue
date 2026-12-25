@@ -45,12 +45,19 @@ const props = withDefaults(
     queue?: readonly MediaAssetDto[];
     compact?: boolean;
   }>(),
-  { prompt: '', progress: undefined, asset: null, queue: () => [], compact: false },
+  {
+    prompt: '',
+    progress: undefined,
+    asset: null,
+    queue: () => [],
+    compact: false,
+  },
 );
 
 const emit = defineEmits<{
   favorite: [asset: MediaAssetDto, next: boolean];
   more: [asset: MediaAssetDto, anchor: HTMLElement];
+  open: [asset: MediaAssetDto, opener: HTMLElement];
 }>();
 
 const reportedAt = ref(Date.now());
@@ -79,7 +86,10 @@ const fill = computed(() => {
   if (reported === undefined || Number.isNaN(reported)) return STAGE_PROGRESS[props.stage];
   return Math.min(1, Math.max(STAGE_PROGRESS.queued, reported));
 });
-const placeholderTrack = computed(() => ({ id: props.jobId, prompt: props.prompt }));
+const placeholderTrack = computed(() => ({
+  id: props.jobId,
+  prompt: props.prompt,
+}));
 
 function stepState(index: number): 'done' | 'now' | 'next' {
   if (index < stageIndex.value) return 'done';
@@ -104,6 +114,7 @@ function stepState(index: number): 'done' | 'now' | 'next' {
         tag="div"
         @favorite="(...args) => emit('favorite', ...args)"
         @more="(...args) => emit('more', ...args)"
+        @open="(...args) => emit('open', ...args)"
       />
       <div
         v-else

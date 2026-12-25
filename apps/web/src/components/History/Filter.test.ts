@@ -43,6 +43,17 @@ describe('Filter', () => {
     expect(wrapper.find('[aria-label="Clear search"]').exists()).toBe(false);
   });
 
+  it('puts focus back in the search field once the clear button is gone', async () => {
+    useHistoryStore().searchQuery = 'neon fox';
+    const wrapper = mountFilter();
+    document.body.appendChild(wrapper.element);
+    const clear = wrapper.get<HTMLButtonElement>('[aria-label="Clear search"]');
+    clear.element.focus();
+    await clear.trigger('click');
+    expect(document.activeElement).toBe(wrapper.get('input').element);
+    wrapper.unmount();
+  });
+
   it('shows All types, a single known type, unknown type, and a count', async () => {
     const store = useHistoryStore();
     const wrapper = mountFilter();

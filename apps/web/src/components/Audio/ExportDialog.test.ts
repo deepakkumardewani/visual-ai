@@ -9,7 +9,10 @@ import type { ExportResult } from '@/composables/useAudioExport';
 import type { PlayerTrack } from '@/stores/player';
 import { createEditState } from '@/utils/audioEditMath';
 
-const h = vi.hoisted(() => ({ exporter: undefined as unknown, args: undefined as unknown }));
+const h = vi.hoisted(() => ({
+  exporter: undefined as unknown,
+  args: undefined as unknown,
+}));
 
 vi.mock('@/composables/useAudioExport', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/composables/useAudioExport')>();
@@ -22,10 +25,19 @@ vi.mock('@/composables/useAudioExport', async (importOriginal) => {
   };
 });
 
-const TRACK: PlayerTrack = { id: 't1', title: 'Night Drive', src: 'https://cdn.test/a.mp3' };
+const TRACK: PlayerTrack = {
+  id: 't1',
+  title: 'Night Drive',
+  src: 'https://cdn.test/a.mp3',
+};
 
 const ModalStub = defineComponent({
-  props: { open: Boolean, labelledBy: String, trapFocus: Boolean, maxWidth: String },
+  props: {
+    open: Boolean,
+    labelledBy: String,
+    trapFocus: Boolean,
+    maxWidth: String,
+  },
   emits: ['update:open'],
   template: `<div v-if="open" role="dialog" :aria-labelledby="labelledBy" :data-trap="trapFocus">
     <h2 :id="labelledBy"><slot name="title" /></h2>
@@ -78,7 +90,10 @@ beforeEach(() => {
   h.exporter = exporter;
   vi.stubGlobal(
     'URL',
-    Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:fake'), revokeObjectURL: vi.fn() }),
+    Object.assign(URL, {
+      createObjectURL: vi.fn(() => 'blob:fake'),
+      revokeObjectURL: vi.fn(),
+    }),
   );
 });
 
@@ -88,6 +103,36 @@ afterEach(() => {
 });
 
 describe('ExportDialog', () => {
+  it.each(['export-start', 'export-cancel', 'export-save'])(
+    'keeps focus in the dialog when %s is pressed',
+    async (id) => {
+      exporter.isEncoding.value = id === 'export-cancel';
+      if (id === 'export-save') {
+        exporter.result.value = {
+          blob: new Blob(),
+          filename: 'a.mp3',
+        } as ExportResult;
+      }
+      render();
+      document.body.appendChild(wrapper.element.parentElement ?? wrapper.element);
+      const button = byId(id);
+      (button.element as HTMLElement).focus();
+      await button.trigger('click');
+      expect(document.activeElement).toBe(byId('export-dialog').element);
+    },
+  );
+
+  it('keeps focus in the dialog when the render ends under a focused Cancel', async () => {
+    exporter.isEncoding.value = true;
+    render();
+    document.body.appendChild(wrapper.element.parentElement ?? wrapper.element);
+    (byId('export-cancel').element as HTMLElement).focus();
+    exporter.isEncoding.value = false;
+    await nextTick();
+    await nextTick();
+    expect(document.activeElement).toBe(byId('export-dialog').element);
+  });
+
   it('is a labelled dialog that traps focus and offers MP3 and WAV with size estimates', () => {
     render();
     const dialog = wrapper.get('[role="dialog"]');
@@ -102,7 +147,10 @@ describe('ExportDialog', () => {
 
   it('passes the live track, edit and duration to the exporter', () => {
     render();
-    const args = h.args as { track: { value: PlayerTrack }; sourceDuration: { value: number } };
+    const args = h.args as {
+      track: { value: PlayerTrack };
+      sourceDuration: { value: number };
+    };
     expect(args.track.value).toEqual(TRACK);
     expect(args.sourceDuration.value).toBe(10);
   });

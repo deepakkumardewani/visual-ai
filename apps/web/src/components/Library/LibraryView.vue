@@ -11,6 +11,7 @@ import { LibraryViewState, SORT_LABEL, presetChipOf, toVisualAsset } from './lib
 import { storeToRefs } from 'pinia';
 import { computed, nextTick, ref, useId, watch } from 'vue';
 
+import { useDeleteDialog } from '@/composables/useDeleteDialog';
 import { useLibraryFilters } from '@/composables/useLibraryFilters';
 import { useStudioHandoff, type HandoffTarget } from '@/composables/useStudioHandoff';
 
@@ -22,6 +23,7 @@ import { usePlayerStore } from '@/stores/player';
 import { useUserStore } from '@/stores/user';
 
 import { isFeatureEnabled } from '@/utils/featureFlags';
+import { isFocusLost } from '@/utils/focus';
 import { deleteImageObject, toggleImageFavorite } from '@/utils/helpers';
 import { createLogger } from '@/utils/logger';
 
@@ -50,7 +52,13 @@ const props = withDefaults(
     /** Pane heading, e.g. "Your music". */
     title?: string;
   }>(),
-  { preset: 'all', compact: false, layout: 'wall', hideTypeTabs: false, title: 'Library' },
+  {
+    preset: 'all',
+    compact: false,
+    layout: 'wall',
+    hideTypeTabs: false,
+    title: 'Library',
+  },
 );
 
 const emit = defineEmits<{
@@ -85,6 +93,9 @@ const entries = computed(() =>
 const filters = useLibraryFilters({ entries, preset: props.preset });
 const { search, debouncedSearch, sort, availableSorts, visibleEntries, tab, tabs } = filters;
 
+const root = ref<HTMLElement | null>(null);
+const heading = ref<HTMLElement | null>(null);
+const searchInput = ref<HTMLInputElement | null>(null);
 const searchId = useId();
 const sortId = useId();
 const showTabs = computed(() => filters.showTabs.value && !props.hideTypeTabs);
@@ -137,10 +148,13 @@ function openPanel(asset: MediaAssetDto, opener: HTMLElement) {
 
 async function closePanel() {
   const opener = panelOpener.value;
+  const assetId = openId.value;
   openId.value = null;
   panelOpener.value = null;
   await nextTick();
   opener?.focus();
+  // Sorting or filtering while the panel was open re-renders the row, opener included.
+  if (document.activeElement !== opener) focusItemOrHeading(assetId);
 }
 
 /** A filter that hides the open track also closes its panel. */
@@ -152,8 +166,6 @@ watch(audioAssets, (assets) => {
 const menuAsset = ref<MediaAssetDto | null>(null);
 const menuAnchor = ref<HTMLElement | null>(null);
 const isMenuOpen = ref(false);
-const pendingDelete = ref<MediaAssetDto | null>(null);
-const isDeleting = ref(false);
 
 function openMenu(asset: MediaAssetDto, anchor: HTMLElement) {
   menuAsset.value = asset;
@@ -187,8 +199,9 @@ async function copyPrompt(asset: MediaAssetDto) {
 }
 
 async function openInEditor(asset: MediaAssetDto) {
+  // From the panel's own menu the anchor closes with the panel, so the first opener stays.
+  if (openId.value !== asset.id) panelOpener.value = menuAnchor.value;
   openId.value = asset.id;
-  panelOpener.value = menuAnchor.value;
   await nextTick();
   detailPanel.value?.[0]?.openEditor();
 }
@@ -198,10 +211,18 @@ function legacyImageOf(asset: MediaAssetDto) {
   return history.value.find((item) => item._id === asset.id);
 }
 
+/** The favorites sort moves the item, and a moved element drops focus. */
 async function setFavorite(asset: MediaAssetDto, next: boolean) {
+  const control = document.activeElement;
+  await saveFavorite(asset, next);
+  await nextTick();
+  if (isFocusLost() && control instanceof HTMLElement && control.isConnected) control.focus();
+}
+
+async function saveFavorite(asset: MediaAssetDto, next: boolean) {
   const image = legacyImageOf(asset);
   if (!image) {
-    void historyStore.favoriteMedia(asset.id, next);
+    await historyStore.favoriteMedia(asset.id, next);
     return;
   }
   // The image endpoint toggles, so only call it when the state actually changes.
@@ -209,10 +230,44 @@ async function setFavorite(asset: MediaAssetDto, next: boolean) {
   if (!(await toggleImageFavorite(asset.id))) toast('Could not update favorite. Please try again.');
 }
 
+/** Set before the delete: the item that takes the deleted one's place, else the one before it. */
+function neighbourIdOf(asset: MediaAssetDto): string | undefined {
+  const ids = [...audioAssets.value, ...visualAssets.value].map((item) => item.id);
+  const index = ids.indexOf(asset.id);
+  return index === -1 ? undefined : (ids[index + 1] ?? ids[index - 1]);
+}
+
+function focusItemOrHeading(id: string | null | undefined) {
+  const items = root.value?.querySelectorAll<HTMLElement>('[data-asset-id]') ?? [];
+  const item = Array.from(items).find((element) => element.dataset.assetId === id);
+  const trigger = item?.querySelector<HTMLElement>('[aria-haspopup="menu"]');
+  (trigger ?? heading.value)?.focus();
+}
+
+/** The detail panel swaps its more button at md, so prefer the one showing now, else the row's. */
+function onMenuAnchorLost(asset: MediaAssetDto) {
+  const container = menuAnchor.value?.closest('[data-asset-id]');
+  const triggers = container?.querySelectorAll<HTMLElement>('[aria-haspopup="menu"]') ?? [];
+  const visible = Array.from(triggers).find((trigger) => trigger.getClientRects().length > 0);
+  if (visible) visible.focus();
+  else focusItemOrHeading(asset.id);
+}
+
 function deleteAsset(asset: MediaAssetDto): Promise<boolean> {
   const image = legacyImageOf(asset);
   return image ? deleteImageObject(image) : historyStore.deleteMedia(asset.id);
 }
+
+const { pendingDelete, isDeleting, closeDelete, confirmDelete } = useDeleteDialog({
+  remove: deleteAsset,
+  planFocus: (asset) => {
+    const neighbourId = neighbourIdOf(asset);
+    return () => focusItemOrHeading(neighbourId);
+  },
+  onDeleted: (asset) => {
+    if (openId.value === asset.id) openId.value = null;
+  },
+});
 
 const MENU_ACTIONS: Record<RowMenuAction, (asset: MediaAssetDto) => void> = {
   play: (asset) => void player.play(toPlayerTrack(asset)),
@@ -236,17 +291,6 @@ function onHandoff(target: HandoffTarget, asset: MediaAssetDto) {
   void handoff.open(target, asset);
 }
 
-async function confirmDelete() {
-  const asset = pendingDelete.value;
-  if (!asset || isDeleting.value) return;
-  isDeleting.value = true;
-  const deleted = await deleteAsset(asset);
-  isDeleting.value = false;
-  pendingDelete.value = null;
-  if (deleted && openId.value === asset.id) openId.value = null;
-  toast(deleted ? 'Deleted' : 'Could not delete. Please try again.');
-}
-
 // ---- player stays in step with renames and favorites (AC3) ---------------------------------
 const playingAsset = computed(() =>
   mediaAssets.value.find((asset) => asset.id === player.nowPlayingId),
@@ -268,16 +312,21 @@ watch(
   { immediate: true },
 );
 
+/** "Try again" leaves with the error, so focus moves to the heading first. */
 function retry() {
+  heading.value?.focus();
   void historyStore.loadMedia();
 }
 
+/** The buttons below leave the page once used, so focus moves to the search field. */
 function clearSearch() {
   search.value = '';
+  searchInput.value?.focus();
 }
 
 function searchAllTypes() {
   filters.setTab('all');
+  searchInput.value?.focus();
 }
 
 const FIELD_CLASS =
@@ -285,13 +334,20 @@ const FIELD_CLASS =
 </script>
 
 <template>
-  <div class="tw-flex tw-min-w-0 tw-flex-col" data-testid="library-view" :data-state="state">
+  <div
+    ref="root"
+    class="tw-flex tw-min-w-0 tw-flex-col"
+    data-testid="library-view"
+    :data-state="state"
+  >
     <header
       class="tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-3"
       :class="compact ? 'tw-pb-3' : 'tw-pb-4'"
     >
       <h2
-        class="tw-m-0 tw-flex tw-items-baseline tw-gap-2.5 tw-font-display tw-text-[1.625rem] tw-text-ink-primary"
+        ref="heading"
+        tabindex="-1"
+        class="tw-m-0 tw-flex tw-items-baseline tw-gap-2.5 tw-rounded-chip tw-font-display tw-text-[1.625rem] tw-text-ink-primary focus:tw-outline-none focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent"
       >
         {{ title }}
         <span
@@ -318,6 +374,7 @@ const FIELD_CLASS =
           </svg>
           <input
             :id="searchId"
+            ref="searchInput"
             v-model="search"
             type="search"
             data-testid="library-search"
@@ -482,6 +539,7 @@ const FIELD_CLASS =
       :anchor="menuAnchor"
       @action="onMenuAction"
       @handoff="onHandoff"
+      @anchor-lost="onMenuAnchorLost"
     />
 
     <AppModal
@@ -489,7 +547,8 @@ const FIELD_CLASS =
       max-width="28rem"
       labelled-by="library-delete-title"
       described-by="library-delete-desc"
-      @close="pendingDelete = null"
+      trap-focus
+      @close="closeDelete"
     >
       <template #title>
         <span id="library-delete-title">Delete {{ pendingDelete?.type ?? 'item' }}</span>
@@ -500,15 +559,16 @@ const FIELD_CLASS =
       <template #actions>
         <button
           type="button"
-          class="tw-h-11 tw-rounded-full tw-border-0 tw-bg-transparent tw-px-4 tw-text-sm tw-font-semibold tw-text-ink-primary tw-ring-1 tw-ring-inset tw-ring-hairline tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo active:tw-scale-[0.97] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent motion-reduce:tw-transition-none motion-reduce:active:tw-scale-100"
-          @click="pendingDelete = null"
+          class="tw-h-11 tw-rounded-full tw-border-0 tw-bg-transparent tw-px-4 tw-text-sm tw-font-semibold tw-text-ink-primary tw-ring-1 tw-ring-inset tw-ring-hairline tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo enabled:hover:-tw-translate-y-px enabled:hover:tw-ring-ink-muted enabled:active:tw-scale-[0.97] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent disabled:tw-opacity-60 motion-reduce:tw-transition-none motion-reduce:enabled:hover:tw-translate-y-0 motion-reduce:enabled:active:tw-scale-100 motion-reduce:enabled:active:tw-opacity-80"
+          :disabled="isDeleting"
+          @click="closeDelete"
         >
           Keep
         </button>
         <button
           type="button"
           data-testid="library-delete-confirm"
-          class="tw-h-11 tw-whitespace-nowrap tw-rounded-full tw-border-0 tw-bg-[rgb(var(--tw-danger))] tw-px-4 tw-text-sm tw-font-semibold tw-text-canvas tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo active:tw-scale-[0.97] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent disabled:tw-opacity-60 motion-reduce:tw-transition-none motion-reduce:active:tw-scale-100"
+          class="tw-h-11 tw-whitespace-nowrap tw-rounded-full tw-border-0 tw-bg-[rgb(var(--tw-danger))] tw-px-4 tw-text-sm tw-font-semibold tw-text-canvas tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo enabled:hover:-tw-translate-y-px enabled:hover:tw-shadow-md enabled:hover:tw-ring-2 enabled:hover:tw-ring-[rgb(var(--tw-danger)/0.35)] enabled:active:tw-scale-[0.97] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent disabled:tw-opacity-60 motion-reduce:tw-transition-none motion-reduce:enabled:hover:tw-translate-y-0 motion-reduce:enabled:active:tw-scale-100 motion-reduce:enabled:active:tw-opacity-80"
           :disabled="isDeleting"
           @click="confirmDelete"
         >

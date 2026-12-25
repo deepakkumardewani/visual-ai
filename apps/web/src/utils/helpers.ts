@@ -50,9 +50,9 @@ export const deleteImageObject = async (image: IImageObject): Promise<boolean> =
     deletingImageIds.value = deletingImageIds.value.filter((id) => id !== image._id);
     return false;
   }
-  if (!data.value) return false;
   isDeleting.value = false;
   deletingImageIds.value = deletingImageIds.value.filter((id) => id !== image._id);
+  if (!data.value) return false;
   dialogStore.hideImage();
   history.value = history.value.filter((item: IImageObject) => item._id !== image._id);
   return true;
@@ -129,7 +129,11 @@ export const fetchDownloadUrl = async (imageId: string, imageIndex = 0) => {
     url: string;
   }>();
   if (error.value || !data.value?.url) {
-    log.error('fetchDownloadUrl failed', { error: error.value, imageId, imageIndex });
+    log.error('fetchDownloadUrl failed', {
+      error: error.value,
+      imageId,
+      imageIndex,
+    });
     return undefined;
   }
   return data.value.url;
@@ -181,10 +185,16 @@ export const bulkFavorite = async (images: IImageObject[]) => {
       'Content-Type': 'application/json',
       mode: 'cors',
     },
-    body: JSON.stringify({ imageIds: images.map((img) => img._id), userId: userId.value }),
+    body: JSON.stringify({
+      imageIds: images.map((img) => img._id),
+      userId: userId.value,
+    }),
   }).json();
   if (error.value) {
-    log.error('bulkFavorite failed', { error: error.value, count: images.length });
+    log.error('bulkFavorite failed', {
+      error: error.value,
+      count: images.length,
+    });
     isBulkFavoriting.value = false;
     return;
   }
@@ -219,7 +229,10 @@ export const bulkDelete = async (images: IImageObject[]): Promise<number> => {
     }),
   }).json();
   if (error.value) {
-    log.error('bulkDelete failed', { error: error.value, count: images.length });
+    log.error('bulkDelete failed', {
+      error: error.value,
+      count: images.length,
+    });
     isBulkDeleting.value = false;
     return images.length;
   }

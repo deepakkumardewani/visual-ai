@@ -26,18 +26,26 @@ vi.mock('vue-router', async (importOriginal) => {
   };
 });
 
+const focusSearch = vi.fn();
+
 const iconStub = { template: '<i class="fa-stub" />' };
 
 function historyStubs() {
   return {
     CollectionsStrip: { template: '<div class="collections-stub" />' },
-    Filter: { template: '<div class="filter-stub" />' },
+    Filter: {
+      template: '<div class="filter-stub" />',
+      methods: { focusSearch },
+    },
     ImageActionButtons: { template: '<div class="actions-stub" />' },
     SelectActionButtons: { template: '<div class="bulk-stub" />' },
     FeatureIcon: { template: '<div class="feature-stub" />' },
     ImageDialog: { template: '<div class="dialog-stub" />' },
     'font-awesome-icon': iconStub,
-    RouterLink: { props: ['to'], template: '<a :data-route="to.name"><slot /></a>' },
+    RouterLink: {
+      props: ['to'],
+      template: '<a :data-route="to.name"><slot /></a>',
+    },
   };
 }
 
@@ -55,6 +63,8 @@ function mountHistory(props: { isFavorites?: boolean; embedded?: boolean } = {})
 describe('History', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
+    useUserStore().isReady = true;
+    focusSearch.mockReset();
     // The pane loads media on mount; tests drive the store state instead of the network.
     vi.spyOn(useHistoryStore(), 'loadMedia').mockResolvedValue();
     // Tiles build Cloudinary URLs; root `bun run test` does not load .env.local.
@@ -70,7 +80,7 @@ describe('History', () => {
     useHistoryStore().isMediaLoading = true;
     const wrapper = mountHistory();
     expect(wrapper.find('[data-testid="library-loading"]').exists()).toBe(true);
-    expect(wrapper.text()).not.toContain('Nothing here yet');
+    expect(wrapper.find('[data-testid="library-empty"]').exists()).toBe(false);
 
     seedHistory([makeItem()]);
     await flushPromises();
@@ -90,10 +100,113 @@ describe('History', () => {
     expect(historyStore.loadMedia).toHaveBeenCalled();
   });
 
-  it('shows the empty shell without a toolbar when there is no history', () => {
-    seedHistory([]);
+  describe('controls that leave when used', () => {
+    function mountAttached() {
+      const wrapper = mount(History, {
+        global: { stubs: historyStubs() },
+        attachTo: document.body,
+      });
+      return {
+        wrapper,
+        scroller: () => wrapper.get('.history-scroll').element,
+      };
+    }
+
+    it('keeps focus in the panel after Try again', async () => {
+      const historyStore = useHistoryStore();
+      historyStore.mediaLoadFailed = true;
+      vi.mocked(historyStore.loadMedia).mockImplementation(async () => {
+        historyStore.mediaLoadFailed = false;
+      });
+      const { wrapper, scroller } = mountAttached();
+      historyStore.mediaLoadFailed = true;
+      await flushPromises();
+      const retry = wrapper.get('[data-testid="studio-error-state"] button');
+      (retry.element as HTMLElement).focus();
+      await retry.trigger('click');
+      expect(wrapper.find('[data-testid="studio-error-state"]').exists()).toBe(false);
+      expect(document.activeElement).toBe(scroller());
+      wrapper.unmount();
+    });
+
+    it('keeps focus in the panel after Clear selection', async () => {
+      seedHistory([makeItem()]);
+      const { wrapper, scroller } = mountAttached();
+      await wrapper.get('[aria-label="Select image"]').trigger('click');
+      const clear = wrapper.get('[aria-label="Clear selection"]');
+      (clear.element as HTMLElement).focus();
+      await clear.trigger('click');
+      expect(document.activeElement).toBe(scroller());
+      wrapper.unmount();
+    });
+
+    it('keeps focus in the panel when a bulk action clears the selection', async () => {
+      seedHistory([makeItem()]);
+      const { wrapper, scroller } = mountAttached();
+      await wrapper.get('[aria-label="Select image"]').trigger('click');
+      (wrapper.get('[aria-label="Clear selection"]').element as HTMLElement).focus();
+      useHistoryStore().isBulkFavoriting = true;
+      await flushPromises();
+      expect(document.activeElement).toBe(scroller());
+      wrapper.unmount();
+    });
+  });
+
+  it('keys the panel fade on the state, not on the items or the typing', async () => {
+    seedHistory([makeItem({ _id: 'a', prompt: 'First' })]);
+    const wrapper = mountHistory();
+    const panel = () => wrapper.get('[data-testid="history-panel"]');
+    const listPanel = panel().element;
+    expect(panel().attributes('data-state')).toBe('list');
+    seedHistory([makeItem({ _id: 'a', prompt: 'First' }), makeItem({ _id: 'b', prompt: 'Two' })]);
+    await flushPromises();
+    expect(panel().element).toBe(listPanel);
+    useHistoryStore().searchQuery = 'zzz';
+    await flushPromises();
+    expect(panel().attributes('data-state')).toBe('no-results');
+    expect(panel().element).not.toBe(listPanel);
+  });
+
+  it.each([{ isFavorites: false }, { isFavorites: true }])(
+    'waits for the profile, which carries the images, before calling it empty (%o)',
+    async (props) => {
+      const userStore = useUserStore();
+      userStore.isReady = false;
+      const wrapper = mountHistory(props);
+      expect(wrapper.find('[data-testid="library-loading"]').exists()).toBe(true);
+      expect(wrapper.find('[data-testid="library-empty"]').exists()).toBe(false);
+
+      userStore.isReady = true;
+      await flushPromises();
+      expect(wrapper.find('[data-testid="library-loading"]').exists()).toBe(false);
+      expect(wrapper.find('[data-testid="library-empty"]').exists()).toBe(true);
+    },
+  );
+
+  it('keeps the load error, not the empty shelf, when a library with no items fails', () => {
+    useHistoryStore().mediaLoadFailed = true;
+    const wrapper = mountHistory();
+    expect(wrapper.find('[data-testid="studio-error-state"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="library-empty"]').exists()).toBe(false);
+  });
+
+  it('keeps the plain message when a collection is still selected and nothing is left', () => {
+    useCollectionsStore().selectedCollectionId = 'c1';
     const wrapper = mountHistory();
     expect(wrapper.text()).toContain('Nothing here yet');
+    expect(wrapper.find('[data-testid="library-empty"]').exists()).toBe(false);
+  });
+
+  it('shows the empty shelf without a toolbar when there is no history', () => {
+    seedHistory([]);
+    const wrapper = mountHistory();
+    expect(wrapper.get('[data-testid="library-empty"]').text()).toContain(
+      'Nothing on the shelf yet.',
+    );
+    expect(wrapper.get('[data-testid="library-empty-action"]').attributes('data-route')).toBe(
+      APP_SURFACE.CREATE,
+    );
+    expect(wrapper.text()).not.toContain('Nothing here yet');
     expect(wrapper.find('.history-toolbar').exists()).toBe(false);
     expect(wrapper.find('.collections-stub').exists()).toBe(false);
   });
@@ -121,7 +234,6 @@ describe('History', () => {
     expect(wrapper.get('[data-testid="library-empty-action"]').attributes('data-route')).toBe(
       APP_SURFACE.CREATE,
     );
-    expect(wrapper.find('[data-testid="favorites-empty"]').exists()).toBe(false);
     expect(wrapper.find('.no-favorites').exists()).toBe(false);
   });
 
@@ -137,7 +249,48 @@ describe('History', () => {
     await wrapper.get('[data-testid="library-clear-search"]').trigger('click');
     await flushPromises();
     expect(history.searchQuery).toBe('');
+    expect(focusSearch).toHaveBeenCalledTimes(1);
     expect(wrapper.findAll('.asset-tile')).toHaveLength(1);
+  });
+
+  describe('with a collection still selected in Assets', () => {
+    function selectAlbumWithout() {
+      const collections = useCollectionsStore();
+      collections.collections = [
+        { id: 'album', name: 'Album', count: 1, imageIds: ['other'] } as never,
+      ];
+      collections.selectedCollectionId = 'album';
+    }
+
+    it('still lists every favorite, since Favorites has no collection picker', () => {
+      seedHistory([makeItem({ isFavorite: true })]);
+      selectAlbumWithout();
+      const wrapper = mountHistory({ isFavorites: true });
+      expect(wrapper.findAll('.asset-tile')).toHaveLength(1);
+      expect(wrapper.text()).not.toContain('is empty');
+    });
+
+    it('offers Clear search in Favorites when a search hides every favorite', () => {
+      seedHistory([makeItem({ isFavorite: true, prompt: 'A fox in neon rain' })]);
+      selectAlbumWithout();
+      useHistoryStore().searchQuery = 'whale';
+      const wrapper = mountHistory({ isFavorites: true });
+      expect(wrapper.find('[data-testid="library-no-results"]').exists()).toBe(true);
+      expect(wrapper.find('[data-testid="library-clear-search"]').exists()).toBe(true);
+      expect(wrapper.text()).not.toContain('Album is empty');
+    });
+
+    it('calls the collection empty in Assets only when no search or type filter is on', async () => {
+      seedHistory([makeItem()]);
+      selectAlbumWithout();
+      const wrapper = mountHistory();
+      expect(wrapper.text()).toContain('Album is empty');
+
+      useHistoryStore().searchQuery = 'whale';
+      await flushPromises();
+      expect(wrapper.text()).not.toContain('Album is empty');
+      expect(wrapper.find('[data-testid="library-clear-search"]').exists()).toBe(true);
+    });
   });
 
   it('names the type filter when it alone hides every favorite', async () => {
@@ -203,13 +356,26 @@ describe('History', () => {
     collections.selectedCollectionId = null;
     history.searchQuery = 'no-such-prompt';
     await flushPromises();
-    expect(wrapper.text()).toContain('No results match your filters.');
+    expect(wrapper.get('[data-testid="library-no-results"] h2').text()).toBe(
+      'Nothing matches “no-such-prompt”',
+    );
+    // This panel does not search lyrics, so the message must not claim it does.
+    expect(wrapper.get('[data-testid="library-no-results"]').text()).toContain(
+      'No items have that in the titles or prompts.',
+    );
+    await wrapper.get('[data-testid="library-clear-search"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.findAll('.asset-tile')).toHaveLength(2);
   });
 
   it('selects and deselects tiles, group-selects, and clears the selection', async () => {
     seedHistory([
       makeItem({ _id: 'a', prompt: 'First' }),
-      makeItem({ _id: 'b', prompt: 'Second', createdAt: new Date('2026-01-02T11:00:00.000Z') }),
+      makeItem({
+        _id: 'b',
+        prompt: 'Second',
+        createdAt: new Date('2026-01-02T11:00:00.000Z'),
+      }),
     ]);
     const wrapper = mountHistory();
 
@@ -329,7 +495,10 @@ describe('History', () => {
   it('serves a stored Cloudinary URL from its own cloud and placeholders a broken tile', async () => {
     const storedUrl = 'https://res.cloudinary.com/other-cloud/image/upload/v1/pub/owl.jpg';
     seedHistory([
-      makeItem({ _id: 'owl', images: [{ aiImageUrl: storedUrl, aiImagePublicId: 'pub/owl' }] }),
+      makeItem({
+        _id: 'owl',
+        images: [{ aiImageUrl: storedUrl, aiImagePublicId: 'pub/owl' }],
+      }),
     ]);
 
     const wrapper = mountHistory();

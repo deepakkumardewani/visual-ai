@@ -25,7 +25,13 @@ describe('tailwind design tokens', () => {
     'out-expo',
   ];
 
-  const semanticTokens = ['--tw-canvas', '--tw-surface-1', '--tw-ink-primary', 'bg-canvas'];
+  const semanticTokens = [
+    '--tw-canvas',
+    '--tw-surface-1',
+    '--tw-ink-primary',
+    '--tw-on-accent',
+    'bg-canvas',
+  ];
 
   it.each(requiredTokens)('includes %s token definitions', (token) => {
     expect(configSource).toContain(token);

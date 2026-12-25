@@ -137,8 +137,26 @@ const ICON_BUTTON =
           >
             {{ asset.title }}
           </h3>
-          <p class="tw-m-0 tw-mt-1 tw-text-[0.8125rem] tw-text-ink-muted">{{ meta }}</p>
+          <p class="tw-m-0 tw-mt-1 tw-text-[0.8125rem] tw-text-ink-muted">
+            {{ meta }}
+          </p>
         </div>
+        <!-- Below md the actions fill their row, so the overflow sits up here beside Close. -->
+        <button
+          type="button"
+          data-testid="track-detail-more-compact"
+          :aria-label="`More actions for ${asset.title}`"
+          aria-haspopup="menu"
+          class="md:tw-hidden"
+          :class="ICON_BUTTON"
+          @click="onMore"
+        >
+          <svg viewBox="0 0 24 24" class="tw-size-4" fill="currentColor" aria-hidden="true">
+            <circle cx="5.5" cy="12" r="1.4" />
+            <circle cx="12" cy="12" r="1.4" />
+            <circle cx="18.5" cy="12" r="1.4" />
+          </svg>
+        </button>
         <button
           type="button"
           aria-label="Close details"
@@ -287,6 +305,7 @@ const ICON_BUTTON =
           data-testid="track-detail-more"
           :aria-label="`More actions for ${asset.title}`"
           aria-haspopup="menu"
+          class="tw-hidden md:tw-grid"
           :class="ICON_BUTTON"
           @click="onMore"
         >
@@ -332,7 +351,7 @@ const ICON_BUTTON =
         </button>
       </div>
       <div
-        class="tw-mt-2 tw-max-h-64 tw-overflow-y-auto tw-border-0 tw-border-l-2 tw-border-solid tw-border-accent/60 tw-pl-4"
+        class="tw-mt-2 tw-max-h-64 tw-overflow-y-auto tw-border-0 tw-border-l-2 tw-border-solid tw-border-accent/60 tw-pl-4 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent"
         tabindex="0"
         aria-label="Lyrics"
       >

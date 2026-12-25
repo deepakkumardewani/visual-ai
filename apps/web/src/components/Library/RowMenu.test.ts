@@ -36,7 +36,10 @@ function makeAsset(overrides: Partial<MediaAssetDto> = {}): MediaAssetDto {
   } as MediaAssetDto;
 }
 
-const TARGET: HandoffTarget = { label: 'Autocaption', routeName: 'tools-autocaption' };
+const TARGET: HandoffTarget = {
+  label: 'Autocaption',
+  routeName: 'tools-autocaption',
+};
 const ids = (groups: ReturnType<typeof rowMenuGroups>) => groups.map((g) => g.map((i) => i.id));
 
 describe('rowMenuGroups', () => {
@@ -79,8 +82,8 @@ describe('rowMenuGroups', () => {
   it('words copy-prompt by whether lyrics exist', () => {
     const copy = (a: MediaAssetDto) =>
       rowMenuGroups(a, [])[1].find((i) => i.id === 'copy-prompt')?.description;
-    expect(copy(makeAsset({ lyrics: 'la' }))).toBe('Style and lyrics to clipboard');
-    expect(copy(makeAsset())).toBe('The prompt to clipboard');
+    expect(copy(makeAsset({ lyrics: 'la' }))).toBe('Put the style and lyrics on your clipboard');
+    expect(copy(makeAsset())).toBe('Put the prompt on your clipboard');
   });
 
   it.each([
@@ -109,6 +112,7 @@ describe('rowMenuGroups', () => {
 });
 
 describe('RowMenu', () => {
+  const originalSize = { width: window.innerWidth, height: window.innerHeight };
   let wrapper: VueWrapper | undefined;
   let anchor: HTMLButtonElement;
 
@@ -136,6 +140,14 @@ describe('RowMenu', () => {
     wrapper = undefined;
     anchor.remove();
     document.body.innerHTML = '';
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      value: originalSize.width,
+    });
+    Object.defineProperty(window, 'innerHeight', {
+      configurable: true,
+      value: originalSize.height,
+    });
   });
 
   async function mountMenu(
@@ -178,11 +190,63 @@ describe('RowMenu', () => {
 
   it('omits cover and duration for an image without one', async () => {
     await mountMenu(
-      makeAsset({ type: 'image', feature: 'text-to-image' as never, durationSec: undefined }),
+      makeAsset({
+        type: 'image',
+        feature: 'text-to-image' as never,
+        durationSec: undefined,
+      }),
     );
     const menu = q('row-menu')!;
     expect(menu.querySelector('img')).toBeNull();
     expect(menu.textContent).toContain('Image · unknown-model');
+  });
+
+  it('pins only the Delete group, so a capped menu still shows it', async () => {
+    await mountMenu(makeAsset());
+    const pinned = Array.from(q('row-menu')!.querySelectorAll('li.tw-sticky'));
+    expect(pinned).toHaveLength(1);
+    expect(pinned[0]!.contains(q('row-menu-delete'))).toBe(true);
+    expect(pinned[0]!.querySelectorAll('[role="menuitem"]')).toHaveLength(1);
+  });
+
+  it('shows the scroll cue only while items remain below', async () => {
+    const heights = [
+      vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(500),
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400),
+    ];
+    try {
+      await mountMenu(makeAsset());
+      const cueClasses = () => q('row-menu-scroll-cue')!.classList;
+      expect(cueClasses()).toContain('tw-opacity-100');
+
+      q('row-menu')!.scrollTop = 100;
+      q('row-menu')!.dispatchEvent(new Event('scroll'));
+      await flushPromises();
+      expect(cueClasses()).toContain('tw-opacity-0');
+    } finally {
+      heights.forEach((spy) => spy.mockRestore());
+    }
+  });
+
+  it('shows no scroll cue when the whole menu fits', async () => {
+    await mountMenu(makeAsset());
+    expect(q('row-menu-scroll-cue')!.classList).toContain('tw-opacity-0');
+  });
+
+  it.each([
+    ['the desktop panel', true, ['row-menu']],
+    ['the 375 sheet and its scrim', false, ['row-menu', 'row-menu-scrim']],
+  ])('plays the enter animation of %s when mounted already open', async (_name, matches, parts) => {
+    (window.matchMedia as ReturnType<typeof vi.fn>).mockImplementation((query: string) => ({
+      matches,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    // Checked before the first frame, while the enter-from state is still applied.
+    const mounted = mountMenu(makeAsset());
+    for (const part of parts) expect(q(part)!.classList).toContain('tw-opacity-0');
+    await mounted;
   });
 
   it('focuses the first item on open', async () => {
@@ -193,8 +257,14 @@ describe('RowMenu', () => {
   it('places the panel under the trigger, right-aligned', async () => {
     anchor.getBoundingClientRect = () =>
       ({ top: 100, bottom: 130, right: 900, left: 860 }) as DOMRect;
-    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1000 });
-    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      value: 1000,
+    });
+    Object.defineProperty(window, 'innerHeight', {
+      configurable: true,
+      value: 800,
+    });
     await mountMenu(makeAsset());
     const style = q('row-menu')!.style;
     expect(style.top).toBe('136px');
@@ -204,12 +274,15 @@ describe('RowMenu', () => {
   it('flips above the trigger when there is no room below', async () => {
     anchor.getBoundingClientRect = () =>
       ({ top: 700, bottom: 730, right: 990, left: 950 }) as DOMRect;
-    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1000 });
-    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 740 });
-    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+    Object.defineProperty(window, 'innerWidth', {
       configurable: true,
-      value: 200,
+      value: 1000,
     });
+    Object.defineProperty(window, 'innerHeight', {
+      configurable: true,
+      value: 740,
+    });
+    const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(200);
     try {
       await mountMenu(makeAsset());
       const style = q('row-menu')!.style;
@@ -217,9 +290,8 @@ describe('RowMenu', () => {
       expect(style.top).toBe('');
       expect(style.bottom).toBe('46px');
       expect(style.right).toBe('12px');
-      expect(style.getPropertyValue('--row-menu-enter-y')).toBe('-0.5rem');
     } finally {
-      delete (HTMLElement.prototype as unknown as Record<string, unknown>).offsetHeight;
+      height.mockRestore();
     }
   });
 
@@ -252,7 +324,13 @@ describe('RowMenu', () => {
     q('row-menu-handoff:tools-video-watermark')!.click();
     await flushPromises();
     expect(w.emitted('handoff')).toEqual([
-      [{ label: 'Video watermark', routeName: APP_SURFACE.TOOLS_VIDEO_WATERMARK }, asset],
+      [
+        {
+          label: 'Video watermark',
+          routeName: APP_SURFACE.TOOLS_VIDEO_WATERMARK,
+        },
+        asset,
+      ],
     ]);
     expect(w.emitted('action')).toBeUndefined();
   });
@@ -284,7 +362,11 @@ describe('RowMenu', () => {
 
   it('ignores other keys', async () => {
     await mountMenu(makeAsset());
-    const event = new KeyboardEvent('keydown', { key: 'a', bubbles: true, cancelable: true });
+    const event = new KeyboardEvent('keydown', {
+      key: 'a',
+      bubbles: true,
+      cancelable: true,
+    });
     document.body.querySelector('[role="menu"]')!.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(false);
     expect(document.activeElement).toBe(items()[0]);
@@ -292,7 +374,11 @@ describe('RowMenu', () => {
 
   it('closes on Tab and returns focus to the trigger', async () => {
     const w = await mountMenu(makeAsset());
-    const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    const event = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      bubbles: true,
+      cancelable: true,
+    });
     document.body.querySelector('[role="menu"]')!.dispatchEvent(event);
     await flushPromises();
     expect(event.defaultPrevented).toBe(true);
@@ -315,7 +401,7 @@ describe('RowMenu', () => {
     expect(w.emitted('update:open')).toBeUndefined();
   });
 
-  it('closes on an outside click without stealing focus, but not on the trigger', async () => {
+  it('closes on an outside click with focus back on the trigger, but not on the trigger itself', async () => {
     const w = await mountMenu(makeAsset());
     anchor.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
     anchor.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -327,6 +413,143 @@ describe('RowMenu', () => {
     outside.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await flushPromises();
     expect(w.emitted('update:open')).toEqual([[false]]);
+    expect(document.activeElement).toBe(anchor);
+  });
+
+  it('leaves focus on a field the outside click moved it to', async () => {
+    const w = await mountMenu(makeAsset());
+    const field = document.createElement('input');
+    document.body.appendChild(field);
+    field.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    field.focus();
+    field.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await flushPromises();
+    expect(w.emitted('update:open')).toEqual([[false]]);
+    expect(document.activeElement).toBe(field);
+    expect(w.emitted('anchor-lost')).toBeUndefined();
+  });
+
+  it('returns focus to the trigger when it is unmounted while open', async () => {
+    const w = await mountMenu(makeAsset());
+    expect(document.activeElement).toBe(items()[0]);
+    w.unmount();
+    wrapper = undefined;
+    expect(document.activeElement).toBe(anchor);
+  });
+
+  it('asks the host for a new focus home when the trigger is gone', async () => {
+    const asset = makeAsset();
+    const w = await mountMenu(asset);
+    anchor.remove();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await flushPromises();
+    expect(w.emitted('update:open')).toEqual([[false]]);
+    expect(w.emitted('anchor-lost')).toEqual([[asset]]);
+  });
+
+  describe('staying with its trigger', () => {
+    const rectAt = (top: number) =>
+      ({
+        top,
+        bottom: top + 34,
+        right: 700,
+        left: 666,
+        width: 34,
+        height: 34,
+      }) as DOMRect;
+    const topOf = () => q('row-menu')!.style.top;
+
+    beforeEach(() => {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        value: 1000,
+      });
+      Object.defineProperty(window, 'innerHeight', {
+        configurable: true,
+        value: 800,
+      });
+    });
+
+    it('follows the trigger on scroll and closes once it leaves the screen', async () => {
+      const rect = vi.spyOn(anchor, 'getBoundingClientRect').mockReturnValue(rectAt(200));
+      const w = await mountMenu(makeAsset());
+      expect(topOf()).toBe(`${234 + ANCHOR_GAP_PX}px`);
+
+      rect.mockReturnValue(rectAt(120));
+      window.dispatchEvent(new Event('scroll'));
+      await flushPromises();
+      expect(topOf()).toBe(`${154 + ANCHOR_GAP_PX}px`);
+
+      const focus = vi.spyOn(anchor, 'focus');
+      rect.mockReturnValue(rectAt(-80));
+      window.dispatchEvent(new Event('scroll'));
+      await flushPromises();
+      expect(w.emitted('update:open')).toEqual([[false]]);
+      expect(document.activeElement).toBe(anchor);
+      // Focusing must not pull the page back to where the user scrolled from.
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    });
+
+    it.each([
+      ['pushes the trigger off screen', () => rectAt(900)],
+      ['hides the trigger', () => ({ top: 0, bottom: 0, right: 0, width: 0 }) as DOMRect],
+    ])('closes with focus on the trigger when a resize %s', async (_name, rectAfter) => {
+      const rect = vi.spyOn(anchor, 'getBoundingClientRect').mockReturnValue(rectAt(200));
+      const w = await mountMenu(makeAsset());
+      rect.mockReturnValue(rectAfter());
+      window.dispatchEvent(new Event('resize'));
+      await flushPromises();
+      expect(w.emitted('update:open')).toEqual([[false]]);
+      expect(document.activeElement).toBe(anchor);
+    });
+
+    it('closes when crossing to desktop hides the trigger', async () => {
+      let onChange: ((event: { matches: boolean }) => void) | undefined;
+      (window.matchMedia as ReturnType<typeof vi.fn>).mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: (_type: string, listener: typeof onChange) => (onChange = listener),
+        removeEventListener: vi.fn(),
+      }));
+      const rect = vi.spyOn(anchor, 'getBoundingClientRect').mockReturnValue(rectAt(200));
+      const w = await mountMenu(makeAsset());
+      rect.mockReturnValue({
+        top: 0,
+        bottom: 0,
+        right: 0,
+        width: 0,
+      } as DOMRect);
+      onChange!({ matches: true });
+      await flushPromises();
+      expect(w.emitted('update:open')).toEqual([[false]]);
+      expect(document.activeElement).toBe(anchor);
+    });
+
+    it('ignores scrolling inside the menu itself', async () => {
+      const rect = vi.spyOn(anchor, 'getBoundingClientRect').mockReturnValue(rectAt(200));
+      const w = await mountMenu(makeAsset());
+      rect.mockReturnValue(rectAt(-80));
+      q('row-menu')!.dispatchEvent(new Event('scroll'));
+      await flushPromises();
+      expect(w.emitted('update:open')).toBeUndefined();
+    });
+
+    it('moves to a new trigger while open and marks only that one expanded', async () => {
+      vi.spyOn(anchor, 'getBoundingClientRect').mockReturnValue(rectAt(200));
+      const w = await mountMenu(makeAsset());
+      expect(anchor.getAttribute('aria-expanded')).toBe('true');
+
+      const other = document.createElement('button');
+      vi.spyOn(other, 'getBoundingClientRect').mockReturnValue(rectAt(300));
+      await w.setProps({ anchor: other });
+      await flushPromises();
+      expect(topOf()).toBe(`${334 + ANCHOR_GAP_PX}px`);
+      expect(anchor.hasAttribute('aria-expanded')).toBe(false);
+      expect(other.getAttribute('aria-expanded')).toBe('true');
+
+      await w.setProps({ open: false });
+      expect(other.hasAttribute('aria-expanded')).toBe(false);
+    });
   });
 
   it('marks a favorited asset icon as filled', async () => {
@@ -337,12 +560,13 @@ describe('RowMenu', () => {
 
 describe('placeMenu', () => {
   const viewport = { width: 1440, height: 900 };
+  const width = 320;
   const trigger = (top: number) => ({ top, bottom: top + 34, right: 1200 });
 
   /** The menu's vertical span on screen, derived from the inline style it gets. */
   function menuSpan(top: number, height: number) {
     const anchor = trigger(top);
-    const { style } = placeMenu(anchor, height, viewport);
+    const { style } = placeMenu(anchor, { width, height }, viewport);
     const shown = style.maxHeight ? parseFloat(style.maxHeight) : height;
     const start = style.top
       ? parseFloat(style.top)
@@ -358,9 +582,18 @@ describe('placeMenu', () => {
 
   it('flips above with its bottom at the trigger top when below has no room', () => {
     const { anchor, end, style } = menuSpan(560, 497);
-    expect(placeMenu(anchor, 497, viewport).side).toBe('above');
+    expect(style.top).toBeUndefined();
     expect(end).toBe(anchor.top - ANCHOR_GAP_PX);
     expect(style.maxHeight).toBeUndefined();
+  });
+
+  it.each([
+    ['right-aligns to the trigger', 1200, 1440 - 1200],
+    ['shifts right to stay on screen for a trigger near the left edge', 200, 1440 - 12 - 320],
+    ['keeps the margin for a trigger at the right edge', 1438, 12],
+  ])('%s', (_name, right, expected) => {
+    const { style } = placeMenu({ top: 100, bottom: 134, right }, { width, height: 300 }, viewport);
+    expect(style.right).toBe(`${expected}px`);
   });
 
   it('caps the height on the roomier side when neither side fits', () => {

@@ -27,8 +27,16 @@ const props = withDefaults(
     elsewhere?: { label: string; count: number } | null;
     /** Offer "Search all types" (only where the tab bar exists). */
     canSearchAll?: boolean;
+    /** What the host's search really covers, when that differs from the tab's default. */
+    searchedFields?: string;
   }>(),
-  { compact: false, query: '', elsewhere: null, canSearchAll: false },
+  {
+    compact: false,
+    query: '',
+    elsewhere: null,
+    canSearchAll: false,
+    searchedFields: undefined,
+  },
 );
 
 defineEmits<{ 'clear-search': []; 'search-all': [] }>();
@@ -46,7 +54,7 @@ const noResultsHeading = computed(() =>
 
 const noResultsBody = computed(() => {
   if (!hasQuery.value) return 'Clear the type filter to see them all again.';
-  const base = `No ${copy.value.noun} have that in the ${copy.value.fields}.`;
+  const base = `No ${copy.value.noun} have that in the ${props.searchedFields ?? copy.value.fields}.`;
   const hint = props.elsewhere;
   if (!hint) return base;
   const unit = hint.count === 1 ? 'match' : 'matches';
@@ -61,7 +69,10 @@ function fade(index: number): string {
 }
 
 function ghostTrack(index: number) {
-  return { id: `ghost-${props.tab}-${index}`, prompt: copy.value.shelf[index]?.title ?? '' };
+  return {
+    id: `ghost-${props.tab}-${index}`,
+    prompt: copy.value.shelf[index]?.title ?? '',
+  };
 }
 
 const BUTTON_MOTION =
@@ -140,7 +151,7 @@ const BUTTON_MOTION =
       <RouterLink
         :to="{ name: copy.route }"
         data-testid="library-empty-action"
-        class="tw-mt-6 tw-inline-flex tw-h-11 tw-items-center tw-gap-2 tw-rounded-full tw-bg-accent tw-px-5 tw-text-[0.9375rem] tw-font-semibold tw-text-ink-primary tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent"
+        class="tw-mt-6 tw-inline-flex tw-h-11 tw-items-center tw-gap-2 tw-rounded-full tw-bg-accent tw-px-5 tw-text-[0.9375rem] tw-font-semibold tw-text-on-accent tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent"
         :class="BUTTON_MOTION"
       >
         <svg

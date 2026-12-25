@@ -50,6 +50,12 @@ function close() {
   isVisible.value = false;
 }
 
+/** "Try again" leaves with the error; focus on the sheet keeps Tab inside the dialog. */
+function retry() {
+  sheet.value?.focus();
+  void editor.load();
+}
+
 useFocusTrap(sheet, isVisible);
 
 onKeyStroke('Escape', (event) => {
@@ -134,81 +140,96 @@ onMounted(async () => {
           </button>
         </header>
 
-        <p
-          v-if="editor.status.value === 'loading'"
-          role="status"
-          class="tw-m-0 tw-grid tw-h-32 tw-place-items-center tw-rounded-card tw-bg-surface-2 tw-text-sm tw-text-ink-muted"
+        <Transition
+          mode="out-in"
+          enter-active-class="tw-transition-opacity tw-duration-studio-fast tw-ease-studio-out-expo motion-reduce:tw-duration-fast"
+          leave-active-class="tw-transition-opacity tw-duration-studio-fast tw-ease-studio-out-expo motion-reduce:tw-duration-fast"
+          enter-from-class="tw-opacity-0"
+          leave-to-class="tw-opacity-0"
         >
-          Drawing the waveform...
-        </p>
-        <div
-          v-else-if="editor.status.value === 'error'"
-          role="alert"
-          class="tw-flex tw-flex-col tw-items-start tw-gap-2"
-        >
-          <p class="tw-m-0 tw-text-sm tw-text-ink-primary">
-            We could not draw the waveform for this track.
-          </p>
-          <button
-            type="button"
-            class="tw-min-h-11 tw-rounded-full tw-border tw-border-border tw-bg-surface-2 tw-px-4 tw-text-sm tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo active:tw-scale-[0.97] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent motion-reduce:tw-transition-none motion-reduce:active:tw-scale-100"
-            @click="editor.load()"
+          <div
+            :key="editor.status.value"
+            class="tw-flex tw-min-w-0 tw-flex-col tw-gap-4"
+            data-testid="track-editor-panel"
+            :data-state="editor.status.value"
           >
-            Try again
-          </button>
-        </div>
-        <template v-else-if="editor.media.value">
-          <WaveformEditor
-            :media="editor.media.value"
-            :peaks="editor.peaks.value"
-            :source-duration="editor.sourceDuration.value"
-            :edit="editor.edit.value"
-            :region="editor.region.value"
-            :title="asset.title"
-            @update:region="editor.setRegion"
-          />
-          <EditorToolbar
-            :blocked-reason="editor.editBlockedReason.value"
-            :has-region="Boolean(editor.region.value)"
-            :can-undo="editor.canUndo.value"
-            :can-redo="editor.canRedo.value"
-            :is-edited="editor.isEdited.value"
-            :normalized="editor.edit.value.normalize"
-            @action="onAction"
-          />
-          <footer class="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3">
-            <p class="tw-m-0 tw-text-sm tw-text-ink-muted">
-              Export as WAV or MP3. Editing is free.
-            </p>
-            <button
-              type="button"
-              data-testid="track-editor-export"
-              class="tw-inline-flex tw-h-11 tw-items-center tw-gap-2 tw-rounded-full tw-border-0 tw-bg-ink-primary tw-px-5 tw-text-sm tw-font-semibold tw-text-canvas tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo hover:-tw-translate-y-px active:tw-scale-[0.97] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent motion-reduce:tw-transition-none motion-reduce:hover:tw-translate-y-0 motion-reduce:active:tw-scale-100"
-              @click="isExportOpen = true"
+            <p
+              v-if="editor.status.value === 'loading'"
+              role="status"
+              class="tw-m-0 tw-grid tw-h-32 tw-place-items-center tw-rounded-card tw-bg-surface-2 tw-text-sm tw-text-ink-muted"
             >
-              <svg
-                class="tw-size-4"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
+              Drawing the waveform...
+            </p>
+            <div
+              v-else-if="editor.status.value === 'error'"
+              role="alert"
+              class="tw-flex tw-flex-col tw-items-start tw-gap-2"
+            >
+              <p class="tw-m-0 tw-text-sm tw-text-ink-primary">
+                We could not draw the waveform for this track.
+              </p>
+              <button
+                type="button"
+                class="tw-min-h-11 tw-rounded-full tw-border tw-border-border tw-bg-surface-2 tw-px-4 tw-text-sm tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo hover:-tw-translate-y-px hover:tw-border-ink-muted motion-reduce:hover:tw-translate-y-0 active:tw-scale-[0.97] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent motion-reduce:tw-transition-none motion-reduce:active:tw-scale-100"
+                @click="retry"
               >
-                <path d="M12 4.5v11M7.5 11 12 15.5 16.5 11M5 19.5h14" />
-              </svg>
-              Export
-            </button>
-          </footer>
-          <ExportDialog
-            v-model:open="isExportOpen"
-            :asset-id="asset.id"
-            :track="track"
-            :edit="editor.edit.value"
-            :source-duration="editor.sourceDuration.value"
-          />
-        </template>
+                Try again
+              </button>
+            </div>
+            <template v-else-if="editor.media.value">
+              <WaveformEditor
+                :media="editor.media.value"
+                :peaks="editor.peaks.value"
+                :source-duration="editor.sourceDuration.value"
+                :edit="editor.edit.value"
+                :region="editor.region.value"
+                :title="asset.title"
+                @update:region="editor.setRegion"
+              />
+              <EditorToolbar
+                :blocked-reason="editor.editBlockedReason.value"
+                :has-region="Boolean(editor.region.value)"
+                :can-undo="editor.canUndo.value"
+                :can-redo="editor.canRedo.value"
+                :is-edited="editor.isEdited.value"
+                :normalized="editor.edit.value.normalize"
+                @action="onAction"
+              />
+              <footer class="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3">
+                <p class="tw-m-0 tw-text-sm tw-text-ink-muted">
+                  Export as WAV or MP3. Editing is free.
+                </p>
+                <button
+                  type="button"
+                  data-testid="track-editor-export"
+                  class="tw-inline-flex tw-h-11 tw-items-center tw-gap-2 tw-rounded-full tw-border-0 tw-bg-ink-primary tw-px-5 tw-text-sm tw-font-semibold tw-text-canvas tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo hover:-tw-translate-y-px active:tw-scale-[0.97] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent motion-reduce:tw-transition-none motion-reduce:hover:tw-translate-y-0 motion-reduce:active:tw-scale-100"
+                  @click="isExportOpen = true"
+                >
+                  <svg
+                    class="tw-size-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.75"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 4.5v11M7.5 11 12 15.5 16.5 11M5 19.5h14" />
+                  </svg>
+                  Export
+                </button>
+              </footer>
+              <ExportDialog
+                v-model:open="isExportOpen"
+                :asset-id="asset.id"
+                :track="track"
+                :edit="editor.edit.value"
+                :source-duration="editor.sourceDuration.value"
+              />
+            </template>
+          </div>
+        </Transition>
       </section>
     </Transition>
   </Teleport>

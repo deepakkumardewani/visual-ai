@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { onClickOutside } from '@vueuse/core';
+import { onClickOutside, useEventListener } from '@vueuse/core';
 import { computed, nextTick, ref } from 'vue';
 
 import type { MediaAssetDto } from '@visual-ai/shared';
 
 import { useFlagsStore } from '@/stores/flags';
+
+import { isFocusLost } from '@/utils/focus';
 
 import {
   type HandoffTarget,
@@ -23,6 +25,14 @@ const isOpen = ref(false);
 const root = ref<HTMLElement | null>(null);
 const trigger = ref<HTMLButtonElement | null>(null);
 const items = ref<HTMLButtonElement[]>([]);
+const menu = ref<HTMLElement | null>(null);
+
+const VIEWPORT_GUTTER_PX = 16;
+const PLAYER_OFFSET_VAR = '--tw-player-offset';
+
+/** Offset from the trigger's left edge; 0 unless the menu would run past the right gutter. */
+const menuShiftPx = ref(0);
+const opensAbove = ref(false);
 
 type FocusStep = 'first' | 'last' | 'next' | 'previous';
 
@@ -39,8 +49,32 @@ function focusItem(step: FocusStep) {
   list[index]?.focus();
 }
 
+/** Below the trigger and left-aligned; shifted left, or flipped above, only when that is cut off. */
+function placeMenu() {
+  if (!root.value || !menu.value) return;
+  const anchor = root.value.getBoundingClientRect();
+  const { offsetWidth, offsetHeight, offsetTop } = menu.value;
+  const furthestLeft = window.innerWidth - VIEWPORT_GUTTER_PX - offsetWidth;
+  menuShiftPx.value = Math.min(0, furthestLeft - anchor.left);
+
+  // Menu height plus its CSS gap, read from whichever side the menu is on now.
+  const extent = opensAbove.value ? -offsetTop : offsetTop - anchor.height + offsetHeight;
+  const playerOffset =
+    parseFloat(getComputedStyle(document.documentElement).getPropertyValue(PLAYER_OFFSET_VAR)) || 0;
+  const roomBelow = window.innerHeight - playerOffset - VIEWPORT_GUTTER_PX - anchor.bottom;
+  const roomAbove = anchor.top - VIEWPORT_GUTTER_PX;
+  opensAbove.value = extent > roomBelow && extent <= roomAbove;
+}
+
+useEventListener(window, 'resize', () => {
+  if (isOpen.value) placeMenu();
+});
+
 async function openMenu(step: FocusStep = 'first') {
   isOpen.value = true;
+  await nextTick();
+  placeMenu();
+  // Focus scrolls its target into view, so the menu has to be in its final place first.
   await nextTick();
   focusItem(step);
 }
@@ -51,7 +85,7 @@ function closeMenu(returnFocus: boolean) {
 }
 
 function choose(target: HandoffTarget) {
-  closeMenu(false);
+  closeMenu(true);
   void openTarget(target, props.asset);
 }
 
@@ -91,7 +125,8 @@ function onMenuKeydown(event: KeyboardEvent) {
 }
 
 onClickOutside(root, () => {
-  if (isOpen.value) closeMenu(false);
+  // A click on another control keeps focus there; one on empty space would drop it.
+  if (isOpen.value) closeMenu(isFocusLost());
 });
 </script>
 
@@ -110,27 +145,32 @@ onClickOutside(root, () => {
     >
       Use in...
     </button>
-    <ul
-      v-if="isOpen"
-      :id="menuId"
-      role="menu"
-      aria-label="Use in"
-      class="handoff__menu"
-      @keydown="onMenuKeydown"
-    >
-      <li v-for="target in targets" :key="target.routeName" role="none">
-        <button
-          ref="items"
-          type="button"
-          role="menuitem"
-          class="handoff__item"
-          :data-testid="`handoff-${target.routeName}`"
-          @click="choose(target)"
-        >
-          {{ target.label }}
-        </button>
-      </li>
-    </ul>
+    <Transition name="handoff-menu">
+      <ul
+        v-if="isOpen"
+        :id="menuId"
+        ref="menu"
+        role="menu"
+        aria-label="Use in"
+        class="handoff__menu"
+        :class="{ 'handoff__menu--above': opensAbove }"
+        :style="{ left: `${menuShiftPx}px` }"
+        @keydown="onMenuKeydown"
+      >
+        <li v-for="target in targets" :key="target.routeName" role="none">
+          <button
+            ref="items"
+            type="button"
+            role="menuitem"
+            class="handoff__item"
+            :data-testid="`handoff-${target.routeName}`"
+            @click="choose(target)"
+          >
+            {{ target.label }}
+          </button>
+        </li>
+      </ul>
+    </Transition>
   </div>
 </template>
 
@@ -142,6 +182,8 @@ onClickOutside(root, () => {
 
 .handoff__trigger,
 .handoff__item {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   min-height: 44px;
@@ -149,7 +191,28 @@ onClickOutside(root, () => {
   font-size: 0.875rem;
   color: rgb(var(--tw-ink-primary));
   cursor: pointer;
-  transition: background-color 150ms ease;
+  transition: transform var(--tw-duration-fast) var(--tw-ease-out-expo);
+
+  // The wash is its own layer so hover animates opacity, never background-color.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: rgb(var(--tw-surface-2));
+    opacity: 0;
+    transition: opacity var(--tw-duration-fast) var(--tw-ease-out-expo);
+  }
+
+  &:hover::before,
+  &:focus-visible::before {
+    opacity: 1;
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
 
   &:focus-visible {
     outline: 2px solid rgb(var(--studio-accent, var(--tw-ink-primary)));
@@ -166,7 +229,6 @@ onClickOutside(root, () => {
 .handoff__menu {
   position: absolute;
   top: calc(100% + 0.25rem);
-  left: 0;
   z-index: 20;
   min-width: 12rem;
   max-width: calc(100vw - 2rem);
@@ -178,6 +240,11 @@ onClickOutside(root, () => {
   background: rgb(var(--tw-surface-1));
 }
 
+.handoff__menu--above {
+  top: auto;
+  bottom: calc(100% + 0.25rem);
+}
+
 .handoff__item {
   width: 100%;
   border: 0;
@@ -187,16 +254,46 @@ onClickOutside(root, () => {
   white-space: nowrap;
 }
 
-.handoff__trigger:hover,
-.handoff__item:hover,
-.handoff__item:focus-visible {
-  background: rgb(var(--tw-surface-2));
+// M15: the menu rises 8px into place.
+.handoff-menu-enter-active {
+  transition:
+    transform var(--tw-duration-base) var(--tw-ease-out-expo),
+    opacity var(--tw-duration-base) var(--tw-ease-out-expo);
+}
+
+.handoff-menu-leave-active {
+  transition:
+    transform var(--tw-duration-fast) var(--tw-ease-out-expo),
+    opacity var(--tw-duration-fast) var(--tw-ease-out-expo);
+}
+
+.handoff-menu-enter-from,
+.handoff-menu-leave-to {
+  opacity: 0;
+  transform: translateY(8px);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .handoff__trigger,
   .handoff__item {
     transition: none;
+
+    &:active {
+      transform: none;
+    }
+  }
+
+  // 150ms mirrors MOTION_REDUCED_FADE_MS: the reduced-motion fallback is a short opacity fade.
+  .handoff__trigger::before,
+  .handoff__item::before,
+  .handoff-menu-enter-active,
+  .handoff-menu-leave-active {
+    transition: opacity 150ms var(--tw-ease-out-expo);
+  }
+
+  .handoff-menu-enter-from,
+  .handoff-menu-leave-to {
+    transform: none;
   }
 }
 </style>

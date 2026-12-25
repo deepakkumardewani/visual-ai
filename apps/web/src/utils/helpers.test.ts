@@ -35,7 +35,11 @@ type FetchResult = {
   data: { value: unknown };
   error: { value: unknown };
   response?: {
-    value: { status?: number; ok?: boolean; json?: () => Promise<{ message: string }> } | null;
+    value: {
+      status?: number;
+      ok?: boolean;
+      json?: () => Promise<{ message: string }>;
+    } | null;
   };
 };
 
@@ -52,7 +56,14 @@ function imageObject(overrides: Partial<IImageObject> = {}): IImageObject {
     prompt: 'a fox',
     featureType: FeatureType.IMAGE,
     isFavorite: false,
-    images: [{ name: 'a', resolution: '1k', aiImagePublicId: 'ai/1', format: 'png' } as IImage],
+    images: [
+      {
+        name: 'a',
+        resolution: '1k',
+        aiImagePublicId: 'ai/1',
+        format: 'png',
+      } as IImage,
+    ],
     ...overrides,
   };
 }
@@ -112,7 +123,13 @@ describe('getPublicIds', () => {
       getPublicIds([
         imageObject({
           featureType: FeatureType.UPSCALE,
-          images: [{ name: 'a', resolution: '4k', originalPublicId: 'orig/only' } as IImage],
+          images: [
+            {
+              name: 'a',
+              resolution: '4k',
+              originalPublicId: 'orig/only',
+            } as IImage,
+          ],
         }),
       ]),
     ).toEqual(['orig/only']);
@@ -133,12 +150,16 @@ describe('getDownloadImageUrl', () => {
   });
 
   it('falls back to the enhanced then original url, then an empty string', () => {
-    expect(getDownloadImageUrl({ enhancedImageUrl: 'https://cdn.example/e.png' } as IImage)).toBe(
-      'https://cdn.example/e.png',
-    );
-    expect(getDownloadImageUrl({ originalImageUrl: 'https://cdn.example/o.png' } as IImage)).toBe(
-      'https://cdn.example/o.png',
-    );
+    expect(
+      getDownloadImageUrl({
+        enhancedImageUrl: 'https://cdn.example/e.png',
+      } as IImage),
+    ).toBe('https://cdn.example/e.png');
+    expect(
+      getDownloadImageUrl({
+        originalImageUrl: 'https://cdn.example/o.png',
+      } as IImage),
+    ).toBe('https://cdn.example/o.png');
     expect(getDownloadImageUrl({ aiImagePublicId: 'folder/ai' } as IImage)).toBe('');
   });
 });
@@ -157,7 +178,10 @@ describe('store-backed helpers', () => {
     user.userId = 'user_1';
     user.history = [imageObject(), imageObject({ _id: 'keep' })];
 
-    mockFetchJson({ data: { value: { imageId: 'gen_1' } }, error: { value: null } });
+    mockFetchJson({
+      data: { value: { imageId: 'gen_1' } },
+      error: { value: null },
+    });
 
     const event = { stopPropagation: vi.fn() } as unknown as Event;
     await deleteImage(event, imageObject());
@@ -176,7 +200,10 @@ describe('store-backed helpers', () => {
     const generate = useGenerateStore();
     useUserStore().history = [imageObject()];
     generate.deletingImageIds = ['other'];
-    mockFetchJson({ data: { value: { imageId: 'gen_1' } }, error: { value: null } });
+    mockFetchJson({
+      data: { value: { imageId: 'gen_1' } },
+      error: { value: null },
+    });
 
     await deleteImage({ stopPropagation: vi.fn() } as unknown as Event, imageObject());
 
@@ -185,7 +212,10 @@ describe('store-backed helpers', () => {
 
   it('deleteImage clears the deleting flag when the request fails', async () => {
     const generate = useGenerateStore();
-    mockFetchJson({ data: { value: null }, error: { value: { message: 'nope' } } });
+    mockFetchJson({
+      data: { value: null },
+      error: { value: { message: 'nope' } },
+    });
 
     await deleteImage({ stopPropagation: vi.fn() } as unknown as Event, imageObject());
 
@@ -203,14 +233,17 @@ describe('store-backed helpers', () => {
     );
 
     expect(generate.deletingImageIds).toEqual([]);
-    expect(generate.isDeleting).toBe(true);
+    expect(generate.isDeleting).toBe(false);
   });
 
   it('favoriteImage updates isFavorite on the matching history item', async () => {
     const user = useUserStore();
     const generate = useGenerateStore();
     user.history = [imageObject({ isFavorite: false })];
-    mockFetchJson({ data: { value: { isFavorite: true } }, error: { value: null } });
+    mockFetchJson({
+      data: { value: { isFavorite: true } },
+      error: { value: null },
+    });
 
     await favoriteImage({ stopPropagation: vi.fn() } as unknown as Event, 'gen_1');
 
@@ -221,7 +254,10 @@ describe('store-backed helpers', () => {
   it('favoriteImage leaves unmatched history rows untouched', async () => {
     const user = useUserStore();
     user.history = [imageObject({ _id: 'other', isFavorite: false })];
-    mockFetchJson({ data: { value: { isFavorite: true } }, error: { value: null } });
+    mockFetchJson({
+      data: { value: { isFavorite: true } },
+      error: { value: null },
+    });
 
     await favoriteImage({ stopPropagation: vi.fn() } as unknown as Event, 'gen_1');
 
@@ -241,7 +277,10 @@ describe('store-backed helpers', () => {
     const user = useUserStore();
     const generate = useGenerateStore();
     user.history = [imageObject({ isFavorite: false })];
-    mockFetchJson({ data: { value: null }, error: { value: { message: 'fail' } } });
+    mockFetchJson({
+      data: { value: null },
+      error: { value: { message: 'fail' } },
+    });
 
     await favoriteImage({ stopPropagation: vi.fn() } as unknown as Event, 'gen_1');
 
@@ -262,7 +301,10 @@ describe('store-backed helpers', () => {
 
   it('bulkFavorite clears the busy flag on error', async () => {
     const history = useHistoryStore();
-    mockFetchJson({ data: { value: null }, error: { value: { message: 'fail' } } });
+    mockFetchJson({
+      data: { value: null },
+      error: { value: { message: 'fail' } },
+    });
 
     await bulkFavorite([imageObject()]);
 
@@ -281,7 +323,10 @@ describe('store-backed helpers', () => {
 
   it('bulkDelete clears the busy flag on error', async () => {
     const history = useHistoryStore();
-    mockFetchJson({ data: { value: null }, error: { value: { message: 'fail' } } });
+    mockFetchJson({
+      data: { value: null },
+      error: { value: { message: 'fail' } },
+    });
 
     await bulkDelete([imageObject()]);
 
@@ -324,7 +369,12 @@ describe('store-backed helpers', () => {
       undefined as never,
       imageObject({
         images: [
-          { name: 'a', resolution: '1k', aiImagePublicId: 'ai/1', format: 'png' } as IImage,
+          {
+            name: 'a',
+            resolution: '1k',
+            aiImagePublicId: 'ai/1',
+            format: 'png',
+          } as IImage,
           { name: 'b', resolution: '1k' } as IImage,
         ],
       }),
@@ -332,7 +382,12 @@ describe('store-backed helpers', () => {
         _id: 'gen_2',
         featureType: FeatureType.UPSCALE,
         images: [
-          { name: 'c', resolution: '4k', enhancedPublicId: 'enh/1', format: 'jpg' } as IImage,
+          {
+            name: 'c',
+            resolution: '4k',
+            enhancedPublicId: 'enh/1',
+            format: 'jpg',
+          } as IImage,
           { name: 'd', resolution: '4k' } as IImage,
         ],
       }),
@@ -352,7 +407,10 @@ describe('store-backed helpers', () => {
       blob: async () => new Blob(['x'], { type: 'image/jpeg' }),
     });
     vi.stubGlobal('fetch', fetchMock);
-    const originalUrl = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
+    const originalUrl = {
+      create: URL.createObjectURL,
+      revoke: URL.revokeObjectURL,
+    };
     URL.createObjectURL = () => 'blob:x';
     URL.revokeObjectURL = () => {};
     mockFetchJson({
@@ -365,7 +423,10 @@ describe('store-backed helpers', () => {
     expect(prompt).toHaveBeenCalledWith('download');
 
     prompt.mockClear();
-    mockFetchJson({ data: { value: null }, error: { value: new Error('404') } });
+    mockFetchJson({
+      data: { value: null },
+      error: { value: new Error('404') },
+    });
     await bulkDownload([imageObject({ _id: 'c' })]);
     expect(prompt).not.toHaveBeenCalled();
 
@@ -375,11 +436,17 @@ describe('store-backed helpers', () => {
   });
 
   it('bulkDownload contains a malformed entry and still processes the others', async () => {
-    mockFetchJson({ data: { value: null }, error: { value: new Error('404') } });
+    mockFetchJson({
+      data: { value: null },
+      error: { value: new Error('404') },
+    });
 
     await expect(
       bulkDownload([
-        imageObject({ _id: 'broken', images: undefined as unknown as IImage[] }),
+        imageObject({
+          _id: 'broken',
+          images: undefined as unknown as IImage[],
+        }),
         imageObject({ _id: 'gen_ok' }),
       ]),
     ).resolves.toBeUndefined();
@@ -392,7 +459,10 @@ describe('store-backed helpers', () => {
     await expect(downloadHistoryImage(undefined, undefined)).resolves.toBe(false);
     expect(useFetch).not.toHaveBeenCalled();
 
-    mockFetchJson({ data: { value: null }, error: { value: new Error('404') } });
+    mockFetchJson({
+      data: { value: null },
+      error: { value: new Error('404') },
+    });
     await expect(downloadHistoryImage(undefined, 'gen_1', 2)).resolves.toBe(false);
     expect(useFetch).toHaveBeenCalledWith('/images/gen_1/download?index=2');
   });
@@ -402,7 +472,10 @@ describe('store-backed helpers', () => {
     const providerImage = { aiImageUrl: providerUrl } as IImage;
     const fetchMock = vi.fn();
 
-    let originalUrlFns: { create: typeof URL.createObjectURL; revoke: typeof URL.revokeObjectURL };
+    let originalUrlFns: {
+      create: typeof URL.createObjectURL;
+      revoke: typeof URL.revokeObjectURL;
+    };
 
     beforeEach(() => {
       fetchMock.mockReset();
@@ -411,7 +484,10 @@ describe('store-backed helpers', () => {
         blob: async () => new Blob(['x'], { type: 'image/png' }),
       });
       vi.stubGlobal('fetch', fetchMock);
-      originalUrlFns = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
+      originalUrlFns = {
+        create: URL.createObjectURL,
+        revoke: URL.revokeObjectURL,
+      };
       URL.createObjectURL = () => 'blob:x';
       URL.revokeObjectURL = () => {};
     });
@@ -500,9 +576,15 @@ describe('store-backed helpers', () => {
 
   describe('bulkDeleteHistoryItems', () => {
     const mediaEntry = (id: string) =>
-      ({ kind: 'media', item: { id, type: 'audio' } }) as unknown as HistoryItem;
+      ({
+        kind: 'media',
+        item: { id, type: 'audio' },
+      }) as unknown as HistoryItem;
     const imageEntry = (id: string) =>
-      ({ kind: 'image', item: imageObject({ _id: id }) }) as unknown as HistoryItem;
+      ({
+        kind: 'image',
+        item: imageObject({ _id: id }),
+      }) as unknown as HistoryItem;
 
     it('skips the media call for an image-only selection and reports zero failures', async () => {
       const history = useHistoryStore();
@@ -522,7 +604,10 @@ describe('store-backed helpers', () => {
       const bulkMedia = vi
         .spyOn(history, 'bulkDeleteMedia')
         .mockResolvedValue({ deleted: 1, failed: 1 });
-      mockFetchJson({ data: { value: null }, error: { value: new Error('500') } });
+      mockFetchJson({
+        data: { value: null },
+        error: { value: new Error('500') },
+      });
 
       const failed = await bulkDeleteHistoryItems([
         mediaEntry('m1'),
@@ -538,7 +623,10 @@ describe('store-backed helpers', () => {
 
     it('toasts the singular form for one failure and skips the image call for media only', async () => {
       const history = useHistoryStore();
-      vi.spyOn(history, 'bulkDeleteMedia').mockResolvedValue({ deleted: 0, failed: 1 });
+      vi.spyOn(history, 'bulkDeleteMedia').mockResolvedValue({
+        deleted: 0,
+        failed: 1,
+      });
 
       const failed = await bulkDeleteHistoryItems([mediaEntry('m1')]);
 
@@ -565,7 +653,9 @@ describe('store-backed helpers', () => {
     mockFetchJson({
       data: { value: null },
       error: { value: { message: 'used' } },
-      response: { value: { status: 400, json: async () => ({ message: 'Already used' }) } },
+      response: {
+        value: { status: 400, json: async () => ({ message: 'Already used' }) },
+      },
     });
 
     await expect(applyReferralCode('USED')).rejects.toThrow('Already used');
@@ -585,7 +675,12 @@ describe('store-backed helpers', () => {
     mockFetchJson({
       data: { value: null },
       error: { value: true },
-      response: { value: { status: 400, json: async () => ({ message: 'Invalid email' }) } },
+      response: {
+        value: {
+          status: 400,
+          json: async () => ({ message: 'Invalid email' }),
+        },
+      },
     });
     await expect(
       contactForm({ name: 'A', email: 'bad', subject: 'Hi', message: 'Hello' }),
@@ -597,7 +692,12 @@ describe('store-backed helpers', () => {
       response: { value: { status: 503 } },
     });
     await expect(
-      contactForm({ name: 'A', email: 'a@b.co', subject: 'Hi', message: 'Hello' }),
+      contactForm({
+        name: 'A',
+        email: 'a@b.co',
+        subject: 'Hi',
+        message: 'Hello',
+      }),
     ).rejects.toThrow('Something went wrong');
   });
 
@@ -617,7 +717,12 @@ describe('store-backed helpers', () => {
       response: { value: null },
     });
     await expect(
-      contactForm({ name: 'A', email: 'a@b.co', subject: 'Hi', message: 'Hello' }),
+      contactForm({
+        name: 'A',
+        email: 'a@b.co',
+        subject: 'Hi',
+        message: 'Hello',
+      }),
     ).rejects.toThrow('Something went wrong');
   });
 
@@ -628,7 +733,12 @@ describe('store-backed helpers', () => {
       response: { value: { ok: true } },
     });
     await expect(
-      contactForm({ name: 'A', email: 'a@b.co', subject: 'Hi', message: 'Hello' }),
+      contactForm({
+        name: 'A',
+        email: 'a@b.co',
+        subject: 'Hi',
+        message: 'Hello',
+      }),
     ).resolves.toBeUndefined();
   });
 
@@ -639,7 +749,12 @@ describe('store-backed helpers', () => {
       response: { value: { ok: false, status: 500 } },
     });
     await expect(
-      contactForm({ name: 'A', email: 'a@b.co', subject: 'Hi', message: 'Hello' }),
+      contactForm({
+        name: 'A',
+        email: 'a@b.co',
+        subject: 'Hi',
+        message: 'Hello',
+      }),
     ).rejects.toThrow('Something went wrong');
   });
 });

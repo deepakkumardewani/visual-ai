@@ -49,7 +49,9 @@ function makeAsset(overrides: Partial<MediaAssetDto> = {}): MediaAssetDto {
 function mountPanel(asset: MediaAssetDto, queue?: MediaAssetDto[]) {
   return mount(TrackDetailPanel, {
     props: { asset, ...(queue ? { queue } : {}) },
-    global: { stubs: { WaveformStrip: WaveformStub, TrackEditorSheet: SheetStub } },
+    global: {
+      stubs: { WaveformStrip: WaveformStub, TrackEditorSheet: SheetStub },
+    },
     attachTo: document.body,
   });
 }
@@ -265,10 +267,10 @@ describe('TrackDetailPanel', () => {
     expect(wrapper.emitted('action')).toEqual([['reuse', asset]]);
   });
 
-  it('emits more with the asset and the clicked button', async () => {
+  it.each(['track-detail-more', 'track-detail-more-compact'])('emits more from %s', async (id) => {
     const asset = makeAsset();
     const wrapper = mountPanel(asset);
-    const button = wrapper.get('[data-testid="track-detail-more"]');
+    const button = wrapper.get(`[data-testid="${id}"]`);
     await button.trigger('click');
     expect(wrapper.emitted('more')).toEqual([[asset, button.element]]);
     expect(button.attributes('aria-label')).toBe(`More actions for ${asset.title}`);
