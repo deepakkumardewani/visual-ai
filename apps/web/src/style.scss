@@ -48,6 +48,8 @@
   --tw-border-light: 42 33 25;
   /* Copper wax-seal — matches Tailwind accent.DEFAULT #C98A5A */
   --tw-accent: 201 138 90;
+  /* Small copper text: a darker copper, 4.5:1 or better on canvas and on the 15% accent tint. */
+  --tw-accent-text: 138 78 38;
   /* Text and icons on an accent fill: copper is the same in both themes, so this stays dark in both. */
   --tw-on-accent: var(--tw-ink-primary);
   /* Error text: 5.9:1 on the light canvas. */
@@ -84,6 +86,7 @@
   --tw-border: 64 52 40;
   --tw-border-light: 217 207 198;
   --tw-accent: 201 138 90;
+  --tw-accent-text: var(--tw-accent);
   --tw-on-accent: var(--tw-canvas);
   --tw-danger: 248 113 113;
   --tw-cover-copper: 214 140 86;

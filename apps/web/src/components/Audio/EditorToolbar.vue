@@ -34,8 +34,8 @@ interface Tool {
 const TOOLS: readonly Tool[] = [
   { id: 'trim', label: 'Trim', icon: faCropSimple, needsRegion: true },
   { id: 'cut', label: 'Cut', icon: faScissors, needsRegion: true },
-  { id: 'fade-in', label: 'Fade in', icon: faArrowTrendUp, needsRegion: true },
-  { id: 'fade-out', label: 'Fade out', icon: faArrowTrendDown, needsRegion: true },
+  { id: 'fade-in', label: 'Fade in selection', icon: faArrowTrendUp, needsRegion: true },
+  { id: 'fade-out', label: 'Fade out selection', icon: faArrowTrendDown, needsRegion: true },
   { id: 'normalize', label: 'Normalize', icon: faWaveSquare, needsRegion: false },
   { id: 'undo', label: 'Undo', icon: faRotateLeft, needsRegion: false },
   { id: 'redo', label: 'Redo', icon: faRotateRight, needsRegion: false },
@@ -108,7 +108,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
         :aria-pressed="tool.id === 'normalize' ? normalized : undefined"
         :title="disabledReasons[tool.id]"
         :tabindex="index === activeIndex ? 0 : -1"
-        class="editor-tool tw-inline-flex tw-min-h-11 tw-items-center tw-gap-2 tw-rounded-full tw-border tw-border-border tw-bg-surface-1 tw-px-4 tw-text-sm tw-text-ink-primary tw-transition-colors tw-duration-fast hover:tw-bg-surface-2 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent motion-reduce:tw-transition-none"
+        class="editor-tool tw-inline-flex tw-whitespace-nowrap tw-min-h-11 tw-items-center tw-gap-2 tw-rounded-full tw-border tw-border-border tw-bg-surface-1 tw-px-4 tw-text-sm tw-text-ink-primary tw-transition-colors tw-duration-fast hover:tw-bg-surface-2 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent motion-reduce:tw-transition-none"
         @click="onClick(tool)"
         @keydown="onKeydown($event, index)"
         @focus="activeIndex = index"

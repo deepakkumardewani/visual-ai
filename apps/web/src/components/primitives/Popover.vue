@@ -23,6 +23,8 @@ import { type ComponentPublicInstance, computed, nextTick, ref, watch } from 'vu
 
 import { useFocusTrap } from '@/composables/useFocusTrap';
 
+import { APP_HEADER_HEIGHT_VAR } from '@/utils/layout';
+
 const props = withDefaults(
   defineProps<{
     open?: boolean;
@@ -206,6 +208,30 @@ function onPanelFocusout(event: FocusEvent) {
 const VIEWPORT_MARGIN_PX = 16;
 const PANEL_GAP_PX = 8;
 const MIN_PANEL_HEIGHT_PX = 120;
+/** Enough room to scroll a long panel comfortably without moving it to the other side. */
+const COMFORTABLE_PANEL_HEIGHT_PX = 280;
+
+/** Highest point an upward panel may reach: it must never cover the app header. */
+function upwardLimit(): number {
+  const published = getComputedStyle(document.documentElement).getPropertyValue(
+    APP_HEADER_HEIGHT_VAR,
+  );
+  const headerHeight = Number.parseFloat(published) || 0;
+  return Math.max(VIEWPORT_MARGIN_PX, headerHeight + PANEL_GAP_PX);
+}
+
+/**
+ * Keeps the preferred side while the panel fits or has comfortable room to scroll; otherwise takes
+ * the larger side. Comparing room, not fit, keeps panels that cap themselves to
+ * `--popover-available-h` from flipping back and forth as their measured height changes.
+ */
+function shouldOpenUp(panelHeight: number, spaceAbove: number, spaceBelow: number): boolean {
+  const prefersUp = props.placement === 'top-start';
+  const [preferred, other] = prefersUp ? [spaceAbove, spaceBelow] : [spaceBelow, spaceAbove];
+  const needed = Math.min(panelHeight, COMFORTABLE_PANEL_HEIGHT_PX);
+  const staysPut = preferred >= needed || preferred >= other;
+  return staysPut ? prefersUp : !prefersUp;
+}
 
 const floatingStyle = ref<{
   top: string;
@@ -230,16 +256,15 @@ function updatePosition() {
   const panelWidth = panel.offsetWidth || triggerRect.width;
 
   const spaceBelow = window.innerHeight - triggerRect.bottom - PANEL_GAP_PX - VIEWPORT_MARGIN_PX;
-  const spaceAbove = triggerRect.top - PANEL_GAP_PX - VIEWPORT_MARGIN_PX;
-  const preferTop = props.placement === 'top-start';
-  const openUp = preferTop || (panelHeight > spaceBelow && spaceAbove > spaceBelow);
+  const topLimit = upwardLimit();
+  const spaceAbove = triggerRect.top - PANEL_GAP_PX - topLimit;
+  const openUp = shouldOpenUp(panelHeight, spaceAbove, spaceBelow);
   const available = Math.max(MIN_PANEL_HEIGHT_PX, openUp ? spaceAbove : spaceBelow);
   const usedHeight = Math.min(panelHeight, available);
 
-  let top = openUp
-    ? triggerRect.top - usedHeight - PANEL_GAP_PX
-    : triggerRect.bottom + PANEL_GAP_PX;
-  if (top < VIEWPORT_MARGIN_PX) top = VIEWPORT_MARGIN_PX;
+  const top = openUp
+    ? Math.max(topLimit, triggerRect.top - usedHeight - PANEL_GAP_PX)
+    : Math.max(VIEWPORT_MARGIN_PX, triggerRect.bottom + PANEL_GAP_PX);
 
   let left = props.placement === 'bottom-end' ? triggerRect.right - panelWidth : triggerRect.left;
   left = Math.min(

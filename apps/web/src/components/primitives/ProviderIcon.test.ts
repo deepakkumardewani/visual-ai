@@ -17,6 +17,16 @@ describe('ProviderIcon', () => {
     expect(wrapper.text()).toBe('P');
   });
 
+  it('draws the voice glyph instead of an initial, but never over a real brand mark', () => {
+    const unbranded = mount(ProviderIcon, { props: { provider: 'inworld', glyph: 'voice' } });
+    expect(unbranded.find('[data-testid="provider-glyph"]').exists()).toBe(true);
+    expect(unbranded.text()).toBe('');
+
+    const branded = mount(ProviderIcon, { props: { provider: 'minimax', glyph: 'voice' } });
+    expect(branded.find('img').exists()).toBe(true);
+    expect(branded.find('[data-testid="provider-glyph"]').exists()).toBe(false);
+  });
+
   it('falls back to lettermark for unknown providers', () => {
     const wrapper = mount(ProviderIcon, { props: { provider: 'unknown-co' } });
     expect(wrapper.find('img').exists()).toBe(false);

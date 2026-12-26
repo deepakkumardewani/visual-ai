@@ -11,6 +11,9 @@ const TOKEN_VARS = {
   'ink-muted': '--tw-ink-muted',
   'ink-faint': '--tw-ink-faint',
   'on-accent': '--tw-on-accent',
+  // Small copper text; `accent` itself is for fills, icons and rings.
+  'accent-text': '--tw-accent-text',
+  error: '--tw-danger',
   hairline: '--tw-hairline',
   border: '--tw-border',
   'border-light': '--tw-border-light',

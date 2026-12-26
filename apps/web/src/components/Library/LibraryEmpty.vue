@@ -134,7 +134,7 @@ const BUTTON_MOTION =
   >
     <div class="tw-flex tw-flex-col tw-items-start">
       <p
-        class="tw-m-0 tw-text-[0.6875rem] tw-font-semibold tw-uppercase tw-tracking-[0.18em] tw-text-accent"
+        class="tw-m-0 tw-text-[0.6875rem] tw-font-semibold tw-uppercase tw-tracking-[0.18em] tw-text-accent-text"
       >
         {{ copy.eyebrow }}
       </p>

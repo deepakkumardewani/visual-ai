@@ -4,6 +4,7 @@ import { computed, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
 
 import {
   addFade,
+  clampKeptBounds,
   commit,
   createEditState,
   createHistory,
@@ -14,7 +15,11 @@ import {
   outputDuration,
   overlapsKept,
   redo as redoHistory,
+  setEdgeFade,
+  setGainDb,
+  setKeptBounds,
   setNormalize,
+  setSpeed,
   trim,
   undo as undoHistory,
   type EditHistory,
@@ -100,6 +105,20 @@ export function useAudioEditor(track: Ref<PlayerTrack>) {
   const cutRegion = () => withRegion(cut);
   const fade = (kind: FadeKind) => withRegion((state, range) => addFade(state, kind, range));
 
+  /** The trim handles: one call per finished drag, so each is one undo step. */
+  function setBounds(range: TimeRange) {
+    const next = setKeptBounds(
+      edit.value,
+      clampKeptBounds(edit.value, range, sourceDuration.value),
+    );
+    if (next !== edit.value) apply(next);
+  }
+
+  const setFade = (kind: FadeKind, seconds: number) =>
+    apply(setEdgeFade(edit.value, kind, seconds));
+  const setVolume = (gainDb: number) => apply(setGainDb(edit.value, gainDb));
+  const setPlaybackSpeed = (speed: number) => apply(setSpeed(edit.value, speed));
+
   function toggleNormalize() {
     apply(setNormalize(edit.value, !edit.value.normalize));
   }
@@ -184,6 +203,10 @@ export function useAudioEditor(track: Ref<PlayerTrack>) {
     cutRegion,
     fade,
     toggleNormalize,
+    setBounds,
+    setFade,
+    setVolume,
+    setPlaybackSpeed,
     undo,
     redo,
     reset,

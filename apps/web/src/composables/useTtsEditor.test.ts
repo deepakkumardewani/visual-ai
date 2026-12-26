@@ -4,12 +4,10 @@ import { defineComponent, nextTick, ref, type Ref } from 'vue';
 
 import type { SpeechModelKey, TtsDoc, TtsTagNode } from '@visual-ai/shared';
 
+import { DEFAULT_PAUSE_SEC, filterTagItems, tagItemsForModel } from '@/components/Speech/cueLabels';
 import { chipJson } from '@/components/Speech/TagChipNode';
 import {
-  DEFAULT_PAUSE_SEC,
   editorJsonToTtsDoc,
-  filterTagItems,
-  tagItemsForModel,
   ttsDocToEditorJson,
   useTtsEditor,
   type TtsEditorApi,
@@ -76,6 +74,28 @@ async function openSlashMenu(api: TtsEditorApi, query = '') {
 
 afterEach(() => {
   mounted.splice(0).forEach((h) => h.unmount());
+});
+
+describe('placeholder', () => {
+  const placeholder = ({ api }: Harness) =>
+    api.editor.view.dom.querySelector('[data-placeholder]')?.getAttribute('data-placeholder');
+
+  it('follows the model, so a pause is only offered where one exists', async () => {
+    const harness = setup('', INWORLD_2);
+    expect(placeholder(harness)).toBe('Write what they should say. Type / for a cue.');
+
+    harness.model.value = INWORLD_15;
+    await nextTick();
+    expect(placeholder(harness)).toBe('Write what they should say. Type / for a pause or a cue.');
+  });
+
+  it('leaves the text and undo history alone when the model changes', async () => {
+    const harness = setup('Hello', INWORLD_2);
+    harness.model.value = INWORLD_15;
+    await nextTick();
+    expect(harness.api.text.value).toBe('Hello');
+    expect(harness.api.canUndo.value).toBe(false);
+  });
 });
 
 describe('tagItemsForModel', () => {

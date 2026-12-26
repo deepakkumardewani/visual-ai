@@ -7,6 +7,7 @@ import {
   createEditState,
   cut,
   addFade,
+  setKeptBounds,
   type EditState,
   type TimeRange,
 } from '@/utils/audioEditMath';
@@ -27,7 +28,12 @@ const h = vi.hoisted(() => {
   const state = {
     surfaceOptions: undefined as Record<string, unknown> | undefined,
     surface: undefined as
-      | { on: unknown; zoom: unknown; destroy: unknown; handlers: Record<string, () => void> }
+      | {
+          on: unknown;
+          zoom: unknown;
+          destroy: unknown;
+          handlers: Record<string, (...args: number[]) => void>;
+        }
       | undefined,
     regionList: [] as unknown[],
     regionHandlers: {} as Record<string, (region: unknown) => void>,
@@ -76,10 +82,10 @@ vi.mock('wavesurfer.js', () => ({
   default: {
     create: (options: Record<string, unknown>) => {
       h.surfaceOptions = options;
-      const handlers: Record<string, () => void> = {};
+      const handlers: Record<string, (...args: number[]) => void> = {};
       h.surface = {
         handlers,
-        on: (name: string, handler: () => void) => {
+        on: (name: string, handler: (...args: number[]) => void) => {
           handlers[name] = handler;
         },
         zoom: zoomSpy,
@@ -127,6 +133,11 @@ function mountEditor(overrides: Partial<Props> = {}) {
   return wrapper;
 }
 
+const trimmedTo = (start: number, end: number): EditState => ({
+  segments: [{ start, end }],
+  fades: [],
+  normalize: false,
+});
 const fireReady = () => h.surface!.handlers.ready();
 const staticRegions = () =>
   (h.regionList as FakeRegion[]).filter((region) => region.id.startsWith('static-'));
@@ -397,6 +408,106 @@ describe('WaveformEditor', () => {
       expect(staticRegions().map(({ start, end }) => [start, end])).toEqual([[1, 2]]);
       await view.setProps({ edit: cut(createEditState(SOURCE_SECONDS), { start: 4, end: 6 }) });
       expect(staticRegions().map(({ start, end }) => [start, end])).toEqual([[4, 6]]);
+    });
+  });
+
+  describe('trim handles', () => {
+    const OVERLAY_WIDTH = 1000;
+    const handle = (edge: 'start' | 'end') => wrapper!.get(`[data-testid="trim-${edge}"]`);
+
+    function pointer(type: string, clientX: number) {
+      return Object.assign(new MouseEvent(type, { clientX, button: 0, bubbles: true }), {
+        pointerId: 1,
+      });
+    }
+
+    async function drag(edge: 'start' | 'end', fromX: number, toX: number, end = 'pointerup') {
+      const { element } = handle(edge);
+      (element as HTMLElement).setPointerCapture = vi.fn();
+      vi.spyOn(element.parentElement!, 'clientWidth', 'get').mockReturnValue(OVERLAY_WIDTH);
+      element.dispatchEvent(pointer('pointerdown', fromX));
+      element.dispatchEvent(pointer('pointermove', (fromX + toX) / 2));
+      element.dispatchEvent(pointer('pointermove', toX));
+      await wrapper!.vm.$nextTick();
+      if (end) element.dispatchEvent(pointer(end, toX));
+      await wrapper!.vm.$nextTick();
+    }
+
+    it('sit at the kept edges with readable positions', () => {
+      mountEditor({ edit: trimmedTo(2, 8) });
+      expect(handle('start').attributes('aria-valuetext')).toBe('0:02');
+      expect(handle('end').attributes('aria-valuetext')).toBe('0:08');
+      expect(handle('start').attributes('style')).toContain('--trim-ratio: 0.2');
+      expect(wrapper!.get('[data-testid="trim-keep"]').text()).toBe('Keep 0:06');
+      expect(wrapper!.findAll('[data-testid="trim-removed"]')).toHaveLength(2);
+    });
+
+    it('shows the result during a drag and emits once at the end', async () => {
+      const view = mountEditor();
+      fireReady();
+      await drag('start', 0, 300, '');
+      expect(view.get('[data-testid="editor-duration"]').text()).toBe('0:07');
+      expect(staticRegions().map(({ start, end }) => [start, end])).toEqual([[0, 3]]);
+      expect(view.emitted('update:bounds')).toBeUndefined();
+      handle('start').element.dispatchEvent(pointer('pointerup', 300));
+      expect(view.emitted('update:bounds')).toEqual([[{ start: 3, end: 10 }]]);
+    });
+
+    it('puts everything back when the drag is cancelled', async () => {
+      const view = mountEditor();
+      await drag('end', 1000, 400, 'pointercancel');
+      expect(view.emitted('update:bounds')).toBeUndefined();
+      expect(view.get('[data-testid="editor-duration"]').text()).toBe('0:10');
+    });
+
+    it('records nothing for a press without movement', async () => {
+      const view = mountEditor();
+      await drag('start', 5, 5);
+      expect(view.emitted('update:bounds')).toBeUndefined();
+    });
+
+    it('moves by keyboard and records a held key once', async () => {
+      const view = mountEditor();
+      for (let i = 0; i < 3; i += 1)
+        await handle('start').trigger('keydown', { key: 'ArrowRight' });
+      expect(handle('start').attributes('aria-valuetext')).toBe('0:03');
+      expect(view.emitted('update:bounds')).toBeUndefined();
+      await handle('start').trigger('keyup', { key: 'ArrowRight' });
+      expect(view.emitted('update:bounds')).toEqual([[{ start: 3, end: 10 }]]);
+    });
+
+    it('ignores a key let go while a handle is being dragged', async () => {
+      const view = mountEditor();
+      await drag('start', 0, 300, '');
+      await handle('start').trigger('keyup', { key: 'Shift' });
+      expect(view.emitted('update:bounds')).toBeUndefined();
+      handle('start').element.dispatchEvent(pointer('pointerup', 300));
+      expect(view.emitted('update:bounds')).toEqual([[{ start: 3, end: 10 }]]);
+    });
+
+    it('steps over a middle cut by keyboard instead of getting stuck', async () => {
+      const uncut = { segments: [{ start: 0, end: 10 }], fades: [], normalize: false };
+      const edit = setKeptBounds(cut(uncut, { start: 3, end: 6 }), { start: 6, end: 10 });
+      mountEditor({ edit });
+      await handle('start').trigger('keydown', { key: 'ArrowLeft' });
+      expect(Number(handle('start').attributes('aria-valuenow'))).toBeCloseTo(2.9, 5);
+      expect(wrapper!.findAll('[data-testid="trim-removed"]')).toHaveLength(2);
+    });
+
+    it('follows the visible window when zoomed and scrolled', async () => {
+      const view = mountEditor({ edit: trimmedTo(2, 8) });
+      fireReady();
+      await view.get('input[type="range"]').setValue('2');
+      expect(handle('start').attributes('style')).toContain('--trim-ratio: 0.4');
+      h.surface!.handlers.scroll(4, 9);
+      await view.vm.$nextTick();
+      expect(handle('start').classes()).toContain('tw-pointer-events-none');
+      expect(handle('end').attributes('style')).toContain('--trim-ratio: 0.8');
+    });
+
+    it('go away when no audio is left', () => {
+      mountEditor({ edit: { segments: [], fades: [], normalize: false } });
+      expect(wrapper!.find('[data-testid="trim-handles"]').exists()).toBe(false);
     });
   });
 

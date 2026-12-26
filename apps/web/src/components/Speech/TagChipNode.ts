@@ -1,13 +1,9 @@
 import { mergeAttributes, Node, type JSONContent } from '@tiptap/core';
 import type { Node as ProseNode } from '@tiptap/pm/model';
 import type { EditorView } from '@tiptap/pm/view';
-import {
-  TTS_PAUSE_MAX_SEC,
-  TTS_PAUSE_MIN_SEC,
-  TTS_TAGS,
-  type TtsTagGroup,
-  type TtsTagNode,
-} from '@visual-ai/shared';
+import { TTS_PAUSE_MAX_SEC, TTS_PAUSE_MIN_SEC, type TtsTagNode } from '@visual-ai/shared';
+
+import { tagGroup, tagLabel } from '@/components/Speech/cueLabels';
 
 export const TAG_CHIP_NODE_NAME = 'ttsTag';
 const CHIP_DATA_ATTRIBUTE = 'data-tts-tag';
@@ -15,19 +11,6 @@ const DIRECTION_INPUT_MIN_CHARS = 8;
 
 export const PAUSE_RANGE_MESSAGE = `Pause must be between ${TTS_PAUSE_MIN_SEC} and ${TTS_PAUSE_MAX_SEC} seconds.`;
 const DIRECTION_EMPTY_MESSAGE = 'Direction cannot be empty.';
-
-/** The group a chip belongs to; pause and direction are groups of their own. */
-export function tagGroup(tag: TtsTagNode): TtsTagGroup {
-  if (tag.type === 'pause') return 'pause';
-  if (tag.type === 'direction') return 'direction';
-  return TTS_TAGS.find((definition) => definition.id === tag.id)?.group ?? 'non-verbal';
-}
-
-export function tagLabel(tag: TtsTagNode): string {
-  if (tag.type === 'pause') return 'pause';
-  if (tag.type === 'direction') return 'direction';
-  return tag.id.replace(/-/g, ' ');
-}
 
 /** Editor JSON for one chip, the only shape the editor ever stores a tag in. */
 export function chipJson(tag: TtsTagNode): JSONContent {

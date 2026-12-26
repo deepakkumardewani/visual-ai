@@ -166,6 +166,15 @@ function lengthSpec(media: MediaModelConfig): string | null {
 }
 
 /** Spec table rows read straight from the registry limits. */
+const PRICE_SAMPLE_CHARS = 1000;
+
+/** Speech is billed by length, so its rate is quoted the way the script counter counts. */
+function speechRate(key: MediaModelKey): string | null {
+  if (!mediaOf(key)?.voices) return null;
+  const credits = creditsFor(key, { draft: { textChars: PRICE_SAMPLE_CHARS } });
+  return credits === null ? null : `${credits} credits per ${formatChars(PRICE_SAMPLE_CHARS)}`;
+}
+
 export function specRows(key: MediaModelKey): { term: string; value: string }[] {
   const media = mediaOf(key);
   if (!media) return [];
@@ -179,6 +188,7 @@ export function specRows(key: MediaModelKey): { term: string; value: string }[] 
     },
     { term: 'Lyrics', value: media.lyrics ? `Up to ${formatChars(media.lyrics.max)}` : null },
     { term: 'Script', value: media.textLimit ? `Up to ${formatChars(media.textLimit)}` : null },
+    { term: 'Price', value: speechRate(key) },
   ];
   return rows.filter((row): row is { term: string; value: string } => row.value !== null);
 }

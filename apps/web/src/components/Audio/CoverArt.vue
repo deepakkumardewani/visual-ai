@@ -23,8 +23,10 @@ const props = withDefaults(
     playable?: boolean;
     /** Keeps the play overlay visible (the now-playing row). */
     active?: boolean;
+    /** Sound is coming out: the overlay shows a pause mark, matching what a press does. */
+    playing?: boolean;
   }>(),
-  { showKind: false, playable: false, active: false },
+  { showKind: false, playable: false, active: false, playing: false },
 );
 
 /** Every size is a token class; the vector artwork scales, so the sleeve is identical at each. */
@@ -69,6 +71,14 @@ const KIND_ICON_PATHS: Record<CoverKind, string[]> = {
   ],
   speech: ['M3.5 12h2M7.5 8v8M11.5 5v14M15.5 9v6M19.5 11v2'],
 };
+
+/** Both stay mounted so play and pause crossfade. */
+const OVERLAY_GLYPHS = [
+  { name: 'play', path: 'M8 5.5v13l10.5-6.5z' },
+  { name: 'pause', path: 'M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z' },
+] as const;
+
+const shownGlyph = computed(() => (props.playing ? 'pause' : 'play'));
 
 /** The same data URL the player and Media Session show, so a track has one sleeve everywhere. */
 const artwork = computed(() => artworkDataUrl(coverSeedOf(props.track), props.kind));
@@ -118,7 +128,16 @@ const sizeClasses = computed(() => SIZE_CLASSES[props.size]);
         :class="[sizeClasses.disc, active ? 'tw-scale-100' : 'tw-scale-[0.85]']"
       >
         <svg :class="sizeClasses.glyph" viewBox="0 0 24 24">
-          <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
+          <path
+            v-for="glyph in OVERLAY_GLYPHS"
+            :key="glyph.name"
+            :d="glyph.path"
+            :data-glyph="glyph.name"
+            :data-shown="glyph.name === shownGlyph"
+            fill="currentColor"
+            class="tw-transition-opacity tw-duration-studio-fast tw-ease-studio-out-expo motion-reduce:tw-duration-fast"
+            :class="glyph.name === shownGlyph ? 'tw-opacity-100' : 'tw-opacity-0'"
+          />
         </svg>
       </span>
     </span>

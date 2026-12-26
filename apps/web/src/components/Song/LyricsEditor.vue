@@ -1,119 +1,149 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-
-import { SONG_LYRICS_LIMITS } from '@visual-ai/shared';
+/** The writing page: lyrics as labelled parts, their structure, and help with the words. */
+import { computed, nextTick, ref, useId, useTemplateRef } from 'vue';
 
 import LyricsAiMenu from '@/components/Song/LyricsAiMenu.vue';
+import LyricsBlocks from '@/components/Song/LyricsBlocks.vue';
+import { CHEVRON_ICON, EXPAND_ICON, REDO_ICON, UNDO_ICON } from '@/components/Song/lyricsIcons';
+import { LYRICS_MODE, type LyricsMode } from '@/components/Song/lyricsMode';
+import LyricsModePill from '@/components/Song/LyricsModePill.vue';
+import LyricsSheet from '@/components/Song/LyricsSheet.vue';
+import LyricsToolButton from '@/components/Song/LyricsToolButton.vue';
+import StructureStrip from '@/components/Song/StructureStrip.vue';
 
-/** Structure tags the model understands; the ruler inserts them at the caret. */
-const STRUCTURE_TAGS = ['[Intro]', '[Verse]', '[Chorus]', '[Bridge]', '[Outro]'] as const;
+import { useLyricsSections, type LyricsSectionType } from '@/composables/useLyricsSections';
+
+defineProps<{
+  /** Start screen: a short page that scrolls, so Generate and the examples stay above the player. */
+  hero?: boolean;
+}>();
 
 const lyrics = defineModel<string>({ required: true });
-const textarea = ref<HTMLTextAreaElement | null>(null);
+const mode = defineModel<LyricsMode>('mode', { default: LYRICS_MODE.write });
 
-const caretOffset = () => textarea.value?.selectionStart ?? lyrics.value.length;
-const atLimit = () => lyrics.value.length >= SONG_LYRICS_LIMITS.max;
+/** What the start screen needs around the words: header, heading, style, Generate and examples. */
+const HERO_PAGE_CLASS =
+  '[--lyrics-blank-height:3.5rem] lg:tw-max-h-[max(7rem,calc(100dvh-var(--app-header-h,4rem)-var(--tw-player-offset,0px)-41rem))]';
 
-function insertTag(tag: string) {
-  const el = textarea.value;
-  const start = el?.selectionStart ?? lyrics.value.length;
-  const end = el?.selectionEnd ?? start;
-  const before = lyrics.value.slice(0, start);
-  const lead = before && !before.endsWith('\n') ? '\n' : '';
-  const inserted = `${lead}${tag}\n`;
-  lyrics.value = before + inserted + lyrics.value.slice(end);
-  const caret = start + inserted.length;
-  requestAnimationFrame(() => {
-    el?.focus();
-    el?.setSelectionRange(caret, caret);
-  });
+const bodyId = useId();
+const editor = useLyricsSections(lyrics);
+const { sections, isCollapsed, canUndo, canRedo, isAtLimit } = editor;
+const blocks = useTemplateRef<InstanceType<typeof LyricsBlocks>>('blocks');
+const body = useTemplateRef<HTMLElement>('body');
+const isSheetOpen = ref(false);
+
+/** Last caret position; it outlives focus, which moves to the AI menu before the caret is read. */
+const caret = ref<{ id: string; offset: number } | null>(null);
+const activeId = computed(() => {
+  const id = caret.value?.id;
+  return sections.value.some((section) => section.id === id) ? id : undefined;
+});
+
+const isBrief = computed(() => mode.value === LYRICS_MODE.auto);
+/** Existing words stay in sight in Auto lyrics: they are what Generate would sing. */
+const showWords = computed(() => !isBrief.value || Boolean(lyrics.value.trim()));
+
+function setCaret(id: string, offset: number) {
+  caret.value = { id, offset };
 }
+
+function caretOffset(): number {
+  const start = caret.value ? editor.offsetOf(caret.value.id) : -1;
+  return start === -1 ? lyrics.value.length : start + (caret.value?.offset ?? 0);
+}
+
+function add(type: LyricsSectionType) {
+  void blocks.value?.add(type);
+}
+
+/** Opens the panel first: a field inside a collapsed one cannot take focus. */
+async function focus() {
+  isCollapsed.value = false;
+  await nextTick();
+  body.value?.querySelector('textarea')?.focus();
+}
+
+defineExpose({ focus });
 </script>
 
 <template>
-  <div class="tw-flex tw-flex-col tw-gap-2" data-testid="lyrics-editor">
-    <div class="tw-flex tw-items-baseline tw-justify-between tw-gap-3">
-      <label for="song-lyrics" class="tw-text-sm tw-font-semibold tw-text-ink-primary">
+  <section
+    class="tw-rounded-[1.25rem] tw-bg-canvas tw-text-left tw-shadow-sm tw-ring-1 tw-ring-inset tw-ring-border"
+    data-testid="lyrics-editor"
+    @keydown="editor.onKeydown"
+  >
+    <header
+      class="tw-flex tw-items-center tw-gap-0.5 tw-border-0 tw-border-b tw-border-solid tw-border-hairline tw-py-3 tw-pl-[1.125rem] tw-pr-2.5 max-sm:tw-gap-0 max-sm:tw-pl-4 max-sm:tw-pr-1.5"
+    >
+      <h2
+        class="tw-m-0 tw-mr-2.5 max-sm:tw-mr-2 tw-font-display tw-text-[1.1875rem] tw-font-normal tw-text-ink-primary"
+      >
         Lyrics
-      </label>
-      <span
-        class="tw-text-xs"
-        :class="atLimit() ? 'counter--limit' : 'tw-text-ink-muted'"
-        data-testid="lyrics-counter"
-      >
-        {{ lyrics.length }}/{{ SONG_LYRICS_LIMITS.max }}
-      </span>
-    </div>
-    <div role="group" aria-label="Insert a section tag" class="tw-flex tw-flex-wrap tw-gap-2">
-      <button
-        v-for="tag in STRUCTURE_TAGS"
-        :key="tag"
-        type="button"
-        class="tag-btn"
-        data-testid="lyrics-tag"
-        @click="insertTag(tag)"
-      >
-        {{ tag }}
-      </button>
-    </div>
-    <LyricsAiMenu v-model="lyrics" :get-caret="caretOffset" />
-    <textarea
-      id="song-lyrics"
-      ref="textarea"
-      v-model="lyrics"
-      class="notebook"
-      rows="12"
-      placeholder="[Verse]&#10;Write or paste your lyrics here"
-      data-testid="lyrics-input"
+      </h2>
+      <LyricsModePill v-model="mode" />
+      <span class="tw-flex-1" />
+      <LyricsToolButton label="Undo" :path="UNDO_ICON" :disabled="!canUndo" @click="editor.undo" />
+      <LyricsToolButton label="Redo" :path="REDO_ICON" :disabled="!canRedo" @click="editor.redo" />
+      <LyricsToolButton
+        label="Expand lyrics"
+        :path="EXPAND_ICON"
+        aria-haspopup="dialog"
+        data-testid="lyrics-expand"
+        @click="isSheetOpen = true"
+      />
+      <LyricsToolButton
+        :label="isCollapsed ? 'Show lyrics' : 'Collapse lyrics'"
+        :path="CHEVRON_ICON"
+        :turned="!isCollapsed"
+        :aria-expanded="!isCollapsed"
+        :aria-controls="bodyId"
+        data-testid="lyrics-collapse"
+        @click="isCollapsed = !isCollapsed"
+      />
+    </header>
+
+    <Transition
+      enter-active-class="tw-transition-opacity tw-duration-studio-base tw-ease-studio-out-expo motion-reduce:tw-duration-fast"
+      enter-from-class="tw-opacity-0"
+    >
+      <div v-show="!isCollapsed" :id="bodyId" ref="body">
+        <template v-if="showWords">
+          <StructureStrip
+            class="tw-px-[1.125rem] tw-pb-1 tw-pt-3"
+            :sections="sections"
+            :active-id="activeId"
+            @select="blocks?.focusSection($event)"
+            @add="add"
+          />
+          <LyricsBlocks
+            ref="blocks"
+            class="tw-overflow-y-auto tw-overscroll-contain tw-px-2 tw-py-2 max-lg:tw-max-h-none"
+            :class="hero ? HERO_PAGE_CLASS : 'tw-max-h-[27rem]'"
+            :editor="editor"
+            :active-id="activeId"
+            @caret="setCaret"
+          />
+        </template>
+        <LyricsAiMenu
+          v-model="lyrics"
+          :get-caret="caretOffset"
+          :brief="isBrief"
+          @accepted="mode = LYRICS_MODE.write"
+        >
+          <span
+            class="tw-text-xs tw-tabular-nums"
+            :class="isAtLimit ? 'tw-font-semibold tw-text-error' : 'tw-text-ink-muted'"
+            data-testid="lyrics-counter"
+            >{{ lyrics.length }} / {{ editor.limit }}</span
+          >
+        </LyricsAiMenu>
+      </div>
+    </Transition>
+    <LyricsSheet
+      v-model:open="isSheetOpen"
+      :editor="editor"
+      :active-id="activeId"
+      @caret="setCaret"
     />
-  </div>
+  </section>
 </template>
-
-<style scoped lang="scss">
-$line: 1.75rem;
-
-.counter--limit {
-  color: rgb(var(--tw-danger, 190 40 30));
-  font-weight: 600;
-}
-
-.tag-btn {
-  min-height: 44px;
-  padding: 0 0.75rem;
-  border-bottom: 1px solid rgb(var(--studio-accent));
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: rgb(var(--studio-accent));
-
-  &:focus-visible {
-    outline: 2px solid rgb(var(--studio-accent));
-    outline-offset: 2px;
-  }
-}
-
-// Ruled lines every line-height, like a notebook page.
-.notebook {
-  width: 100%;
-  min-height: 21rem;
-  padding: 0 1rem;
-  border: 1px solid rgb(var(--tw-border));
-  border-radius: 0.75rem;
-  background-color: rgb(var(--tw-surface-1));
-  background-image: linear-gradient(
-    to bottom,
-    transparent calc(#{$line} - 1px),
-    rgb(var(--tw-hairline)) calc(#{$line} - 1px)
-  );
-  background-size: 100% $line;
-  background-attachment: local;
-  color: rgb(var(--tw-ink-primary));
-  font-size: 1rem;
-  line-height: $line;
-  resize: vertical;
-
-  &:focus-visible {
-    outline: 2px solid rgb(var(--studio-accent));
-    outline-offset: 2px;
-  }
-}
-</style>

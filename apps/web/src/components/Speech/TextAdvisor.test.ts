@@ -41,7 +41,7 @@ describe('TextAdvisor', () => {
     const wrapper = mountAdvisor({ chars: 130 });
     const warning = wrapper.get('[data-testid="advisor-warning"]');
     expect(warning.text()).toBe(
-      'Over the Inworld TTS 2.0 limit by 30 characters. See the reason beside Generate.',
+      'Over the Inworld TTS 2.0 limit by 30 characters. Shorten it to generate.',
     );
     expect(warning.classes()).toContain('advisor-warning--over');
     expect(wrapper.find('[data-testid="advisor-split"]').exists()).toBe(true);

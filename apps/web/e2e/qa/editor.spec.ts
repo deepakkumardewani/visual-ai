@@ -1,24 +1,29 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 
-import { clerk } from '@clerk/testing/playwright';
 import { mergeTests, type Locator, type Page, type Route } from '@playwright/test';
 
 import { test as mediaTest } from '../fixtures/media';
 import { expect, test as qaTest } from '../fixtures/qa';
 import { E2E_WEB_ORIGIN, requireEnv } from '../support/env';
 import { readCredits } from '../support/proPerksSeed';
+import {
+  fillSong,
+  generateButton,
+  openSongStudio,
+  resultRow,
+  SAVED_SONG,
+  SONG_COST,
+  STUB_ASSET_TITLE,
+  styleField,
+} from '../support/songStudio';
 
 const test = mergeTests(qaTest, mediaTest);
 
 const E2E_USER_ID = requireEnv('E2E_CLERK_USER_ID');
 const RUN = randomUUID().slice(0, 8);
-const USER_PROFILE_URL = /\/users\/user_/;
-const SONG_PATH = '/audio/song';
 const SAMPLE_MP3_ROUTE = '**/e2e-media/sample.mp3';
-const STUB_ASSET_TITLE = 'E2E stub asset';
 const STUB_ASSET_ID = 'e2e-e2e-media-stub-job';
-const SONG_COST = 30;
 const WIDTH_PHONE = 375;
 const HEIGHT_PHONE = 812;
 const MIN_TAP_PX = 44;
@@ -88,23 +93,27 @@ async function serveAudio(page: Page, wav: Buffer) {
   });
 }
 
-async function openSongStudio(page: Page) {
-  await Promise.all([
-    page.waitForResponse((res) => USER_PROFILE_URL.test(res.url()) && res.ok(), {
-      timeout: 30_000,
-    }),
-    page.goto(SONG_PATH),
-  ]);
-  await clerk.loaded({ page });
-  await expect(page.getByRole('heading', { name: 'Song studio' })).toBeVisible();
+async function generateSong(page: Page) {
+  await fillSong(page, {
+    style: `e2e editor synth ${RUN}`,
+    lyrics: `[Verse]\nEditing the quiet ${RUN}`,
+  });
+  await generateButton(page).click();
+  await expect(resultRow(page)).toBeVisible();
 }
 
-async function generateSong(page: Page) {
-  await page.getByLabel('Style', { exact: true }).fill(`e2e editor synth ${RUN}`);
-  await page.getByLabel('Lyrics', { exact: true }).fill(`[Verse]\nEditing the quiet ${RUN}`);
-  await page.getByTestId('studio-generate').click();
-  await expect(page.getByTestId('result-card')).toBeVisible();
+/** Editing lives in a sheet opened from the song's detail panel. */
+async function openEditor(page: Page) {
+  if (!(await page.getByTestId('track-detail').isVisible())) {
+    await resultRow(page).getByTestId('track-row-title').click();
+  }
+  await page.getByTestId('track-detail-edit').click();
   await expect(page.getByTestId('waveform-editor')).toBeVisible({ timeout: 30_000 });
+}
+
+async function closeEditor(page: Page) {
+  await page.getByTestId('track-editor-close').click();
+  await expect(page.getByTestId('track-editor')).toHaveCount(0);
 }
 
 function waveform(page: Page): Locator {
@@ -134,7 +143,7 @@ function lengthOf(page: Page): Locator {
 }
 
 async function openExport(page: Page) {
-  await page.getByTestId('song-export').click();
+  await page.getByTestId('track-editor-export').click();
   await expect(page.getByTestId('export-dialog')).toBeVisible();
 }
 
@@ -154,6 +163,7 @@ test.describe('waveform editor and export', () => {
 
   test.beforeEach(async ({ page, mediaGenerationStub }) => {
     mediaGenerationStub.setVariant('success', { credits: SONG_COST });
+    await mediaGenerationStub.stubLibrary([SAVED_SONG]);
     await openSongStudio(page);
   });
 
@@ -165,6 +175,7 @@ test.describe('waveform editor and export', () => {
     await serveAudio(page, buildWav({ ...TONE, tone: true }));
     const before = await readCredits(E2E_USER_ID);
     await generateSong(page);
+    await openEditor(page);
 
     await expect(tool(page, 'trim')).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('editor-hint')).toHaveText(HINT_COPY);
@@ -275,6 +286,7 @@ test.describe('waveform editor and export', () => {
     });
 
     await generateSong(page);
+    await openEditor(page);
     await dragSelect(page, 0.1, 0.5);
     await tool(page, 'cut').click();
     await openExport(page);
@@ -290,6 +302,7 @@ test.describe('waveform editor and export', () => {
     expect(uploads[0].body).toContain('RIFF');
 
     await page.keyboard.press('Escape');
+    await closeEditor(page);
     await page.getByTestId('nav-tab-assets').click();
     await expect(page).toHaveURL(/\/assets$/);
     const playButtons = page.getByRole('button', { name: /^Play / });
@@ -311,6 +324,7 @@ test.describe('waveform editor and export', () => {
   test('@high undo and redo keys', async ({ page }) => {
     await serveAudio(page, buildWav({ ...TONE, tone: true }));
     await generateSong(page);
+    await openEditor(page);
     await dragSelect(page, 0.2, 0.6);
     await tool(page, 'trim').click();
     const trimmed = await lengthOf(page).innerText();
@@ -318,11 +332,11 @@ test.describe('waveform editor and export', () => {
     await expect(tool(page, 'undo')).toHaveAttribute('aria-disabled', 'false');
 
     // Focus on a text field keeps the browser's own undo: the editor history must not move.
-    await page.getByLabel('Style', { exact: true }).focus();
+    await styleField(page).focus();
     await page.keyboard.press('ControlOrMeta+z');
     await expect(lengthOf(page)).toHaveText(trimmed);
 
-    await page.getByTestId('song-editor').click({ position: { x: 4, y: 4 } });
+    await page.getByTestId('track-editor').getByRole('heading').click();
     await page.keyboard.press('ControlOrMeta+z');
     await expect(lengthOf(page)).toHaveText(TONE.displayed);
     await expect(tool(page, 'redo')).toHaveAttribute('aria-disabled', 'false');
@@ -364,8 +378,7 @@ test.describe('waveform editor and export', () => {
         };
       });
 
-    await page
-      .getByTestId('result-card')
+    await resultRow(page)
       .getByRole('button', { name: `Play ${STUB_ASSET_TITLE}` })
       .click();
     const miniPlayer = page.getByTestId('mini-player');
@@ -378,10 +391,11 @@ test.describe('waveform editor and export', () => {
     await expect(miniPlayer.getByTestId('play-button')).toHaveAttribute('data-state', 'paused');
     expect(await stats()).toEqual({ elements: 1, playing: 0 });
 
-    // Selecting in the editor and playing from the card again still uses that same element.
+    // Selecting in the editor and playing from the row again still uses that same element.
+    await openEditor(page);
     await dragSelect(page, 0.2, 0.5);
-    await page
-      .getByTestId('result-card')
+    await closeEditor(page);
+    await resultRow(page)
       .getByRole('button', { name: `Play ${STUB_ASSET_TITLE}` })
       .click();
     await expect(miniPlayer.getByTestId('play-button')).toHaveAttribute('data-state', 'playing');
@@ -408,6 +422,7 @@ test.describe('waveform editor and export', () => {
       await openSongStudio(page);
       await serveAudio(page, buildWav({ ...LONG, tone: false }));
       await generateSong(page);
+      await openEditor(page);
       await expect(lengthOf(page)).toHaveText('10:00');
 
       await openExport(page);
@@ -425,6 +440,7 @@ test.describe('waveform editor and export', () => {
   test('@high keyboard-only region selection', async ({ page }) => {
     await serveAudio(page, buildWav({ ...TONE, tone: true }));
     await generateSong(page);
+    await openEditor(page);
     const seek = page.getByRole('slider', { name: `Seek ${STUB_ASSET_TITLE}` });
     await expect(seek).toBeVisible();
     await expect(tool(page, 'trim')).toHaveAttribute('aria-disabled', 'true');
@@ -460,11 +476,136 @@ test.describe('waveform editor and export', () => {
     await page.screenshot({ path: shotPath('keyboard-selection') });
   });
 
+  test('@critical trim handles and value tiles shape the exported file', async ({ page }) => {
+    await serveAudio(page, buildWav({ ...TONE, tone: true }));
+    await generateSong(page);
+    await openEditor(page);
+    const start = page.getByRole('slider', { name: 'Trim start' });
+    const end = page.getByRole('slider', { name: 'Trim end' });
+    const box = await waveform(page).boundingBox();
+    if (!box) throw new Error('waveform has no box');
+    const y = box.y + box.height / 3;
+
+    // One drag is one undo step, and an edge can move back out.
+    await page.mouse.move(box.x + 6, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.2, y, { steps: 6 });
+    await page.mouse.up();
+    await expect(start).toHaveAttribute('aria-valuetext', '0:02');
+    await expect(page.getByTestId('trim-removed')).toHaveCount(1);
+    await start.press('ControlOrMeta+z');
+    await expect(start).toHaveAttribute('aria-valuetext', '0:00');
+    await expect(tool(page, 'undo')).toHaveAttribute('aria-disabled', 'true');
+
+    // Keyboard: 10.5 s down to 8.5 s, then twice as fast.
+    await end.focus();
+    for (let i = 0; i < 2; i += 1) await page.keyboard.press('ArrowLeft');
+    await expect(end).toHaveAttribute('aria-valuetext', '0:08');
+    const speed = page.getByRole('slider', { name: 'Speed' });
+    await speed.focus();
+    await page.keyboard.press('End');
+    await expect(page.getByTestId('edit-tile-speed')).toContainText('2.00');
+    await expect(lengthOf(page)).toHaveText('0:04');
+    await expect(page.getByTestId('trim-keep')).toHaveText(/keep 0:08/i);
+
+    // Undo works from the tile that has focus.
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(lengthOf(page)).toHaveText('0:08');
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    await expect(lengthOf(page)).toHaveText('0:04');
+
+    await openExport(page);
+    await page.getByTestId('export-format-wav').check();
+    await page.getByTestId('export-start').click();
+    const download = page.getByTestId('export-download');
+    await expect(download).toBeVisible();
+    const [file] = await Promise.all([page.waitForEvent('download'), download.click()]);
+    expect(wavSeconds(fs.readFileSync(await file.path()))).toBeCloseTo(4.25, 1);
+  });
+
+  test('@high trimming past a cut and a fade and back leaves both in place', async ({ page }) => {
+    await serveAudio(page, buildWav({ ...TONE, tone: true }));
+    await generateSong(page);
+    await openEditor(page);
+    const start = page.getByRole('slider', { name: 'Trim start' });
+    const removed = page.getByTestId('trim-removed');
+    // Drawn by the waveform: one overlay for each removed range and each fade.
+    const overlays = page.locator('[part~="region"][part*="static-"]');
+    await dragSelect(page, 0.2, 0.4);
+    await tool(page, 'cut').click();
+    await dragSelect(page, 0.6, 0.8);
+    await tool(page, 'fade-in').click();
+    await expect(removed).toHaveCount(1);
+    await expect(overlays).toHaveCount(2);
+    const length = await lengthOf(page).innerText();
+
+    const box = await waveform(page).boundingBox();
+    if (!box) throw new Error('waveform has no box');
+    const y = box.y + box.height / 3;
+    const dragStart = async (from: number, to: number) => {
+      await page.mouse.move(box.x + from, y);
+      await page.mouse.down();
+      await page.mouse.move(box.x + to, y, { steps: 8 });
+      await page.mouse.up();
+    };
+    await dragStart(6, box.width * 0.9);
+    await expect(lengthOf(page)).toHaveText('0:01');
+    await expect(overlays).toHaveCount(1);
+
+    const grip = await page.getByTestId('trim-start').boundingBox();
+    if (!grip) throw new Error('trim handle has no box');
+    await dragStart(grip.x + grip.width / 2 - box.x, -40);
+    await expect(start).toHaveAttribute('aria-valuetext', '0:00');
+    await expect(lengthOf(page)).toHaveText(length);
+    await expect(removed).toHaveCount(1);
+    await expect(overlays).toHaveCount(2);
+
+    // Two drags are two steps: one undo returns to the trimmed state.
+    await start.press('ControlOrMeta+z');
+    await expect(lengthOf(page)).toHaveText('0:01');
+    await start.press('ControlOrMeta+z');
+    await expect(lengthOf(page)).toHaveText(length);
+    await expect(overlays).toHaveCount(2);
+  });
+
+  test('@high trim handles stay on the audio when zoomed and scrolled', async ({ page }) => {
+    await serveAudio(page, buildWav({ ...TONE, tone: true }));
+    await generateSong(page);
+    await openEditor(page);
+    const start = page.getByRole('slider', { name: 'Trim start' });
+    await start.focus();
+    for (let i = 0; i < 3; i += 1) await page.keyboard.press('ArrowRight');
+    await expect(start).toHaveAttribute('aria-valuetext', '0:03');
+
+    await page.getByRole('slider', { name: 'Zoom waveform' }).fill('2');
+    // The removed shading is drawn by the waveform itself, so the two must agree on the edge.
+    const drift = () =>
+      page.evaluate(() => {
+        const host = document.querySelector(
+          '[data-testid="waveform-editor"] .waveform-editor__host',
+        );
+        const root = [...(host?.children ?? [])].find((el) => el.shadowRoot)?.shadowRoot;
+        const shade = root?.querySelector('[part~="static-0"]')?.getBoundingClientRect();
+        const grip = document
+          .querySelector('[data-testid="trim-start"] .trim-handles__grip')
+          ?.getBoundingClientRect();
+        if (!shade || !grip) return Infinity;
+        return Math.abs(shade.right - (grip.left + grip.width / 2));
+      });
+    await expect.poll(drift).toBeLessThan(2);
+    const box = await waveform(page).boundingBox();
+    if (!box) throw new Error('waveform has no box');
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3);
+    await page.mouse.wheel(120, 0);
+    await expect.poll(drift).toBeLessThan(2);
+  });
+
   test('@medium 375px handles and toolbar', async ({ page }) => {
     await serveAudio(page, buildWav({ ...TONE, tone: true }));
     await page.setViewportSize({ width: WIDTH_PHONE, height: HEIGHT_PHONE });
     await openSongStudio(page);
     await generateSong(page);
+    await openEditor(page);
     await dragSelect(page, 0.3, 0.7);
     await expect(tool(page, 'trim')).toHaveAttribute('aria-disabled', 'false');
 
@@ -484,6 +625,11 @@ test.describe('waveform editor and export', () => {
     }));
     expect(overflow.scroll).toBeLessThanOrEqual(overflow.client);
     await page.screenshot({ path: shotPath('mobile-375') });
+
+    for (const edge of ['start', 'end']) {
+      const box = await page.getByTestId(`trim-${edge}`).boundingBox();
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(MIN_TAP_PX);
+    }
 
     // Last on purpose: the toolbar and overflow checks above must pass before this known bug trips.
     const handles = page.locator('[part~="region-handle"]');

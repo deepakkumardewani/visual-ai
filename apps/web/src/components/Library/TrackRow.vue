@@ -18,15 +18,13 @@ import {
 } from './trackRow';
 import { computed, ref } from 'vue';
 
-import { useMotion } from '@/composables/useDashboardMotion';
-
 import { usePlayerStore } from '@/stores/player';
 
-import { cachedPeaks, placeholderPeaks } from '@/utils/peaks';
 import { createLogger } from '@/utils/logger';
 import { formatTimeCode } from '@/utils/timeCode';
 
 import CoverArt from '@/components/Audio/CoverArt.vue';
+import EqualiserBars from '@/components/Audio/EqualiserBars.vue';
 import WaveformStrip from '@/components/Audio/WaveformStrip.vue';
 
 const log = createLogger('track-row');
@@ -36,12 +34,6 @@ const MADE_DATE_FORMAT: Intl.DateTimeFormatOptions = {
   month: 'short',
   day: 'numeric',
 };
-/** Bars sample the peaks a few buckets apart so they move independently. */
-const EQ_BAR_OFFSETS = [0, 3, 6] as const;
-/** Static equaliser for paused or reduced motion. */
-const EQ_REST_LEVELS = [0.5, 1, 0.7] as const;
-const EQ_MIN_LEVEL = 0.35;
-
 const props = withDefaults(
   defineProps<{
     asset: MediaAssetDto;
@@ -65,7 +57,6 @@ const emit = defineEmits<{
 }>();
 
 const player = usePlayerStore();
-const { allowTransforms } = useMotion();
 
 /** Read once at mount: a later re-render (filter, sort) must not restart the reveal. */
 const isArriving = claimArrival(props.asset.id, props.asset.createdAt);
@@ -89,24 +80,6 @@ const playLabel = computed(() => `${isPlaying.value ? 'Pause' : 'Play'} ${props.
 const columnsClass = computed(() =>
   props.compact ? COMPACT_COLUMNS_CLASS : TRACK_ROW_COLUMNS_CLASS,
 );
-
-/** Decoded peaks when they carry signal; silence or no decode yet falls back to the seeded shape. */
-const eqPeaks = computed<readonly number[]>(() => {
-  if (!isPlaying.value) return [];
-  const decoded = cachedPeaks(props.asset.url);
-  if (decoded?.some((peak) => peak > 0)) return decoded;
-  return placeholderPeaks(coverSeed.value);
-});
-
-/** Follows the loaded track's peaks at the playhead, so the bars move with the audio (M7). */
-const eqLevels = computed<readonly number[]>(() => {
-  if (!isPlaying.value || !allowTransforms.value) return EQ_REST_LEVELS;
-  const peaks = eqPeaks.value;
-  const at = Math.floor(progress.value * (peaks.length - 1));
-  return EQ_BAR_OFFSETS.map((offset) =>
-    Math.max(EQ_MIN_LEVEL, Math.min(1, peaks[(at + offset) % peaks.length] ?? 0)),
-  );
-});
 
 function madeLabel(createdAt?: string): string {
   if (!createdAt) return '';
@@ -224,19 +197,12 @@ function onMore(event: MouseEvent) {
       "
       @click.stop="togglePlay"
     >
-      <span
+      <EqualiserBars
         v-if="isPlaying"
-        class="tw-inline-flex tw-h-3 tw-items-end tw-gap-0.5"
-        aria-hidden="true"
+        :url="asset.url"
+        :seed="coverSeed"
         data-testid="track-row-eq"
-      >
-        <span
-          v-for="(level, index) in eqLevels"
-          :key="index"
-          class="tw-block tw-h-full tw-w-0.5 tw-origin-bottom tw-rounded-full tw-bg-current tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo motion-reduce:tw-transition-none"
-          :style="{ transform: `scaleY(${level})` }"
-        />
-      </span>
+      />
       <svg v-else viewBox="0 0 24 24" class="tw-size-3.5" aria-hidden="true">
         <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
       </svg>
@@ -252,7 +218,14 @@ function onMore(event: MouseEvent) {
       :class="{ 'track-row-arrive-cover': isArriving }"
       @click.stop="togglePlay"
     >
-      <CoverArt :track="coverTrack" :kind="kind" size="list" playable :active="isCurrent" />
+      <CoverArt
+        :track="coverTrack"
+        :kind="kind"
+        size="list"
+        playable
+        :active="isCurrent"
+        :playing="isPlaying"
+      />
     </button>
     <span v-else :class="{ 'track-row-arrive-cover': isArriving }">
       <CoverArt :track="coverTrack" :kind="kind" size="player" show-kind />
@@ -267,13 +240,13 @@ function onMore(event: MouseEvent) {
         >
         <span
           v-if="compact && isCurrent"
-          class="tw-flex-none tw-text-[0.6875rem] tw-font-semibold tw-uppercase tw-tracking-widest tw-text-accent"
+          class="tw-flex-none tw-text-[0.6875rem] tw-font-semibold tw-uppercase tw-tracking-widest tw-text-accent-text"
           >{{ isPlaying ? 'Playing' : 'Paused' }}</span
         >
         <button
           type="button"
           class="tw-min-w-0 tw-truncate tw-rounded tw-border-0 tw-bg-transparent tw-p-0 tw-text-left tw-text-[0.9375rem] tw-font-semibold tw-underline-offset-4 tw-decoration-hairline hover:tw-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent active:tw-opacity-70"
-          :class="isCurrent ? 'tw-text-accent' : 'tw-text-ink-primary'"
+          :class="isCurrent ? 'tw-text-accent-text' : 'tw-text-ink-primary'"
           :title="asset.title"
           :aria-expanded="expanded"
           data-testid="track-row-title"

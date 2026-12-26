@@ -1,37 +1,65 @@
 import { randomUUID } from 'node:crypto';
 
-import { clerk } from '@clerk/testing/playwright';
 import { mergeTests, type Page } from '@playwright/test';
+import { FeatureType, type MediaAssetDto } from '@visual-ai/shared';
 
 import { test as mediaTest } from '../fixtures/media';
 import { expect, test as qaTest } from '../fixtures/qa';
 import { E2E_WEB_ORIGIN, requireEnv } from '../support/env';
 import { readCredits } from '../support/proPerksSeed';
+import {
+  expectLyrics,
+  fillSong,
+  generateButton,
+  lyricsPart,
+  modelPill,
+  openSongStudio,
+  resultRow,
+  SAVED_SONG,
+  SONG_COST,
+  STUB_ASSET_TITLE,
+  styleField,
+  writeLyrics,
+} from '../support/songStudio';
 
 const test = mergeTests(qaTest, mediaTest);
 
 const E2E_USER_ID = requireEnv('E2E_CLERK_USER_ID');
 const RUN = randomUUID().slice(0, 8);
-const USER_PROFILE_URL = /\/users\/user_/;
-const SONG_PATH = '/audio/song';
+const MUSIC_PATH = '/audio/music';
+const WIDTH_DESKTOP = 1440;
+const HEIGHT_DESKTOP = 900;
 const WIDTH_PHONE = 375;
 const HEIGHT_PHONE = 812;
 const MIN_TAP_PX = 44;
-const MAX_TAB_PRESSES = 40;
-// Minimax Music 2.6: ceil(0.15 USD x 200 credits per USD), independent of the app's cost function.
-const SONG_COST = 30;
-const STUB_ASSET_TITLE = 'E2E stub asset';
+const MAX_TAB_PRESSES = 60;
+/** Eight parts wrap the structure strip onto a second row, the tallest the start screen gets. */
+const FULL_SONG = ['Intro', 'Verse', 'Chorus', 'Verse', 'Chorus', 'Bridge', 'Chorus', 'Outro']
+  .map((part) => `[${part}]\nRain keeps time on the windscreen\nWe have got nowhere to be`)
+  .join('\n\n');
+const NO_STYLE_REASON = /Describe the style/;
 const NO_CREDITS_USED = 'No credits were used.';
 // Evidence PNGs land in the repo-level agent_docs/qa tree (playwright runs from apps/web).
 const shotPath = (name: string) => `../../agent_docs/qa/song-studio/${name}.png`;
 
+/** Not a song, so the Song studio still opens on its start screen. */
+const SAVED_MUSIC: MediaAssetDto = {
+  ...SAVED_SONG,
+  id: 'e2e-saved-music',
+  feature: FeatureType.MUSIC,
+  modelKey: 'LYRIA_2',
+  title: 'Rain on the tin roof',
+};
+
 const EXAMPLE_ROAD_TRIP = {
+  label: 'Road trip anthem',
   style: 'Indie rock, upbeat, windows down',
-  lyrics: '[Verse]\nMap folded on the dashboard',
+  verse: 'Map folded on the dashboard, sun low on the glass',
 };
 const EXAMPLE_LULLABY = {
+  label: 'Rainy night lullaby',
   style: 'Lo-fi piano, soft, sleepy',
-  lyrics: '[Verse]\nRain on the window, the city hums low',
+  verse: 'Rain on the window, the city hums low',
 };
 
 function songDraft() {
@@ -39,22 +67,6 @@ function songDraft() {
     style: `e2e dreamy synth-pop ${RUN}`,
     lyrics: `[Verse]\nNeon streets and quiet rain ${RUN}\n[Chorus]\nWe keep the lights on`,
   };
-}
-
-async function openSongStudio(page: Page) {
-  await Promise.all([
-    page.waitForResponse((res) => USER_PROFILE_URL.test(res.url()) && res.ok(), {
-      timeout: 30_000,
-    }),
-    page.goto(SONG_PATH),
-  ]);
-  await clerk.loaded({ page });
-  await expect(page.getByRole('heading', { name: 'Song studio' })).toBeVisible();
-}
-
-async function fillSong(page: Page, draft = songDraft()) {
-  await page.getByLabel('Style', { exact: true }).fill(draft.style);
-  await page.getByLabel('Lyrics', { exact: true }).fill(draft.lyrics);
 }
 
 function chipTotal(page: Page) {
@@ -107,7 +119,8 @@ async function stubSavedAsset(page: Page) {
 }
 
 test.describe('song studio', () => {
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page, mediaGenerationStub }) => {
+    await mediaGenerationStub.stubLibrary([SAVED_SONG]);
     await openSongStudio(page);
   });
 
@@ -125,12 +138,12 @@ test.describe('song studio', () => {
       userCreditsRemaining: remaining,
     });
 
-    await fillSong(page);
-    await expect(page.getByTestId('studio-cost')).toContainText(String(SONG_COST));
-    await page.getByTestId('studio-generate').click();
+    await fillSong(page, songDraft());
+    await expect(generateButton(page)).toContainText(String(SONG_COST));
+    await generateButton(page).click();
 
-    await expect(page.getByTestId('job-progress')).toBeVisible();
-    const card = page.getByTestId('result-card');
+    await expect(page.getByTestId('pending-row')).toBeVisible();
+    const card = resultRow(page);
     await expect(card).toBeVisible();
     await expect(card.getByRole('button', { name: `Play ${STUB_ASSET_TITLE}` })).toBeFocused();
     await expect(chipTotal(page)).toContainText(String(remaining + before.dailyCredits));
@@ -154,14 +167,14 @@ test.describe('song studio', () => {
       mediaGenerationStub.setVariant('insufficient', { required: SONG_COST, available: 7 });
       const before = await readCredits(E2E_USER_ID);
 
-      await fillSong(page);
-      await page.getByTestId('studio-generate').click();
+      await fillSong(page, songDraft());
+      await generateButton(page).click();
 
       const dialog = page.getByRole('dialog', { name: 'Low credits' });
       await expect(dialog).toBeVisible();
       await expect(dialog).toContainText(`${SONG_COST} credits are required`);
       await expect(dialog).toContainText('7 credits available');
-      await expect(page.getByTestId('result-card')).toHaveCount(0);
+      await expect(resultRow(page)).toHaveCount(0);
       expect(mediaGenerationStub.acceptedRequestCount()).toBe(0);
       expect(mediaGenerationStub.interceptedPosts()).toHaveLength(1);
       expect(await readCredits(E2E_USER_ID)).toEqual(before);
@@ -177,23 +190,31 @@ test.describe('song studio', () => {
     const before = await readCredits(E2E_USER_ID);
     await expect(chipTotal(page)).toContainText(String(before.credits + before.dailyCredits));
 
-    await fillSong(page);
-    await page.getByTestId('studio-generate').click();
+    await fillSong(page, songDraft());
+    await generateButton(page).click();
 
     const error = page.getByTestId('studio-error-state');
     await expect(error).toBeVisible();
     await expect(error).toContainText(NO_CREDITS_USED);
-    await expect(page.getByTestId('result-card')).toHaveCount(0);
+    await expect(resultRow(page)).toHaveCount(0);
     await expect(chipTotal(page)).toContainText(String(before.credits + before.dailyCredits));
     expect(await readCredits(E2E_USER_ID)).toEqual(before);
     await page.screenshot({ path: shotPath('failure-no-charge') });
+
+    // Edit prompt must reach the words even when their panel is collapsed.
+    const collapse = page.getByTestId('lyrics-collapse');
+    await collapse.click();
+    await expect(collapse).toHaveAttribute('aria-expanded', 'false');
+    await error.getByRole('button', { name: /edit/i }).click();
+    await expect(collapse).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByTestId('lyrics-input').first()).toBeFocused();
   });
 
   test('@high result appears in History and plays', async ({ page, mediaGenerationStub }) => {
     mediaGenerationStub.setVariant('success', { credits: SONG_COST });
-    await fillSong(page);
-    await page.getByTestId('studio-generate').click();
-    await expect(page.getByTestId('result-card')).toBeVisible();
+    await fillSong(page, songDraft());
+    await generateButton(page).click();
+    await expect(resultRow(page)).toBeVisible();
 
     // The History fetch is answered with the saved asset the stubbed job produced, so the list is stable.
     await stubSavedAsset(page);
@@ -210,51 +231,50 @@ test.describe('song studio', () => {
     await page.screenshot({ path: shotPath('history-plays') });
   });
 
-  test('@high empty state example fills the form', async ({ page }) => {
-    await expect(page.getByTestId('studio-empty-state')).toContainText(
-      'Describe a style and paste or write lyrics to make your first song.',
-    );
-    await expect(page.getByTestId('song-example-idea')).toHaveCount(3);
-    await expect(page.getByTestId('studio-generate')).toBeDisabled();
-    await expect(page.getByTestId('studio-reason')).toContainText('Describe the style');
+  test('@high first-run example fills the style and the lyrics', async ({
+    page,
+    mediaGenerationStub,
+  }) => {
+    await mediaGenerationStub.stubLibrary([]);
+    await openSongStudio(page);
+    const tries = page.getByTestId('studio-hero-tries');
+    await expect(tries.getByRole('button')).toHaveCount(3);
+    await expect(generateButton(page)).toBeDisabled();
+    await expect(generateButton(page)).toHaveAccessibleDescription(/Describe the style/);
 
-    await page.getByTestId('studio-empty-example').click();
-    await expect(page.getByLabel('Style', { exact: true })).toHaveValue(EXAMPLE_ROAD_TRIP.style);
-    await expect(page.getByLabel('Lyrics', { exact: true })).toHaveValue(
-      new RegExp(`^${EXAMPLE_ROAD_TRIP.lyrics.replace(/[[\]]/g, '\\$&')}`),
-    );
-    await expect(page.getByTestId('studio-generate')).toBeEnabled();
-
-    await page.getByTestId('song-example-idea').nth(1).click();
-    await expect(page.getByLabel('Style', { exact: true })).toHaveValue(EXAMPLE_LULLABY.style);
-    await expect(page.getByLabel('Lyrics', { exact: true })).toHaveValue(
-      new RegExp(`^${EXAMPLE_LULLABY.lyrics.replace(/[[\]]/g, '\\$&')}`),
-    );
+    for (const example of [EXAMPLE_ROAD_TRIP, EXAMPLE_LULLABY]) {
+      await tries.getByRole('button', { name: example.label }).click();
+      await expect(styleField(page)).toHaveValue(example.style);
+      await expect(lyricsPart(page, 'Verse 1')).toHaveValue(example.verse);
+      await expect(lyricsPart(page, 'Chorus')).not.toHaveValue('');
+      await expect(generateButton(page)).toBeEnabled();
+    }
     await page.screenshot({ path: shotPath('example-filled') });
   });
 
   test('@high keyboard-only compose and submit', async ({ page, mediaGenerationStub }) => {
     mediaGenerationStub.setVariant('success', { credits: SONG_COST });
     const draft = songDraft();
-    const style = page.getByLabel('Style', { exact: true });
-    const lyrics = page.getByLabel('Lyrics', { exact: true });
+    const style = styleField(page);
+    const blankPage = page.getByTestId('lyrics-input');
 
-    await style.focus();
+    await blankPage.focus();
+    await expect(blankPage).toHaveCSS('outline-style', 'solid');
+    await page.keyboard.type(draft.lyrics);
+    await tabUntilFocused(page, style);
     await expect(style).toHaveCSS('outline-style', 'solid');
     await page.keyboard.type(draft.style);
-    await tabUntilFocused(page, page.getByTestId('lyrics-input'));
-    await page.keyboard.type(draft.lyrics);
     await expect(style).toHaveValue(draft.style);
-    await expect(lyrics).toHaveValue(draft.lyrics);
+    await expectLyrics(page, draft.lyrics);
 
-    const generate = page.getByTestId('studio-generate');
+    const generate = generateButton(page);
     await tabUntilFocused(page, generate);
     await expect(generate).toBeEnabled();
     await page.keyboard.press('Enter');
 
-    await expect(page.getByTestId('result-card')).toBeVisible();
+    await expect(resultRow(page)).toBeVisible();
     await expect(
-      page.getByTestId('result-card').getByRole('button', { name: `Play ${STUB_ASSET_TITLE}` }),
+      resultRow(page).getByRole('button', { name: `Play ${STUB_ASSET_TITLE}` }),
     ).toBeFocused();
     expect(mediaGenerationStub.acceptedRequestCount()).toBe(1);
   });
@@ -262,7 +282,7 @@ test.describe('song studio', () => {
   test('@high 375px layout', async ({ page }) => {
     await page.setViewportSize({ width: WIDTH_PHONE, height: HEIGHT_PHONE });
     await openSongStudio(page);
-    await fillSong(page);
+    await fillSong(page, songDraft());
 
     const overflow = await page.evaluate(() => ({
       scroll: document.documentElement.scrollWidth,
@@ -270,13 +290,7 @@ test.describe('song studio', () => {
     }));
     expect(overflow.scroll).toBeLessThanOrEqual(overflow.client);
 
-    const targets = [
-      page.getByTestId('studio-generate'),
-      ...(await page.getByTestId('style-chip').all()),
-      ...(await page.getByTestId('lyrics-tag').all()),
-      ...(await page.getByTestId('song-example-idea').all()),
-    ];
-    expect(targets.length).toBeGreaterThan(10);
+    const targets = [generateButton(page), modelPill(page)];
     for (const target of targets) {
       const box = await target.boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(MIN_TAP_PX);
@@ -287,7 +301,7 @@ test.describe('song studio', () => {
   test('@medium draft survives reload', async ({ page }) => {
     const draft = songDraft();
     await fillSong(page, draft);
-    await expect(page.getByTestId('style-counter')).toHaveText(`${draft.style.length}/300`);
+    await expect(page.getByTestId('style-counter')).toHaveText(`${draft.style.length} / 300`);
     // The draft is written by a deep watcher; wait for it to reach storage before reloading.
     await expect
       .poll(() => page.evaluate(() => localStorage.getItem('visual-ai-media-draft')))
@@ -295,10 +309,52 @@ test.describe('song studio', () => {
 
     await openSongStudio(page);
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Song studio' })).toBeVisible();
 
-    await expect(page.getByLabel('Style', { exact: true })).toHaveValue(draft.style);
-    await expect(page.getByLabel('Lyrics', { exact: true })).toHaveValue(draft.lyrics);
-    await expect(page.getByTestId('studio-generate')).toBeEnabled();
+    await expect(styleField(page)).toHaveValue(draft.style);
+    await expect(lyricsPart(page, 'Verse 1')).toHaveValue(`Neon streets and quiet rain ${RUN}`);
+    await expect(lyricsPart(page, 'Chorus')).toHaveValue('We keep the lights on');
+    await expectLyrics(page, draft.lyrics);
+    await expect(generateButton(page)).toBeEnabled();
   });
+});
+
+test('@high the start screen keeps Generate and the examples above the player', async ({
+  page,
+  mediaGenerationStub,
+}) => {
+  await page.setViewportSize({ width: WIDTH_DESKTOP, height: HEIGHT_DESKTOP });
+  await mediaGenerationStub.stubLibrary([SAVED_MUSIC]);
+  await page.goto(MUSIC_PATH);
+  await page.getByTestId('track-row-play').first().click({ timeout: 30_000 });
+  const player = page.getByTestId('mini-player');
+  await expect(player).toBeVisible();
+
+  // In-app navigation, because a reload would close the player.
+  await page.getByTestId('nav-menu-audio').click();
+  await page.getByTestId('nav-menu-item-audio-song').click();
+  const tries = page.getByTestId('studio-hero-tries');
+  await expect(tries).toBeVisible();
+  await expect(modelPill(page).locator('img')).toBeVisible();
+  await expect(page.getByTestId('styles-toggle')).toHaveAttribute('aria-expanded', 'false');
+
+  const expectClearOfPlayer = async () => {
+    await expect
+      .poll(async () => {
+        const boxes = [generateButton(page), tries, player].map((item) => item.boundingBox());
+        const [generate, examples, bar] = await Promise.all(boxes);
+        if (!generate || !examples || !bar) throw new Error('The start screen is not laid out');
+        return bar.y - Math.max(generate.y + generate.height, examples.y + examples.height);
+      })
+      .toBeGreaterThan(0);
+  };
+  await expectClearOfPlayer();
+
+  await writeLyrics(page, FULL_SONG);
+  await expect(page.getByText(NO_STYLE_REASON).filter({ visible: true })).toBeVisible();
+  await expectClearOfPlayer();
+
+  await tries.getByRole('button', { name: EXAMPLE_ROAD_TRIP.label }).click();
+  await expect(generateButton(page)).toBeEnabled();
+  await expectClearOfPlayer();
+  expect(mediaGenerationStub.interceptedPosts()).toHaveLength(0);
 });

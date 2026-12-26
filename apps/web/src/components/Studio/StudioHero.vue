@@ -25,17 +25,17 @@ defineEmits<{ try: [prompt: string] }>();
 <template>
   <div
     data-testid="studio-hero"
-    class="tw-grid tw-flex-1 tw-place-items-center tw-bg-[radial-gradient(60%_50%_at_50%_38%,rgb(var(--tw-accent)/0.07),transparent_70%)] tw-px-4 tw-pb-10 tw-pt-7 md:tw-px-6 md:tw-pb-16 md:tw-pt-10"
+    class="hero tw-grid tw-flex-1 tw-place-items-center tw-bg-[radial-gradient(60%_50%_at_50%_38%,rgb(var(--tw-accent)/0.07),transparent_70%)] tw-px-4 tw-pb-10 tw-pt-7 md:tw-px-6 md:tw-pb-16 md:tw-pt-10 lg:tw-pt-[calc(1rem+var(--hero-slack)*0.32)]"
   >
     <div
-      class="tw-grid tw-w-full tw-max-w-[47.5rem] tw-gap-[1.125rem] tw-text-center"
+      class="tw-grid tw-w-full tw-max-w-[47.5rem] tw-gap-[1.125rem] tw-text-center lg:tw-gap-[calc(0.75rem+var(--hero-slack)*0.08)]"
       :class="{ 'hero-intro': intro }"
     >
-      <span class="tw-text-eyebrow tw-font-semibold tw-uppercase tw-text-accent">
+      <span class="tw-text-eyebrow tw-font-semibold tw-uppercase tw-text-accent-text">
         {{ eyebrow }}
       </span>
       <h1
-        class="tw-m-0 tw-font-display tw-text-[2rem] tw-font-normal tw-leading-[1.08] tw-tracking-[-0.015em] tw-text-ink-primary md:tw-text-[2.75rem]"
+        class="tw-m-0 tw-font-display tw-text-[2rem] tw-font-normal tw-leading-[1.08] tw-tracking-[-0.015em] tw-text-ink-primary md:tw-text-[2.75rem] lg:tw-text-[calc(2rem+var(--hero-slack)*0.16)]"
       >
         {{ heading }}
       </h1>
@@ -44,7 +44,7 @@ defineEmits<{ try: [prompt: string] }>();
       >
         {{ lede }}
       </p>
-      <div :[DOCK_SOURCE_ATTR]="''" class="tw-text-left">
+      <div :[DOCK_SOURCE_ATTR]="''" class="tw-min-w-0 tw-text-left">
         <slot />
       </div>
       <div
@@ -68,6 +68,16 @@ defineEmits<{ try: [prompt: string] }>();
 </template>
 
 <style scoped lang="scss">
+// Spare height above the bottom player, 0 to 4.75rem: at 1440x900 it is all there without the
+// player and none with it. The heading area gives it up first, so Generate is never covered.
+.hero {
+  --hero-slack: clamp(
+    0rem,
+    100dvh - var(--app-header-h, 4rem) - var(--tw-player-offset, 0px) - 47.5rem,
+    4.75rem
+  );
+}
+
 @keyframes hero-arrive {
   from {
     opacity: 0;

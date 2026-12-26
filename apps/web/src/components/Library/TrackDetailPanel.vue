@@ -324,7 +324,7 @@ const ICON_BUTTON =
     >
       <div class="tw-flex tw-items-center tw-justify-between tw-gap-2">
         <p
-          class="tw-m-0 tw-text-[0.6875rem] tw-font-semibold tw-uppercase tw-tracking-[0.18em] tw-text-accent"
+          class="tw-m-0 tw-text-[0.6875rem] tw-font-semibold tw-uppercase tw-tracking-[0.18em] tw-text-accent-text"
         >
           Lyrics
         </p>
@@ -362,7 +362,7 @@ const ICON_BUTTON =
         >
           <h4
             v-if="section.label"
-            class="tw-m-0 tw-mb-1 tw-text-[0.6875rem] tw-font-semibold tw-uppercase tw-tracking-[0.14em] tw-text-accent"
+            class="tw-m-0 tw-mb-1 tw-text-[0.6875rem] tw-font-semibold tw-uppercase tw-tracking-[0.14em] tw-text-accent-text"
           >
             {{ section.label }}
           </h4>

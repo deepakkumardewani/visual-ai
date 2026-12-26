@@ -3,7 +3,7 @@ import { getModelDefinition, type TtsTagNode } from '@visual-ai/shared';
 import { computed } from 'vue';
 
 import AppModal from '@/components/AppModal.vue';
-import { tagLabel } from '@/components/Speech/TagChipNode';
+import { tagLabel } from '@/components/Speech/cueLabels';
 
 import type { PendingSwitch } from '@/composables/useTtsEditor';
 

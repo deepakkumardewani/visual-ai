@@ -14,7 +14,16 @@ const ENABLED: Props = {
   normalized: false,
 };
 
-const LABELS = ['Trim', 'Cut', 'Fade in', 'Fade out', 'Normalize', 'Undo', 'Redo', 'Reset'];
+const LABELS = [
+  'Trim',
+  'Cut',
+  'Fade in selection',
+  'Fade out selection',
+  'Normalize',
+  'Undo',
+  'Redo',
+  'Reset',
+];
 const IDS = ['trim', 'cut', 'fade-in', 'fade-out', 'normalize', 'undo', 'redo', 'reset'];
 
 function render(props: Partial<Props> = {}) {

@@ -6,7 +6,15 @@ import { useHistoryStore } from '@/stores/history';
 import type { PlayerTrack } from '@/stores/player';
 
 import { useFetch } from '@/composables/useFetch';
-import { outputDuration, outputSampleCount, type EditState } from '@/utils/audioEditMath';
+import {
+  DEFAULT_GAIN_DB,
+  DEFAULT_SPEED,
+  gainDbOf,
+  outputDuration,
+  outputSampleCount,
+  speedOf,
+  type EditState,
+} from '@/utils/audioEditMath';
 import { createLogger } from '@/utils/logger';
 import { encodeWav, wavByteLength } from '@/utils/wavEncoder';
 import type { Mp3EncodeRequest, Mp3WorkerMessage } from '@/workers/mp3-encoder.worker';
@@ -30,6 +38,10 @@ const BITS_PER_BYTE = 8;
 const ESTIMATE_SAMPLE_RATE = 44100;
 /** Normalized output peaks here, a little under full scale so lossy encoding cannot clip. */
 const NORMALIZE_PEAK = 0.98;
+/** Amplitude ratio per decibel is 10^(dB / 20). */
+const DB_PER_AMPLITUDE_DECADE = 20;
+/** Boosted samples above this bend towards full scale instead of clipping flat. */
+const SOFT_CLIP_KNEE = 0.8;
 const HTTP_CONFLICT = 409;
 const MIME_BY_FORMAT: Record<ExportFormat, string> = {
   mp3: 'audio/mpeg',
@@ -87,7 +99,39 @@ function peakOf(channels: Float32Array[]): number {
   return peak;
 }
 
-/** Renders the non-destructive edit model to PCM: kept segments joined, fades applied, then normalized. */
+function softClip(sample: number): number {
+  const level = Math.abs(sample);
+  if (level <= SOFT_CLIP_KNEE) return sample;
+  const headroom = 1 - SOFT_CLIP_KNEE;
+  return (
+    Math.sign(sample) * (SOFT_CLIP_KNEE + headroom * Math.tanh((level - SOFT_CLIP_KNEE) / headroom))
+  );
+}
+
+function applyGain(channels: Float32Array[], gainDb: number) {
+  if (gainDb === DEFAULT_GAIN_DB) return;
+  const gain = 10 ** (gainDb / DB_PER_AMPLITUDE_DECADE);
+  for (const channel of channels) {
+    for (let i = 0; i < channel.length; i++) {
+      channel[i] = gain > 1 ? softClip(channel[i] * gain) : channel[i] * gain;
+    }
+  }
+}
+
+/** Linear resampling to `length` samples, like a tape played faster or slower: pitch follows. */
+function resample(channel: Float32Array, speed: number, length: number): Float32Array {
+  const out = new Float32Array(length);
+  const last = channel.length - 1;
+  for (let i = 0; i < length; i++) {
+    const position = Math.min(i * speed, last);
+    const index = Math.floor(position);
+    const next = channel[Math.min(index + 1, last)];
+    out[i] = channel[index] + (next - channel[index]) * (position - index);
+  }
+  return out;
+}
+
+/** Renders the edit model to PCM: segments joined, then fades, normalize, volume and speed. */
 export function renderEdit(source: DecodedPcm, edit: EditState): DecodedPcm {
   const { sampleRate } = source;
   const offsets: number[] = [];
@@ -111,7 +155,11 @@ export function renderEdit(source: DecodedPcm, edit: EditState): DecodedPcm {
     const gain = NORMALIZE_PEAK / peak;
     for (const channel of channels) for (let i = 0; i < channel.length; i++) channel[i] *= gain;
   }
-  return { channels, sampleRate };
+  applyGain(channels, gainDbOf(edit));
+  const speed = speedOf(edit);
+  if (speed === DEFAULT_SPEED) return { channels, sampleRate };
+  const length = outputSampleCount(edit, sampleRate);
+  return { channels: channels.map((channel) => resample(channel, speed, length)), sampleRate };
 }
 
 async function decodeTrack(src: string): Promise<DecodedPcm> {
@@ -208,7 +256,9 @@ export function useAudioExport(source: AudioExportSource, options: AudioExportOp
   }
 
   async function render(format: ExportFormat, id: number): Promise<ExportResult> {
-    if (exceedsPcmCap(sourceDuration.value)) throw new ExportError(EXPORT_TOO_LONG_COPY);
+    // A slowed-down edit can be longer than its source, so both lengths count.
+    const longest = Math.max(sourceDuration.value, outputDuration(edit.value));
+    if (exceedsPcmCap(longest)) throw new ExportError(EXPORT_TOO_LONG_COPY);
     const decoded = await decode(track.value.src);
     if (id !== runId) throw new ExportCancelled();
     const bytes = decoded.channels.reduce((sum, channel) => sum + channel.byteLength, 0);

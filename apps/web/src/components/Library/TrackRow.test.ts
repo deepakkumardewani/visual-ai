@@ -217,6 +217,22 @@ describe('TrackRow', () => {
     }
   });
 
+  it('shows a pause mark on the compact sleeve while playing and a play mark once paused', async () => {
+    const player = usePlayerStore();
+    const asset = makeAsset();
+    player.track = toPlayerTrack(asset);
+    player.status = 'playing';
+    const wrapper = mountRow({ asset, compact: true });
+    const shownGlyph = () =>
+      wrapper.get('[data-testid="cover-art-play"] [data-shown="true"]').attributes('data-glyph');
+
+    expect(shownGlyph()).toBe('pause');
+
+    player.status = 'paused';
+    await wrapper.vm.$nextTick();
+    expect(shownGlyph()).toBe('play');
+  });
+
   it('uses decoded peaks when they carry signal', async () => {
     const peaks = await import('@/utils/peaks');
     vi.mocked(peaks.cachedPeaks).mockReturnValueOnce([1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);

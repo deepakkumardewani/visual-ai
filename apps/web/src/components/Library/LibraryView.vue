@@ -51,6 +51,10 @@ const props = withDefaults(
     hideTypeTabs?: boolean;
     /** Pane heading, e.g. "Your music". */
     title?: string;
+    /** Names what this library's items are searched by. */
+    searchPlaceholder?: string;
+    /** The host shows a job in `top`, so "nothing here yet" would contradict it. */
+    hideEmpty?: boolean;
   }>(),
   {
     preset: 'all',
@@ -58,6 +62,8 @@ const props = withDefaults(
     layout: 'wall',
     hideTypeTabs: false,
     title: 'Library',
+    searchPlaceholder: 'Search titles, prompts, lyrics',
+    hideEmpty: false,
   },
 );
 
@@ -70,7 +76,11 @@ const emit = defineEmits<{
   reuse: [asset: MediaAssetDto];
 }>();
 
-defineSlots<{ tabs?: () => unknown }>();
+defineSlots<{
+  tabs?: () => unknown;
+  /** Above the list, outside its cross-fade: a studio's running or failed job. */
+  top?: (actions: { openMenu: typeof openMenu; setFavorite: typeof setFavorite }) => unknown;
+}>();
 
 const historyStore = useHistoryStore();
 const userStore = useUserStore();
@@ -378,7 +388,7 @@ const FIELD_CLASS =
             v-model="search"
             type="search"
             data-testid="library-search"
-            placeholder="Search titles, prompts, lyrics"
+            :placeholder="searchPlaceholder"
             autocomplete="off"
             class="tw-w-full tw-pl-10 tw-pr-10 sm:tw-w-[12.5rem] md:tw-w-[16rem] [&::-webkit-search-cancel-button]:tw-hidden"
             :class="FIELD_CLASS"
@@ -448,6 +458,8 @@ const FIELD_CLASS =
       </div>
     </header>
 
+    <slot name="top" :open-menu="openMenu" :set-favorite="setFavorite" />
+
     <Transition
       mode="out-in"
       enter-active-class="tw-transition-opacity tw-duration-studio-base tw-ease-studio-out-expo motion-reduce:tw-duration-fast"
@@ -466,7 +478,7 @@ const FIELD_CLASS =
         </div>
 
         <LibraryEmpty
-          v-else-if="state !== 'list'"
+          v-else-if="state !== 'list' && !(hideEmpty && state === 'empty')"
           :state="state"
           :tab="emptyTab"
           :compact="compact"

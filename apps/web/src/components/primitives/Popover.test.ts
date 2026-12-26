@@ -347,6 +347,59 @@ describe('Popover', () => {
       expect(available).toBe(panel.style.maxHeight);
     });
 
+    describe('side and header clearance', () => {
+      const VIEWPORT_HEIGHT = 900;
+      const HEADER_HEIGHT = 64;
+      /** Taller than the 363px below the trigger, shorter than the 403px above it. */
+      const SCROLLING_PANEL_HEIGHT = 390;
+
+      /** Opens a panel of `panelHeight` under a 30px trigger at `triggerTop`, in a 900px window. */
+      const openAt = async (
+        triggerTop: number,
+        panelHeight: number,
+        placement: 'bottom-start' | 'top-start' = 'bottom-start',
+      ) => {
+        vi.stubGlobal('innerHeight', VIEWPORT_HEIGHT);
+        document.documentElement.style.setProperty('--app-header-h', `${HEADER_HEIGHT}px`);
+        vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(panelHeight);
+        const wrapper = mount(Popover, {
+          attachTo: document.body,
+          props: { placement },
+          slots: { trigger: '<span>Open</span>', default: '<p>Panel</p>' },
+        });
+        activeWrapper = wrapper;
+        vi.spyOn(wrapper.element, 'getBoundingClientRect').mockReturnValue(
+          rect(triggerTop, triggerTop + 30),
+        );
+        await wrapper.get('button').trigger('click');
+        await nextTick();
+        const { top, maxHeight } = (getDialog() as HTMLElement).style;
+        return { top: Number.parseFloat(top), maxHeight: Number.parseFloat(maxHeight) };
+      };
+
+      afterEach(() => document.documentElement.style.removeProperty('--app-header-h'));
+
+      it('stays below and scrolls while there is comfortable room, even if the panel fits above', async () => {
+        const { top, maxHeight } = await openAt(483, SCROLLING_PANEL_HEIGHT);
+        expect(top).toBe(521);
+        expect(top + maxHeight).toBeLessThanOrEqual(VIEWPORT_HEIGHT);
+      });
+
+      it('flips up when the space below is cramped', async () => {
+        expect((await openAt(700, 300)).top).toBe(392);
+      });
+
+      it('never lets an upward panel cover the header', async () => {
+        const { top, maxHeight } = await openAt(700, 2000);
+        expect(top).toBeGreaterThanOrEqual(HEADER_HEIGHT);
+        expect(top + maxHeight).toBeLessThanOrEqual(700);
+      });
+
+      it('drops a top-start panel below when it only fits there', async () => {
+        expect((await openAt(200, 300, 'top-start')).top).toBe(238);
+      });
+    });
+
     it('contains overscroll so scrolling the panel does not scroll the page', async () => {
       await mountOpen();
       expect(getDialog()?.classList.contains('tw-overscroll-contain')).toBe(true);

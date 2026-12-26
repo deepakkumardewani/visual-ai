@@ -1,11 +1,23 @@
 <script setup lang="ts">
-import type { MediaModelKey } from '@visual-ai/shared';
+import {
+  MODEL_REGISTRY,
+  TTS_VOICES,
+  type MediaModelKey,
+  type SpeechModelKey,
+} from '@visual-ai/shared';
 import { computed } from 'vue';
 
 import { formatTimeCode } from '@/utils/timeCode';
 import CreditCostBadge from '@/components/primitives/CreditCostBadge.vue';
 import ProviderIcon from '@/components/primitives/ProviderIcon.vue';
 import SegmentedControl from '@/components/primitives/SegmentedControl.vue';
+import {
+  CUE_GROUP_LABELS,
+  cueGroups,
+  cueLabel,
+  groupedTagItems,
+} from '@/components/Speech/cueLabels';
+import VoiceMiniCard from '@/components/Speech/VoiceMiniCard.vue';
 import {
   AUTO_LENGTH,
   creditsFor,
@@ -24,6 +36,7 @@ import {
 import type { Model } from '@/types/model';
 
 import { getProviderDisplayName } from '@/utils/models';
+import { voiceDisplayName } from '@/utils/voiceTraits';
 
 const props = withDefaults(
   defineProps<{
@@ -50,11 +63,16 @@ const cost = computed(() =>
   creditsFor(props.modelKey, { lengthSec: lengthSec.value, draft: props.draft }),
 );
 const costSuffix = computed(() => {
-  if (lengthSec.value === undefined) return '';
+  if (lengthSec.value === undefined) return props.draft.textChars ? ' for this script' : '';
   const time = formatTimeCode(lengthSec.value);
   return length.value === AUTO_LENGTH ? ` for Auto (${time})` : ` for ${time}`;
 });
 const rows = computed(() => specRows(props.modelKey));
+const voiceCatalog = computed(() => MODEL_REGISTRY[props.modelKey].media?.voices);
+const voices = computed(() => (voiceCatalog.value ? TTS_VOICES[voiceCatalog.value] : []));
+const cues = computed(() =>
+  voiceCatalog.value ? cueGroups(groupedTagItems(props.modelKey as SpeechModelKey)) : [],
+);
 const limitTag = computed(() => headlineLimit(props.modelKey));
 const notes = computed(() => draftNotes(props.modelKey, props.draft));
 const flaggedNotes = computed(() => notes.value.filter((note) => note.tone !== 'carry'));
@@ -70,7 +88,7 @@ const flaggedNotes = computed(() => notes.value.filter((note) => note.tone !== '
       <span
         class="tw-grid tw-size-12 tw-shrink-0 tw-place-items-center tw-rounded-card tw-bg-surface-2 tw-ring-1 tw-ring-inset tw-ring-hairline"
       >
-        <ProviderIcon :provider="model.provider" />
+        <ProviderIcon :provider="model.provider" :glyph="voiceCatalog ? 'voice' : undefined" />
       </span>
       <span class="tw-text-eyebrow tw-font-semibold tw-uppercase tw-text-accent">
         {{ getProviderDisplayName(model.provider) }}
@@ -178,6 +196,60 @@ const flaggedNotes = computed(() => notes.value.filter((note) => note.tone !== '
       </template>
       <span v-else class="tw-text-ink-primary">Priced when your input is ready</span>
     </p>
+
+    <section
+      v-if="voiceCatalog"
+      :aria-labelledby="`media-model-voices-${modelKey}`"
+      class="tw-flex tw-flex-col tw-gap-2 tw-border-0 tw-border-t tw-border-solid tw-border-hairline tw-pt-4"
+      data-testid="media-model-voices"
+    >
+      <h3
+        :id="`media-model-voices-${modelKey}`"
+        class="tw-m-0 tw-font-body tw-text-body-sm tw-font-medium tw-text-ink-muted"
+      >
+        {{ voices.length }} {{ voices.length === 1 ? 'voice' : 'voices' }}
+      </h3>
+      <ul class="tw-m-0 tw-grid tw-list-none tw-gap-2 tw-p-0 sm:tw-grid-cols-2">
+        <li v-for="entry in voices" :key="entry.id" class="tw-min-w-0">
+          <VoiceMiniCard
+            :catalog="voiceCatalog"
+            :voice-id="entry.id"
+            :name="voiceDisplayName(entry.id)"
+            :model-name="model.title"
+          />
+        </li>
+      </ul>
+    </section>
+
+    <section
+      v-if="cues.length"
+      :aria-labelledby="`media-model-cues-${modelKey}`"
+      class="tw-flex tw-flex-col tw-gap-2 tw-border-0 tw-border-t tw-border-solid tw-border-hairline tw-pt-4"
+      data-testid="media-model-cues"
+    >
+      <h3
+        :id="`media-model-cues-${modelKey}`"
+        class="tw-m-0 tw-font-body tw-text-body-sm tw-font-medium tw-text-ink-muted"
+      >
+        Cues it performs
+      </h3>
+      <dl
+        class="tw-m-0 tw-grid tw-grid-cols-[minmax(0,5.5rem)_minmax(0,1fr)] tw-gap-x-4 tw-gap-y-2.5 tw-text-body-sm"
+      >
+        <template v-for="{ group, entries } in cues" :key="group">
+          <dt class="tw-leading-6 tw-text-ink-muted">{{ CUE_GROUP_LABELS[group] }}</dt>
+          <dd class="tw-m-0 tw-flex tw-flex-wrap tw-gap-1.5">
+            <span
+              v-for="{ item } in entries"
+              :key="item.key"
+              class="tw-inline-flex tw-min-h-6 tw-items-center tw-rounded-lg tw-bg-surface-2 tw-px-2 tw-text-ink-primary"
+            >
+              {{ cueLabel(item) }}
+            </span>
+          </dd>
+        </template>
+      </dl>
+    </section>
 
     <ul
       v-if="showDraftNotes && flaggedNotes.length"

@@ -5,20 +5,32 @@ import {
   EDIT_HISTORY_LIMIT,
   MIN_REGION_SEC,
   addFade,
+  clampKeptBounds,
   commit,
   computePeaks,
   createEditState,
   createHistory,
   cut,
+  edgeFadeSeconds,
+  keptBounds,
+  keptDuration,
+  maxEdgeFadeSeconds,
   nextPlayableTime,
   normalizeRegion,
   outputDuration,
   outputSampleCount,
   overlapsKept,
   redo,
+  removedRanges,
+  setEdgeFade,
+  setGainDb,
+  setKeptBounds,
   setNormalize,
+  setSpeed,
+  stepOverCut,
   trim,
   undo,
+  type EditState,
 } from '@/utils/audioEditMath';
 
 const SAMPLE_RATE = 44100;
@@ -306,5 +318,206 @@ describe('computePeaks', () => {
 
   it('returns a single zero bucket for empty samples', () => {
     expect(computePeaks(new Float32Array(0))).toEqual([0]);
+  });
+});
+
+describe('trim handles', () => {
+  const EMPTY = cut(createEditState(10), { start: 0, end: 10 });
+
+  it('reports the outer kept edges, or null once everything is removed', () => {
+    expect(keptBounds(cut(createEditState(10), { start: 0, end: 2 }))).toEqual({
+      start: 2,
+      end: 10,
+    });
+    expect(keptBounds(EMPTY)).toBeNull();
+  });
+
+  it('moves an edge in and back out again', () => {
+    const trimmed = setKeptBounds(createEditState(10), { start: 2, end: 8 });
+    expect(trimmed.segments).toEqual([{ start: 2, end: 8 }]);
+    expect(setKeptBounds(trimmed, { start: 1, end: 9 }).segments).toEqual([{ start: 1, end: 9 }]);
+  });
+
+  it('keeps a gap cut from the middle', () => {
+    const state = cut(createEditState(10), { start: 4, end: 6 });
+    expect(removedRanges(setKeptBounds(state, { start: 1, end: 9 }), 10)).toEqual([
+      { start: 0, end: 1 },
+      { start: 4, end: 6 },
+      { start: 9, end: 10 },
+    ]);
+  });
+
+  it('carries the start and end fades along with the edges', () => {
+    const faded = setEdgeFade(setEdgeFade(createEditState(10), 'in', 1.5), 'out', 3);
+    const moved = setKeptBounds(faded, { start: 1, end: 8 });
+    expect(moved.fades).toEqual([
+      { kind: 'in', start: 1, end: 2.5 },
+      { kind: 'out', start: 5, end: 8 },
+    ]);
+  });
+
+  it('returns the same state when nothing moved or nothing is kept', () => {
+    const state = createEditState(10);
+    expect(setKeptBounds(state, { start: 0, end: 10 })).toBe(state);
+    expect(setKeptBounds(EMPTY, { start: 1, end: 2 })).toBe(EMPTY);
+  });
+
+  it('never lets the handles cross or leave the file', () => {
+    const state = createEditState(10);
+    expect(clampKeptBounds(state, { start: 12, end: 10 }, 10)).toEqual({
+      start: 10 - MIN_REGION_SEC,
+      end: 10,
+    });
+    expect(clampKeptBounds(state, { start: 0, end: -4 }, 10)).toEqual({
+      start: 0,
+      end: MIN_REGION_SEC,
+    });
+    expect(clampKeptBounds(state, { start: -3, end: 14 }, 10)).toEqual({ start: 0, end: 10 });
+  });
+});
+
+describe('edge fades', () => {
+  it('replaces every fade at that edge, including one made from a selection', () => {
+    const state = addFade(createEditState(10), 'in', { start: 0, end: 4 });
+    expect(edgeFadeSeconds(state, 'in')).toBe(4);
+    const next = setEdgeFade(state, 'in', 1.5);
+    expect(next.fades).toEqual([{ kind: 'in', start: 0, end: 1.5 }]);
+    expect(setEdgeFade(next, 'in', 0).fades).toEqual([]);
+  });
+
+  it('leaves fades in the middle alone', () => {
+    const state = addFade(createEditState(10), 'out', { start: 4, end: 5 });
+    expect(edgeFadeSeconds(state, 'out')).toBe(0);
+    expect(setEdgeFade(state, 'out', 2).fades).toHaveLength(2);
+  });
+
+  it('fits inside the kept part', () => {
+    const state = setKeptBounds(createEditState(10), { start: 0, end: 2 });
+    expect(maxEdgeFadeSeconds(state, 'out')).toBe(2);
+    expect(edgeFadeSeconds(setEdgeFade(state, 'out', 9), 'out')).toBe(2);
+  });
+
+  it('does nothing once everything is removed', () => {
+    const empty = cut(createEditState(10), { start: 0, end: 10 });
+    expect(setEdgeFade(empty, 'in', 2)).toBe(empty);
+    expect(maxEdgeFadeSeconds(empty, 'in')).toBe(0);
+  });
+});
+
+describe('volume and speed', () => {
+  it('speed changes the output length but not how much is kept', () => {
+    const state = setSpeed(createEditState(10), 2);
+    expect(keptDuration(state)).toBe(10);
+    expect(outputDuration(state)).toBe(5);
+    expect(outputSampleCount(state, SAMPLE_RATE)).toBe(5 * SAMPLE_RATE);
+  });
+
+  it('volume leaves the length alone', () => {
+    expect(outputDuration(setGainDb(createEditState(10), 6))).toBe(10);
+  });
+});
+
+describe('trim handles keep what the user already did', () => {
+  const FILE = createEditState(100);
+  const start = (state: EditState, to: number) =>
+    setKeptBounds(state, { start: to, end: keptBounds(state)!.end });
+  const end = (state: EditState, to: number) =>
+    setKeptBounds(state, { start: keptBounds(state)!.start, end: to });
+
+  it('keeps a selection fade in when the start handle reaches or enters it', () => {
+    const state = addFade(FILE, 'in', { start: 5, end: 8 });
+    expect(start(state, 5).fades).toEqual([{ kind: 'in', start: 5, end: 8 }]);
+    expect(start(state, 6).fades).toEqual([{ kind: 'in', start: 6, end: 8 }]);
+    expect(start(start(start(state, 5), 6), 0).fades).toEqual([{ kind: 'in', start: 5, end: 8 }]);
+  });
+
+  it('keeps a selection fade out when the end handle reaches it', () => {
+    const state = addFade(FILE, 'out', { start: 80, end: 90 });
+    expect(end(state, 90).fades).toEqual([{ kind: 'out', start: 80, end: 90 }]);
+    expect(end(end(state, 85), 100).fades).toEqual([{ kind: 'out', start: 80, end: 90 }]);
+  });
+
+  it('leaves a long fade in alone when only the end handle moves', () => {
+    const state = addFade(FILE, 'in', { start: 0, end: 30 });
+    expect(end(state, 99).fades).toEqual([{ kind: 'in', start: 0, end: 30 }]);
+    expect(start(state, 10).fades).toEqual([{ kind: 'in', start: 10, end: 40 }]);
+  });
+
+  it('gives edge fades their full length back after a very short trim', () => {
+    const state = setEdgeFade(setEdgeFade(FILE, 'in', 4), 'out', 6);
+    const short = start(state, 98);
+    expect(short.fades).toEqual([
+      { kind: 'in', start: 98, end: 100 },
+      { kind: 'out', start: 98, end: 100 },
+    ]);
+    expect(start(short, 0).fades).toEqual([
+      { kind: 'in', start: 0, end: 4 },
+      { kind: 'out', start: 94, end: 100 },
+    ]);
+  });
+
+  it('brings back a fade the handle passed completely', () => {
+    const state = addFade(FILE, 'out', { start: 5, end: 8 });
+    expect(start(state, 20).fades).toEqual([]);
+    expect(start(start(state, 20), 0).fades).toEqual([{ kind: 'out', start: 5, end: 8 }]);
+  });
+
+  it.each([
+    ['start', (state: EditState) => start(start(state, 40), 0)],
+    ['end', (state: EditState) => end(end(state, 10), 100)],
+    ['start, stopping inside the cut', (state: EditState) => start(start(state, 25), 0)],
+  ])('keeps a middle cut removed when the %s handle passes it and returns', (_edge, move) => {
+    const state = cut(FILE, { start: 20, end: 30 });
+    expect(move(state).segments).toEqual([
+      { start: 0, end: 20 },
+      { start: 30, end: 100 },
+    ]);
+  });
+
+  it('keeps edits made between two drags', () => {
+    const trimmed = start(cut(FILE, { start: 20, end: 30 }), 40);
+    const edited = addFade(cut(trimmed, { start: 60, end: 70 }), 'in', { start: 50, end: 55 });
+    const back = start(edited, 0);
+    expect(back.segments).toEqual([
+      { start: 0, end: 20 },
+      { start: 30, end: 60 },
+      { start: 70, end: 100 },
+    ]);
+    expect(back.fades).toEqual([{ kind: 'in', start: 50, end: 55 }]);
+  });
+
+  it('keeps a middle cut that the Trim tool hid', () => {
+    const state = trim(cut(FILE, { start: 20, end: 30 }), { start: 40, end: 80 });
+    expect(start(state, 0).segments).toEqual([
+      { start: 0, end: 20 },
+      { start: 30, end: 80 },
+    ]);
+  });
+
+  it('a start fade never lands in the middle after a cut at the start', () => {
+    const state = cut(setEdgeFade(start(FILE, 10), 'in', 5), { start: 10, end: 12 });
+    expect(state.fades).toEqual([{ kind: 'in', start: 12, end: 15 }]);
+    expect(start(state, 0).fades).toEqual([{ kind: 'in', start: 0, end: 3 }]);
+  });
+
+  it('replaces a partly hidden fade instead of stacking a second one', () => {
+    const state = start(addFade(FILE, 'in', { start: 5, end: 8 }), 6);
+    expect(addFade(state, 'in', { start: 6, end: 8 }).fades).toEqual([
+      { kind: 'in', start: 6, end: 8 },
+    ]);
+    expect(setEdgeFade(state, 'in', 0).fades).toEqual([]);
+  });
+
+  it('changes nothing when a handle stops inside the cut it already sits against', () => {
+    const state = start(cut(FILE, { start: 20, end: 30 }), 30);
+    expect(start(state, 25)).toBe(state);
+  });
+
+  it('steps an edge over the cut it sits against, in both directions', () => {
+    const state = cut(FILE, { start: 20, end: 30 });
+    expect(stepOverCut(start(state, 40), 'start', 39)).toBe(39);
+    expect(stepOverCut(start(state, 30), 'start', 29)).toBeCloseTo(19.9, 5);
+    expect(stepOverCut(end(state, 20), 'end', 21)).toBeCloseTo(30.1, 5);
+    expect(stepOverCut(state, 'start', 25)).toBe(25);
   });
 });

@@ -1,14 +1,10 @@
 import { mount } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import { SONG_LYRICS_LIMITS, SONG_PROMPT_LIMITS } from '@visual-ai/shared';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import SongComposer from '@/components/Song/SongComposer.vue';
-import {
-  SONG_EXAMPLE_IDEAS,
-  SONG_STYLE_CHIPS,
-  songDisabledReason,
-} from '@/components/Song/songPresets';
+import { SONG_STYLE_TAGS, songDisabledReason } from '@/components/Song/songPresets';
 
 const VALID_PROMPT = 'warm indie folk';
 const VALID_LYRICS = '[Verse]\nsome words here';
@@ -19,6 +15,10 @@ const mountComposer = (prompt = '', lyrics = '') => {
     props: {
       prompt,
       lyrics,
+      mode: 'write' as const,
+      modelLabel: 'Minimax Music 2.6',
+      provider: 'Minimax',
+      cost: 6,
       'onUpdate:prompt': (value: string) => wrapper.setProps({ prompt: value }),
       'onUpdate:lyrics': (value: string) => wrapper.setProps({ lyrics: value }),
     },
@@ -62,19 +62,15 @@ describe('songDisabledReason', () => {
 });
 
 describe('SongComposer', () => {
-  it('shows the style counter as used of max', () => {
-    const wrapper = mountComposer('12 chars....');
-    expect(wrapper.get('[data-testid="style-counter"]').text()).toBe(
-      `12/${SONG_PROMPT_LIMITS.max}`,
-    );
-  });
+  beforeEach(() => sessionStorage.clear());
 
-  it('switches the style counter to the limit style at the max length', async () => {
-    const wrapper = mountComposer('a'.repeat(SONG_PROMPT_LIMITS.max - 1));
+  it('shows the style counter and marks it at the max length', async () => {
+    const wrapper = mountComposer('12 chars....');
     const counter = wrapper.get('[data-testid="style-counter"]');
-    expect(counter.classes()).not.toContain('counter--limit');
+    expect(counter.text()).toBe(`12 / ${SONG_PROMPT_LIMITS.max}`);
+    expect(counter.classes()).not.toContain('tw-text-error');
     await wrapper.setProps({ prompt: 'a'.repeat(SONG_PROMPT_LIMITS.max) });
-    expect(counter.classes()).toContain('counter--limit');
+    expect(counter.classes()).toContain('tw-text-error');
   });
 
   it('caps the style input at the prompt limit', () => {
@@ -89,24 +85,40 @@ describe('SongComposer', () => {
     expect(wrapper.emitted('update:prompt')!.at(-1)).toEqual(['jazz']);
   });
 
-  it('fills the style field when a chip is picked', async () => {
-    const wrapper = mountComposer();
-    await wrapper.findAll('[data-testid="style-chip"]')[3]!.trigger('click');
-    const input = wrapper.get('[data-testid="style-input"]').element as HTMLInputElement;
-    expect(input.value).toBe(SONG_STYLE_CHIPS[3]);
+  it('adds a style tag to what was typed and marks it pressed', async () => {
+    const wrapper = mountComposer('warm tape');
+    const tag = wrapper.findAll('[data-testid="styles-tag"]')[3]!;
+    await tag.trigger('click');
+    expect(wrapper.emitted('update:prompt')!.at(-1)).toEqual([
+      `warm tape, ${SONG_STYLE_TAGS[3]!.name}`,
+    ]);
+    expect(tag.attributes('aria-pressed')).toBe('true');
   });
 
-  it('marks the chip that matches the current style as pressed', () => {
-    const wrapper = mountComposer(SONG_STYLE_CHIPS[0]);
-    expect(wrapper.findAll('[data-testid="style-chip"]')[0]!.attributes('aria-pressed')).toBe(
-      'true',
-    );
+  it('blocks Generate with a spoken reason until the song can run', async () => {
+    const wrapper = mountComposer();
+    await wrapper.setProps({ disabledReason: 'Write some lyrics.' });
+    const button = wrapper.get('[data-testid="studio-generate"]');
+    const reason = wrapper.get(`[id="${button.attributes('aria-describedby')}"]`);
+    expect(reason.text()).toBe('Write some lyrics.');
+    await button.trigger('click');
+    expect(wrapper.emitted('generate')).toBeUndefined();
+    await wrapper.setProps({ disabledReason: '' });
+    await button.trigger('click');
+    expect(wrapper.emitted('generate')).toHaveLength(1);
   });
 
-  it('re-emits the chosen example idea to the page', async () => {
+  it.each([
+    ['style', { prompt: 'jazz' }],
+    ['lyrics', { lyrics: 'la la' }],
+  ])('shows the reason on screen once there is %s to fix', async (_field, draft) => {
     const wrapper = mountComposer();
-    await wrapper.findAll('[data-testid="song-example-idea"]')[0]!.trigger('click');
-    expect(wrapper.emitted('example')).toEqual([[SONG_EXAMPLE_IDEAS[0]]]);
+    await wrapper.setProps({ disabledReason: 'Too short.' });
+    const reason = () => wrapper.get('[data-testid="song-disabled-reason"]');
+    expect(reason().classes()).toContain('tw-sr-only');
+    await wrapper.setProps(draft);
+    expect(reason().classes()).not.toContain('tw-sr-only');
+    expect(reason().classes()).toContain('tw-text-error');
   });
 
   it('binds the lyrics editor to the lyrics model', async () => {

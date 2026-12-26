@@ -394,6 +394,27 @@ describe('useAudioEditor', () => {
       expect(constructedAudio[0].pause).toHaveBeenCalled();
     });
 
+    it('records each trim drag as one undo step and gives back cuts and fades', async () => {
+      const { editor } = await setup();
+      editor.setRegion({ start: 2, end: 3 });
+      editor.cutRegion();
+      editor.setRegion({ start: 5, end: 6 });
+      editor.fade('in');
+      const before = JSON.parse(JSON.stringify(editor.edit.value));
+      editor.setBounds({ start: 5.5, end: 10 });
+      const trimmed = JSON.parse(JSON.stringify(editor.edit.value));
+      expect(trimmed.segments).toEqual([{ start: 5.5, end: 10 }]);
+      expect(trimmed.fades).toEqual([{ kind: 'in', start: 5.5, end: 6 }]);
+      editor.setBounds({ start: 0, end: 10 });
+      expect(editor.edit.value).toEqual(before);
+      editor.undo();
+      expect(editor.edit.value).toEqual(trimmed);
+      editor.undo();
+      expect(editor.edit.value).toEqual(before);
+      editor.redo();
+      expect(editor.edit.value).toEqual(trimmed);
+    });
+
     it('does not touch playback while another track is loaded in the player', async () => {
       const { editor } = await setup();
       const player = usePlayerStore();

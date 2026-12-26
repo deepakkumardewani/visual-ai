@@ -147,8 +147,8 @@ async function openMenuAndGo(page: Page, item: (typeof MENU_ITEMS)[number]) {
   await expect(page).toHaveURL(new RegExp(`${item.path}$`));
 }
 
-// Audio and Tools routes are all real studio pages and render inside StudioShell.
-const STUDIO_MARKER = 'studio-shell';
+// Every Audio and Tools route is a studio page: rebuilt ones render StudioFrame, the rest StudioShell.
+const STUDIO_MARKER = /^studio-(frame|shell)$/;
 
 test.describe('header menus and studio routes', () => {
   test(
@@ -288,17 +288,17 @@ test.describe('mini-player and History', () => {
 
       await playCard(page, asset).click();
       const miniPlay = page.getByTestId('mini-player').getByTestId('play-button');
-      await expect(miniPlay).toHaveAttribute('aria-pressed', 'true');
+      await expect(miniPlay).toHaveAttribute('data-state', 'playing');
       await enableLoop(page);
       expect(await audioState(page)).toEqual({ count: 1, playing: 1 });
 
       // Focus is on the page body, so this is the global shortcut and not a button activation.
       await page.keyboard.press('Space');
-      await expect(miniPlay).toHaveAttribute('aria-pressed', 'false');
+      await expect(miniPlay).toHaveAttribute('data-state', 'paused');
       expect(await audioState(page)).toEqual({ count: 1, playing: 0 });
 
       await page.keyboard.press('Space');
-      await expect(miniPlay).toHaveAttribute('aria-pressed', 'true');
+      await expect(miniPlay).toHaveAttribute('data-state', 'playing');
       expect(await audioState(page)).toEqual({ count: 1, playing: 1 });
 
       await expect(page.getByTestId('shortcuts-popover')).toHaveCount(0);

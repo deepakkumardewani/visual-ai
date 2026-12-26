@@ -76,6 +76,12 @@ onKeyStroke('Escape', (event) => {
   close();
 });
 
+/** The focus trap may already have focused a control; pulling focus back to the panel would lose it. */
+function focusPanelUnlessInside() {
+  if (panelRef.value?.contains(document.activeElement)) return;
+  panelRef.value?.focus();
+}
+
 watch(
   () => props.open,
   (open) => {
@@ -86,7 +92,7 @@ watch(
           ? document.activeElement
           : null;
       bodyLocked.value = true;
-      requestAnimationFrame(() => panelRef.value?.focus());
+      requestAnimationFrame(focusPanelUnlessInside);
     } else {
       const restoreTarget = previouslyFocused.value;
       previouslyFocused.value = null;

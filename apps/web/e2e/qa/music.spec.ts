@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { clerk } from '@clerk/testing/playwright';
 import { mergeTests, type Page } from '@playwright/test';
+import { FeatureType, type MediaAssetDto, type MusicStudioModelKey } from '@visual-ai/shared';
 
 import { test as mediaTest } from '../fixtures/media';
 import { expect, test as qaTest } from '../fixtures/qa';
@@ -26,6 +27,18 @@ const MINIMAX_COST = 30; // 0.15 USD
 // Enough for every stubbed cost below, so the remaining balance the stub reports is reachable.
 const SEEDED_CREDITS = 500;
 const STUB_ASSET_TITLE = 'E2E stub asset';
+const SAVED_TRACK: MediaAssetDto = {
+  id: 'e2e-saved-track',
+  type: 'audio',
+  feature: FeatureType.MUSIC,
+  modelKey: 'LYRIA_2',
+  title: 'Rain on the tin roof',
+  url: `${E2E_WEB_ORIGIN}/e2e-media/sample.mp3`,
+  durationSec: 1,
+  creditsCharged: LYRIA_COST,
+  saved: true,
+  createdAt: '2026-01-05T09:00:00.000Z',
+};
 const NO_CREDITS_USED = 'No credits were used.';
 // Evidence PNGs land in the repo-level agent_docs/qa tree (playwright runs from apps/web).
 const shotPath = (name: string) => `../../agent_docs/qa/music-studio/${name}.png`;
@@ -40,7 +53,7 @@ async function openMusicStudio(page: Page) {
     page.goto(MUSIC_PATH),
   ]);
   await clerk.loaded({ page });
-  await expect(page.getByRole('heading', { name: 'Music studio' })).toBeVisible();
+  await expect(prompt(page)).toBeVisible();
 }
 
 function prompt(page: Page) {
@@ -51,8 +64,25 @@ function chipTotal(page: Page) {
   return page.getByTestId('credits-chip');
 }
 
-function modelOption(page: Page, label: string) {
-  return page.getByTestId('music-model-option').filter({ hasText: label });
+/** The composer and the phone bar each render these; only one of each is on screen. */
+function generateButton(page: Page) {
+  return page.getByTestId('studio-generate').filter({ visible: true });
+}
+
+function modelPill(page: Page) {
+  return page.getByRole('button', { name: /^Model:/ }).filter({ visible: true });
+}
+
+function resultRow(page: Page) {
+  return page.getByTestId('track-row').filter({ hasText: STUB_ASSET_TITLE });
+}
+
+async function chooseModel(page: Page, key: MusicStudioModelKey) {
+  await modelPill(page).click();
+  const picker = page.getByTestId('media-model-picker');
+  await picker.locator(`[role="option"][data-model-key="${key}"]`).click();
+  await picker.getByTestId('media-model-use').click();
+  await expect(picker).toHaveCount(0);
 }
 
 async function tabUntilFocused(page: Page, target: ReturnType<Page['getByTestId']>) {
@@ -112,7 +142,9 @@ test.describe('music studio', () => {
     await setCredits(E2E_USER_ID, originalBalance);
   });
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page, mediaGenerationStub }) => {
+    // One saved track, so the page opens as the split and not as the first-run hero.
+    await mediaGenerationStub.stubLibrary([SAVED_TRACK]);
     await openMusicStudio(page);
   });
 
@@ -130,15 +162,15 @@ test.describe('music studio', () => {
     });
 
     await prompt(page).fill(promptText());
-    await expect(page.getByTestId('studio-cost')).toContainText(String(LYRIA_COST));
+    await expect(generateButton(page)).toContainText(String(LYRIA_COST));
     const posted = page.waitForRequest((req) => MUSIC_POST_URL.test(req.url()));
-    await page.getByTestId('studio-generate').click();
+    await generateButton(page).click();
     const body = (await posted).postDataJSON();
     expect(body).toMatchObject({ modelKey: 'LYRIA_2', prompt: promptText() });
     expect(body).not.toHaveProperty('durationSec');
 
-    await expect(page.getByTestId('job-progress')).toBeVisible();
-    const card = page.getByTestId('result-card');
+    await expect(page.getByTestId('pending-row')).toBeVisible();
+    const card = resultRow(page);
     await expect(card).toBeVisible();
     await expect(card.getByRole('button', { name: `Play ${STUB_ASSET_TITLE}` })).toBeFocused();
     await expect(chipTotal(page)).toContainText(String(remaining + before.dailyCredits));
@@ -163,13 +195,13 @@ test.describe('music studio', () => {
       const before = await readCredits(E2E_USER_ID);
 
       await prompt(page).fill(promptText());
-      await page.getByTestId('studio-generate').click();
+      await generateButton(page).click();
 
       const dialog = page.getByRole('dialog', { name: 'Low credits' });
       await expect(dialog).toBeVisible();
       await expect(dialog).toContainText(`${LYRIA_COST} credits are required`);
       await expect(dialog).toContainText('7 credits available');
-      await expect(page.getByTestId('result-card')).toHaveCount(0);
+      await expect(resultRow(page)).toHaveCount(0);
       expect(mediaGenerationStub.acceptedRequestCount()).toBe(0);
       expect(mediaGenerationStub.interceptedPosts()).toHaveLength(1);
       expect(await readCredits(E2E_USER_ID)).toEqual(before);
@@ -187,12 +219,12 @@ test.describe('music studio', () => {
     await expect(chipTotal(page)).toContainText(total);
 
     await prompt(page).fill(promptText());
-    await page.getByTestId('studio-generate').click();
+    await generateButton(page).click();
 
     const error = page.getByTestId('studio-error-state');
     await expect(error).toBeVisible();
     await expect(error).toContainText(NO_CREDITS_USED);
-    await expect(page.getByTestId('result-card')).toHaveCount(0);
+    await expect(resultRow(page)).toHaveCount(0);
     await expect(chipTotal(page)).toContainText(total);
     expect(await readCredits(E2E_USER_ID)).toEqual(before);
     await page.screenshot({ path: shotPath('failure-no-charge') });
@@ -201,29 +233,29 @@ test.describe('music studio', () => {
   test('@high duration control only on Stable Audio', async ({ page, mediaGenerationStub }) => {
     const before = await readCredits(E2E_USER_ID);
     mediaGenerationStub.setVariant('success', { credits: STABLE_AUDIO_COST });
-    const duration = page.getByTestId('duration-control');
+    const duration = page.getByTestId('length-chips');
     await prompt(page).fill(promptText());
 
     await expect(duration).toHaveCount(0);
-    await expect(page.getByTestId('studio-cost')).toContainText(String(LYRIA_COST));
+    await expect(generateButton(page)).toContainText(String(LYRIA_COST));
 
-    await modelOption(page, 'Stable Audio 2.5').click();
+    await chooseModel(page, 'STABLE_AUDIO_25');
     await expect(duration).toBeVisible();
-    await expect(page.getByTestId('studio-cost')).toContainText(String(STABLE_AUDIO_COST));
+    await expect(generateButton(page)).toContainText(String(STABLE_AUDIO_COST));
     await page.screenshot({ path: shotPath('stable-audio-duration') });
 
     const posted = page.waitForRequest((req) => MUSIC_POST_URL.test(req.url()));
-    await page.getByTestId('studio-generate').click();
+    await generateButton(page).click();
     expect(((await posted).postDataJSON() as Record<string, unknown>).durationSec).toBeGreaterThan(
       0,
     );
-    await expect(page.getByTestId('result-card')).toBeVisible();
+    await expect(resultRow(page)).toBeVisible();
 
-    await modelOption(page, 'Minimax 2.6').click();
+    await chooseModel(page, 'MINIMAX_MUSIC_26');
     await expect(duration).toHaveCount(0);
-    await modelOption(page, 'Lyria 2').click();
+    await chooseModel(page, 'LYRIA_2');
     await expect(duration).toHaveCount(0);
-    await expect(page.getByTestId('studio-cost')).toContainText(String(LYRIA_COST));
+    await expect(generateButton(page)).toContainText(String(LYRIA_COST));
     expect(await readCredits(E2E_USER_ID)).toEqual(before);
   });
 
@@ -233,17 +265,17 @@ test.describe('music studio', () => {
     await prompt(page).fill(promptText());
     await expect(page.getByTestId('instrumental-note')).toHaveCount(0);
 
-    await modelOption(page, 'Minimax 2.6').click();
+    await chooseModel(page, 'MINIMAX_MUSIC_26');
     await expect(page.getByTestId('instrumental-note')).toContainText('Instrumental only');
     await expect(page.getByLabel('Lyrics')).toHaveCount(0);
-    await expect(page.getByTestId('studio-cost')).toContainText(String(MINIMAX_COST));
+    await expect(generateButton(page)).toContainText(String(MINIMAX_COST));
 
     const posted = page.waitForRequest((req) => MUSIC_POST_URL.test(req.url()));
-    await page.getByTestId('studio-generate').click();
+    await generateButton(page).click();
     const body = (await posted).postDataJSON() as Record<string, unknown>;
     expect(body).toMatchObject({ modelKey: 'MINIMAX_MUSIC_26', instrumental: true });
     expect(body).not.toHaveProperty('lyrics');
-    await expect(page.getByTestId('result-card')).toBeVisible();
+    await expect(resultRow(page)).toBeVisible();
     expect(await readCredits(E2E_USER_ID)).toEqual(before);
     await page.screenshot({ path: shotPath('minimax-instrumental') });
   });
@@ -258,14 +290,14 @@ test.describe('music studio', () => {
     await page.keyboard.type(promptText());
     await expect(field).toHaveValue(promptText());
 
-    const generate = page.getByTestId('studio-generate');
+    const generate = generateButton(page);
     await tabUntilFocused(page, generate);
     await expect(generate).toBeEnabled();
     await page.keyboard.press('Enter');
 
-    await expect(page.getByTestId('result-card')).toBeVisible();
+    await expect(resultRow(page)).toBeVisible();
     await expect(
-      page.getByTestId('result-card').getByRole('button', { name: `Play ${STUB_ASSET_TITLE}` }),
+      resultRow(page).getByRole('button', { name: `Play ${STUB_ASSET_TITLE}` }),
     ).toBeFocused();
     expect(mediaGenerationStub.acceptedRequestCount()).toBe(1);
     expect(await readCredits(E2E_USER_ID)).toEqual(before);
@@ -282,12 +314,7 @@ test.describe('music studio', () => {
     }));
     expect(overflow.scroll).toBeLessThanOrEqual(overflow.client);
 
-    const targets = [
-      page.getByTestId('studio-generate'),
-      ...(await page.getByTestId('music-chip').all()),
-      ...(await page.getByTestId('music-model-option').all()),
-    ];
-    expect(targets.length).toBeGreaterThan(5);
+    const targets = [generateButton(page), modelPill(page)];
     for (const target of targets) {
       const box = await target.boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(MIN_TAP_PX);
@@ -299,8 +326,8 @@ test.describe('music studio', () => {
     const before = await readCredits(E2E_USER_ID);
     mediaGenerationStub.setVariant('success', { credits: LYRIA_COST });
     await prompt(page).fill(promptText());
-    await page.getByTestId('studio-generate').click();
-    await expect(page.getByTestId('result-card')).toBeVisible();
+    await generateButton(page).click();
+    await expect(resultRow(page)).toBeVisible();
     expect(await readCredits(E2E_USER_ID)).toEqual(before);
 
     // The History fetch is answered with the saved asset the stubbed job produced, so the list is stable.

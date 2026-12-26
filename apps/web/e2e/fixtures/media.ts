@@ -74,6 +74,9 @@ const FEATURE_BY_SEGMENT: Record<string, string> = {
 
 export type MediaVariant = 'success' | 'failure' | 'insufficient' | 'moderated' | 'slow';
 
+/** The real API answers these with 402/422 before enqueueing, so no job ever runs. */
+const REJECTED_VARIANTS: ReadonlySet<MediaVariant> = new Set(['insufficient', 'moderated']);
+
 export interface MediaVariantOptions {
   /** 402 body numbers; only used by the `insufficient` variant. */
   required?: number;
@@ -255,6 +258,9 @@ export const test = base.extend<{ mediaGenerationStub: MediaGenerationStub }>({
 
     await page.route(/\/progress\?jobId=/, async (route) => {
       if (progressGate) await progressGate;
+      // The real stream stays open with stage-less heartbeats (ignored by the client) until the
+      // page closes it. `fulfill` would end the response, so leave the request pending instead.
+      if (REJECTED_VARIANTS.has(variant)) return;
       return route.fulfill({
         status: 200,
         headers: SSE_HEADERS,

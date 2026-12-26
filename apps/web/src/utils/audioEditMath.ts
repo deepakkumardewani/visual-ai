@@ -10,6 +10,12 @@ export const EDIT_HISTORY_LIMIT = 100;
 export const EDITOR_PEAK_BUCKETS = 2000;
 /** Smallest selectable region; shorter selections are widened to this. */
 export const MIN_REGION_SEC = 0.1;
+/** Longest fade the start and end tiles offer. */
+export const MAX_EDGE_FADE_SEC = 10;
+export const DEFAULT_GAIN_DB = 0;
+export const DEFAULT_SPEED = 1;
+/** Positions closer than this are the same edge; float maths never lands exactly. */
+const EDGE_EPSILON_SEC = 1e-6;
 
 export interface TimeRange {
   start: number;
@@ -22,11 +28,33 @@ export interface Fade extends TimeRange {
   kind: FadeKind;
 }
 
+/** A fade as the user made it, before trims and cuts hide parts of it. */
+interface SourceFade extends Fade {
+  /** Made at the start or end of the kept audio, so it follows that edge when it moves. */
+  anchored: boolean;
+}
+
+/**
+ * What the user did, unclipped. `segments` and `fades` are derived from it, so moving a trim
+ * handle back out finds every cut and fade again.
+ */
+interface EditSource {
+  bounds: TimeRange;
+  cuts: TimeRange[];
+  fades: SourceFade[];
+}
+
 export interface EditState {
   /** Kept ranges of the original, sorted and non-overlapping. */
   segments: TimeRange[];
   fades: Fade[];
   normalize: boolean;
+  /** Volume change on export; absent means DEFAULT_GAIN_DB. */
+  gainDb?: number;
+  /** Playback speed on export (pitch follows); absent means DEFAULT_SPEED. */
+  speed?: number;
+  /** Absent until the first edit; then it is read back from `segments` and `fades`. */
+  source?: EditSource;
 }
 
 export interface EditHistory {
@@ -42,17 +70,46 @@ export function createEditState(duration: number): EditState {
   return { segments: end > 0 ? [{ start: 0, end }] : [], fades: [], normalize: false };
 }
 
-export function outputDuration(state: EditState): number {
+export const gainDbOf = (state: EditState) => state.gainDb ?? DEFAULT_GAIN_DB;
+export const speedOf = (state: EditState) => state.speed ?? DEFAULT_SPEED;
+
+/** Seconds of the original that are kept, before speed is applied. */
+export function keptDuration(state: EditState): number {
   return state.segments.reduce((total, { start, end }) => total + (end - start), 0);
+}
+
+/** Length of the exported file. */
+export function outputDuration(state: EditState): number {
+  return keptDuration(state) / speedOf(state);
+}
+
+/** Outer edges of the kept audio, or null once everything is removed. */
+export function keptBounds(state: EditState): TimeRange | null {
+  const first = state.segments[0];
+  const last = state.segments.at(-1);
+  return first && last ? { start: first.start, end: last.end } : null;
+}
+
+/** Ranges of the original that the edit leaves out. */
+export function removedRanges(state: EditState, duration: number): TimeRange[] {
+  const gaps: TimeRange[] = [];
+  let cursor = 0;
+  for (const segment of state.segments) {
+    if (segment.start > cursor) gaps.push({ start: cursor, end: segment.start });
+    cursor = segment.end;
+  }
+  if (cursor < duration) gaps.push({ start: cursor, end: duration });
+  return gaps;
 }
 
 /** Exact sample count of the edited output; each boundary is rounded once so cuts never drift. */
 export function outputSampleCount(state: EditState, sampleRate: number): number {
-  return state.segments.reduce(
+  const kept = state.segments.reduce(
     (total, { start, end }) =>
       total + (Math.round(end * sampleRate) - Math.round(start * sampleRate)),
     0,
   );
+  return Math.round(kept / speedOf(state));
 }
 
 /** Clamps a region into [0, duration] with at least MIN_REGION_SEC of length. */
@@ -89,30 +146,201 @@ function keepFadesWithin(fades: Fade[], segments: TimeRange[]): Fade[] {
   );
 }
 
-function withSegments(state: EditState, segments: TimeRange[]): EditState {
-  return { ...state, segments, fades: keepFadesWithin(state.fades, segments) };
+const isSameTime = (a: number, b: number) => Math.abs(a - b) < EDGE_EPSILON_SEC;
+
+function isSameRanges(a: readonly TimeRange[], b: readonly TimeRange[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((range, i) => isSameTime(range.start, b[i].start) && isSameTime(range.end, b[i].end))
+  );
+}
+
+/** The kept segment a fade of `kind` hangs from: the first for fade in, the last for fade out. */
+function edgeSegment(segments: TimeRange[], kind: FadeKind): TimeRange | undefined {
+  return kind === 'in' ? segments[0] : segments.at(-1);
+}
+
+const edgeTime = (range: TimeRange, kind: FadeKind) => (kind === 'in' ? range.start : range.end);
+
+function isEdgeFade(segments: TimeRange[], fade: Fade, kind: FadeKind): boolean {
+  const segment = edgeSegment(segments, kind);
+  return (
+    segment !== undefined &&
+    fade.kind === kind &&
+    isSameTime(edgeTime(fade, kind), edgeTime(segment, kind))
+  );
+}
+
+function sourceOf(state: EditState): EditSource {
+  if (state.source) return state.source;
+  const bounds = keptBounds(state) ?? { start: 0, end: 0 };
+  return {
+    bounds,
+    cuts: removedRanges(state, bounds.end).filter((gap) => gap.start > bounds.start),
+    fades: state.fades.map((fade) => ({
+      ...fade,
+      anchored: isEdgeFade(state.segments, fade, fade.kind),
+    })),
+  };
+}
+
+function segmentsWithin(bounds: TimeRange, cuts: TimeRange[]): TimeRange[] {
+  const whole = bounds.end > bounds.start ? [bounds] : [];
+  return cuts.reduce(
+    (segments, hole) => segments.flatMap((segment) => subtractRange(segment, hole)),
+    whole,
+  );
+}
+
+/** The audible parts of a fade; an anchored one first moves to where its edge is now. */
+function visibleFade({ anchored, ...fade }: SourceFade, segments: TimeRange[]): Fade[] {
+  const segment = edgeSegment(segments, fade.kind);
+  if (!segment) return [];
+  const shift = edgeTime(segment, fade.kind) - edgeTime(fade, fade.kind);
+  if (!anchored || isSameTime(shift, 0)) return keepFadesWithin([fade], segments);
+  // A moved fade stays inside its own segment, so it never starts again after a cut.
+  return keepFadesWithin(
+    [{ ...fade, start: fade.start + shift, end: fade.end + shift }],
+    [segment],
+  );
+}
+
+function derive(state: EditState, source: EditSource): EditState {
+  const segments = segmentsWithin(source.bounds, source.cuts);
+  const fades = source.fades.flatMap((fade) => visibleFade(fade, segments));
+  return { ...state, segments, fades, source };
+}
+
+/** Removing audio under an anchored fade shortens it for good; trim handles only hide it. */
+function shortenAnchoredFade(
+  fade: SourceFade,
+  before: TimeRange[],
+  after: TimeRange[],
+): SourceFade[] {
+  const from = edgeSegment(before, fade.kind);
+  const to = edgeSegment(after, fade.kind);
+  if (!fade.anchored || !from || !to) return [fade];
+  if (isSameTime(edgeTime(from, fade.kind), edgeTime(to, fade.kind))) return [fade];
+  const [rest] = keepFadesWithin(visibleFade(fade, before), [to]);
+  return rest ? [{ ...rest, anchored: true }] : [];
+}
+
+function removeAudio(state: EditState, bounds: TimeRange, cuts: TimeRange[]): EditState {
+  const segments = segmentsWithin(bounds, cuts);
+  const fades = sourceOf(state).fades.flatMap((fade) =>
+    shortenAnchoredFade(fade, state.segments, segments),
+  );
+  return derive(state, { bounds, cuts, fades });
 }
 
 /** Keeps only the audio inside `region`. */
 export function trim(state: EditState, region: TimeRange): EditState {
-  const kept = state.segments.flatMap((segment) => clipRange(segment, region) ?? []);
-  return withSegments(state, kept);
+  const { bounds, cuts } = sourceOf(state);
+  return removeAudio(state, clipRange(bounds, region) ?? { start: 0, end: 0 }, cuts);
 }
 
-/** Removes the audio inside `region`. */
+/** Removes the audio inside `region`; at an outer edge that is the same as moving the edge. */
 export function cut(state: EditState, region: TimeRange): EditState {
-  return withSegments(
-    state,
-    state.segments.flatMap((segment) => subtractRange(segment, region)),
-  );
+  const kept = keptBounds(state);
+  if (!kept || !overlapsKept(state, region)) return state;
+  const { cuts } = sourceOf(state);
+  if (region.start > kept.start && region.end < kept.end)
+    return removeAudio(state, kept, [...cuts, region]);
+  const start = region.start <= kept.start ? region.end : kept.start;
+  const end = region.end >= kept.end ? region.start : kept.end;
+  return removeAudio(state, { start, end }, cuts);
 }
 
 /** Fades the kept audio of `region`; a repeat on the same range replaces the earlier fade. */
 export function addFade(state: EditState, kind: FadeKind, region: TimeRange): EditState {
-  const others = state.fades.filter(
-    (fade) => !(fade.kind === kind && fade.start === region.start && fade.end === region.end),
+  const kept = keptBounds(state);
+  const range = kept && clipRange(region, kept);
+  if (!range) return state;
+  const added = { kind, ...range, anchored: isEdgeFade(state.segments, { kind, ...range }, kind) };
+  const visible = visibleFade(added, state.segments);
+  if (visible.length === 0) return state;
+  const source = sourceOf(state);
+  const others = source.fades.filter(
+    (fade) => fade.kind !== kind || !isSameRanges(visibleFade(fade, state.segments), visible),
   );
-  return { ...state, fades: keepFadesWithin([...others, { kind, ...region }], state.segments) };
+  return derive(state, { ...source, fades: [...others, added] });
+}
+
+/** Length of the fade at the very start (in) or very end (out) of the kept audio; 0 without one. */
+export function edgeFadeSeconds(state: EditState, kind: FadeKind): number {
+  const lengths = state.fades
+    .filter((fade) => isEdgeFade(state.segments, fade, kind))
+    .map((fade) => fade.end - fade.start);
+  return Math.max(0, ...lengths);
+}
+
+/** Longest fade that fits at that edge. */
+export function maxEdgeFadeSeconds(state: EditState, kind: FadeKind): number {
+  const segment = edgeSegment(state.segments, kind);
+  return segment ? Math.min(MAX_EDGE_FADE_SEC, segment.end - segment.start) : 0;
+}
+
+/** Sets the start or end fade; every fade already at that edge goes, so fades never multiply. */
+export function setEdgeFade(state: EditState, kind: FadeKind, seconds: number): EditState {
+  const segment = edgeSegment(state.segments, kind);
+  if (!segment) return state;
+  const length = clamp(seconds, 0, maxEdgeFadeSeconds(state, kind));
+  const source = sourceOf(state);
+  const fades = source.fades.filter(
+    (fade) =>
+      !visibleFade(fade, state.segments).some((part) => isEdgeFade(state.segments, part, kind)),
+  );
+  if (length === 0) return derive(state, { ...source, fades });
+  const range =
+    kind === 'in'
+      ? { start: segment.start, end: segment.start + length }
+      : { start: segment.end - length, end: segment.end };
+  return derive(state, { ...source, fades: [...fades, { kind, ...range, anchored: true }] });
+}
+
+/** Limits a trim handle position so some kept audio always stays between the handles. */
+export function clampKeptBounds(state: EditState, range: TimeRange, duration: number): TimeRange {
+  const first = state.segments[0];
+  const last = state.segments.at(-1);
+  if (!first || !last) return range;
+  const latestStart = Math.max(last.end - MIN_REGION_SEC, last.start);
+  const start = clamp(range.start, 0, latestStart);
+  const earliestEnd = Math.max(Math.min(first.start + MIN_REGION_SEC, first.end), start);
+  return { start, end: clamp(range.end, Math.min(earliestEnd, duration), duration) };
+}
+
+/**
+ * Moves the outer edges of the kept audio. Unlike `trim` an edge can also move back out, which
+ * restores what it had hidden: cuts stay cut, and fades return as they were made.
+ */
+export function setKeptBounds(state: EditState, range: TimeRange): EditState {
+  const source = sourceOf(state);
+  const segments = segmentsWithin(range, source.cuts);
+  if (state.segments.length === 0 || segments.length === 0) return state;
+  if (isSameRanges(segments, state.segments)) return state;
+  return derive(state, { ...source, bounds: range });
+}
+
+/**
+ * Where a keyboard step of an edge should land: past a cut it would stop inside. Without this
+ * a step smaller than the cut would leave the edge where it was.
+ */
+export function stepOverCut(state: EditState, edge: 'start' | 'end', time: number): number {
+  const kept = keptBounds(state);
+  const isOutward = kept !== null && (edge === 'start' ? time < kept.start : time > kept.end);
+  if (!isOutward) return time;
+  const hole = sourceOf(state).cuts.find((range) => time > range.start && time < range.end);
+  if (!hole) return time;
+  const next = edge === 'start' ? hole.start - MIN_REGION_SEC : hole.end + MIN_REGION_SEC;
+  return stepOverCut(state, edge, next);
+}
+
+export function setGainDb(state: EditState, gainDb: number): EditState {
+  return { ...state, gainDb };
+}
+
+export function setSpeed(state: EditState, speed: number): EditState {
+  return { ...state, speed };
 }
 
 export function setNormalize(state: EditState, normalize: boolean): EditState {

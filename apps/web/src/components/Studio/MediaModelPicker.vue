@@ -42,7 +42,7 @@ const ROW_STEP: Record<string, (index: number, last: number) => number> = {
 </script>
 
 <script setup lang="ts">
-import { MODEL_IDS, type MediaModelKey } from '@visual-ai/shared';
+import { MODEL_IDS, MODEL_REGISTRY, type MediaModelKey } from '@visual-ai/shared';
 import { createReusableTemplate, onKeyStroke, useMediaQuery } from '@vueuse/core';
 import { computed, nextTick, ref, watch } from 'vue';
 
@@ -130,6 +130,8 @@ const highlightedEntry = computed(
 const highlightedUnavailable = computed(() =>
   highlightedEntry.value ? props.unavailable[highlightedEntry.value.key] : undefined,
 );
+
+const hasVoices = (key: MediaModelKey) => Boolean(MODEL_REGISTRY[key].media?.voices);
 
 function joinFields(fields: string[]): string {
   if (fields.length < 2) return fields.join('');
@@ -274,7 +276,10 @@ watch(open, (isOpen) => {
         @click="highlighted = entry.key"
         @keydown="onRowKeydown($event, index)"
       >
-        <ProviderIcon :provider="entry.model.provider" />
+        <ProviderIcon
+          :provider="entry.model.provider"
+          :glyph="hasVoices(entry.key) ? 'voice' : undefined"
+        />
         <span class="tw-flex tw-min-w-0 tw-flex-col">
           <span class="tw-truncate tw-text-body-sm tw-font-semibold">{{ entry.model.title }}</span>
           <span class="tw-line-clamp-2 tw-text-body-sm tw-leading-snug tw-text-ink-muted">
@@ -455,7 +460,16 @@ watch(open, (isOpen) => {
           >
             <ListPane surface="modal" />
           </div>
-          <div class="tw-relative tw-min-h-0 tw-overflow-y-auto tw-px-8 tw-pb-2 tw-pt-7">
+          <!-- Voice and cue lists vary a lot in length: the model list sets the height and this
+               pane scrolls, so stepping through models never resizes the dialog. -->
+          <div
+            class="tw-relative tw-overflow-y-auto tw-px-8 tw-pb-2 tw-pt-7"
+            :class="
+              highlightedEntry && hasVoices(highlightedEntry.key)
+                ? 'tw-h-0 tw-min-h-full'
+                : 'tw-min-h-0'
+            "
+          >
             <DetailsPane surface="modal" />
           </div>
           <div

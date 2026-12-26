@@ -180,7 +180,7 @@ function onKeydown(event: KeyboardEvent) {
             v-if="isBlocked"
             role="status"
             data-testid="mini-player-blocked"
-            class="tw-m-0 tw-truncate tw-text-xs tw-font-semibold tw-text-accent"
+            class="tw-m-0 tw-truncate tw-text-xs tw-font-semibold tw-text-accent-text"
           >
             Browser blocked autoplay
           </p>

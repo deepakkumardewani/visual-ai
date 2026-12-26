@@ -55,6 +55,17 @@ describe('MobileGenerateBar', () => {
     expect(wrapper.emitted('generate')).toHaveLength(1);
   });
 
+  it('counts daily credits towards the balance, as the server does', async () => {
+    useUserStore().credits = 15;
+    useUserStore().dailyCredits = 5;
+    const wrapper = mountBar();
+
+    await wrapper.get('[data-testid="studio-generate"]').trigger('click');
+
+    expect(wrapper.find('[data-testid="mobile-generate-reason"]').exists()).toBe(false);
+    expect(wrapper.emitted('generate')).toHaveLength(1);
+  });
+
   it('opens the low-credits dialog instead of generating when short', async () => {
     useUserStore().credits = 15;
     const dialog = useDialogStore();

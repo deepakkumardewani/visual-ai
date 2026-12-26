@@ -3,14 +3,16 @@
  * The waveform editor for one library track (M23): a centred sheet on desktop, docked to the
  * bottom at 375. Mounted only while open, so the audio is decoded on demand and never on a
  * panel open. Editing behaviour and copy are the existing editor's (WaveformEditor,
- * EditorToolbar, ExportDialog), wired the way SongResult wires them.
+ * EditorToolbar, ExportDialog).
  */
 import { onKeyStroke } from '@vueuse/core';
 import { computed, nextTick, onMounted, ref } from 'vue';
 
 import type { MediaAssetDto } from '@visual-ai/shared';
 
+import EditValueTiles from '@/components/Audio/EditValueTiles.vue';
 import EditorToolbar from '@/components/Audio/EditorToolbar.vue';
+import EditorTransport from '@/components/Audio/EditorTransport.vue';
 import ExportDialog from '@/components/Audio/ExportDialog.vue';
 import WaveformEditor from '@/components/Audio/WaveformEditor.vue';
 import CoverArt from '@/components/Audio/CoverArt.vue';
@@ -40,6 +42,17 @@ const TOOL_ACTIONS = {
   redo: editor.redo,
   reset: editor.reset,
 } as const;
+
+const TILE_ACTIONS = {
+  'fade-in': (seconds: number) => editor.setFade('in', seconds),
+  'fade-out': (seconds: number) => editor.setFade('out', seconds),
+  volume: editor.setVolume,
+  speed: editor.setPlaybackSpeed,
+} as const;
+
+function onTileChange(id: keyof typeof TILE_ACTIONS, value: number) {
+  TILE_ACTIONS[id](value);
+}
 
 function onAction(id: keyof typeof TOOL_ACTIONS) {
   TOOL_ACTIONS[id]();
@@ -104,7 +117,7 @@ onMounted(async () => {
         :aria-label="`Edit ${asset.title}`"
         tabindex="-1"
         data-testid="track-editor"
-        class="track-editor tw-fixed tw-inset-x-0 tw-bottom-0 tw-z-50 tw-flex tw-max-h-[90dvh] tw-flex-col tw-gap-4 tw-overflow-y-auto tw-rounded-t-card-lg tw-bg-canvas tw-p-4 tw-pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] tw-font-body tw-text-ink-primary tw-shadow-elevated tw-ring-1 tw-ring-inset tw-ring-hairline focus:tw-outline-none md:tw-inset-x-auto md:tw-bottom-auto md:tw-left-1/2 md:tw-top-1/2 md:tw-w-[min(61rem,calc(100vw-4rem))] md:-tw-translate-x-1/2 md:-tw-translate-y-1/2 md:tw-rounded-card-lg md:tw-p-6"
+        class="track-editor tw-fixed tw-inset-x-0 tw-bottom-0 tw-z-50 tw-flex tw-max-h-[90dvh] tw-flex-col tw-gap-4 tw-overflow-y-auto max-md:tw-scroll-pb-20 tw-rounded-t-card-lg tw-bg-canvas tw-p-4 tw-pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] tw-font-body tw-text-ink-primary tw-shadow-elevated tw-ring-1 tw-ring-inset tw-ring-hairline focus:tw-outline-none md:tw-inset-x-auto md:tw-bottom-auto md:tw-left-1/2 md:tw-top-1/2 md:tw-w-[min(61rem,calc(100vw-4rem))] md:-tw-translate-x-1/2 md:-tw-translate-y-1/2 md:tw-rounded-card-lg md:tw-p-6"
       >
         <header class="tw-flex tw-items-start tw-gap-3.5">
           <CoverArt :track="coverTrackOf(asset)" :kind="coverKindOf(asset)" size="player" />
@@ -185,7 +198,15 @@ onMounted(async () => {
                 :region="editor.region.value"
                 :title="asset.title"
                 @update:region="editor.setRegion"
+                @update:bounds="editor.setBounds"
               />
+              <EditValueTiles
+                :edit="editor.edit.value"
+                @change="onTileChange"
+                @undo="editor.undo"
+                @redo="editor.redo"
+              />
+              <EditorTransport :title="asset.title" />
               <EditorToolbar
                 :blocked-reason="editor.editBlockedReason.value"
                 :has-region="Boolean(editor.region.value)"
@@ -195,7 +216,10 @@ onMounted(async () => {
                 :normalized="editor.edit.value.normalize"
                 @action="onAction"
               />
-              <footer class="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3">
+              <!-- Pinned on phones, where the tools are taller than the sheet, so Export stays in reach. -->
+              <footer
+                class="tw-flex tw-items-center tw-justify-between tw-gap-3 tw-bg-canvas max-md:tw-sticky max-md:tw-bottom-[calc(-1rem-env(safe-area-inset-bottom,0px))] max-md:tw-z-20 max-md:-tw-mx-4 max-md:tw-border-0 max-md:tw-border-t max-md:tw-border-solid max-md:tw-border-hairline max-md:tw-px-4 max-md:tw-pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] max-md:tw-pt-3"
+              >
                 <p class="tw-m-0 tw-text-sm tw-text-ink-muted">
                   Export as WAV or MP3. Editing is free.
                 </p>

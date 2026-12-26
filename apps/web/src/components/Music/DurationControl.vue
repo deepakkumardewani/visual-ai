@@ -38,10 +38,10 @@ const valueText = computed(() => `${durationSec.value} seconds`);
 .slider {
   flex: 1 1 10rem;
   min-height: 44px;
-  accent-color: rgb(var(--studio-accent));
+  accent-color: rgb(var(--tw-accent));
 
   &:focus-visible {
-    outline: 2px solid rgb(var(--studio-accent));
+    outline: 2px solid rgb(var(--tw-accent));
     outline-offset: 2px;
   }
 }

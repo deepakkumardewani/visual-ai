@@ -1,95 +1,147 @@
+<script lang="ts">
+/**
+ * The cues most scripts use, in toolbar order. Some models have no tag for a mood but take it as a
+ * direction, so each cue lists what can stand for it. A cue with no match gives its place away.
+ */
+const QUICK_CUES: readonly { ids: readonly string[]; label?: string }[] = [
+  { ids: ['pause'] },
+  { ids: ['whispering', 'whisper in a hushed style'], label: 'Whisper' },
+  { ids: ['laugh'] },
+  { ids: ['sigh'] },
+  { ids: ['happy'] },
+  { ids: ['sad', 'say sadly with deliberate pauses in a low voice'], label: 'Sad' },
+  { ids: ['breathe'] },
+  { ids: ['cough'] },
+];
+const QUICK_CUE_COUNT = 6;
+
+const PANEL_CLASS =
+  'tw-w-[21rem] tw-rounded-2xl tw-border tw-border-solid tw-border-border tw-bg-canvas tw-p-3.5 tw-text-ink-primary tw-shadow-elevated';
+</script>
+
 <script setup lang="ts">
-import type { SpeechModelKey, TtsTagGroup } from '@visual-ai/shared';
-import { computed } from 'vue';
+import type { SpeechModelKey } from '@visual-ai/shared';
+import { useMediaQuery } from '@vueuse/core';
+import { computed, ref, useId } from 'vue';
 
-import { tagItemsForModel, type TtsTagItem } from '@/composables/useTtsEditor';
+import Popover from '@/components/primitives/Popover.vue';
+import CueButton from '@/components/Speech/CueButton.vue';
+import { cueLabel, groupedTagItems, type TtsTagItem } from '@/components/Speech/cueLabels';
+import CueMenu from '@/components/Speech/CueMenu.vue';
+import BottomSheet from '@/components/Studio/BottomSheet.vue';
 
-const GROUP_LABELS: Record<TtsTagGroup, string> = {
-  emotion: 'Emotion',
-  'non-verbal': 'Non-verbal',
-  delivery: 'Delivery',
-  pause: 'Pause',
-  direction: 'Direction',
-};
+import { TOUCH_WIDTH_QUERY } from '@/utils/touchWidth';
+
+const MORE_LABEL = 'More cues';
 
 const props = defineProps<{ modelKey: SpeechModelKey }>();
 const emit = defineEmits<{ insert: [item: TtsTagItem] }>();
 
-/** Direction presets live in the slash menu; the toolbar offers one editable direction chip. */
-const DIRECTION_TOOLBAR_LABEL = 'direction';
+const isMoreOpen = ref(false);
+const isTouchWidth = useMediaQuery(TOUCH_WIDTH_QUERY);
+const sheetId = useId();
 
-const groups = computed(() => {
-  const byGroup = new Map<TtsTagGroup, TtsTagItem[]>();
-  for (const item of tagItemsForModel(props.modelKey)) {
-    if (item.group === 'direction' && byGroup.has('direction')) continue;
-    byGroup.set(item.group, [...(byGroup.get(item.group) ?? []), item]);
-  }
-  return [...byGroup.entries()];
+/** What an item is matched by: a tag's id, a direction's own words, or "pause". */
+function cueId({ node }: TtsTagItem) {
+  if (node.type === 'tag') return node.id;
+  return node.type === 'direction' ? node.text : node.type;
+}
+
+const items = computed(() => groupedTagItems(props.modelKey));
+const quickItems = computed(() => {
+  const preferred = QUICK_CUES.flatMap(({ ids, label }) => {
+    const item = items.value.find((entry) => ids.includes(cueId(entry)));
+    return item ? [{ item, label: label ?? cueLabel(item) }] : [];
+  });
+  const others = items.value
+    .filter(({ node }) => node.type === 'tag')
+    .filter((item) => !preferred.some((quick) => quick.item === item))
+    .map((item) => ({ item, label: cueLabel(item) }));
+  return [...preferred, ...others].slice(0, QUICK_CUE_COUNT);
 });
 
-const buttonLabel = (item: TtsTagItem) =>
-  item.group === 'direction' ? DIRECTION_TOOLBAR_LABEL : item.label;
+/** Cue buttons do not take focus on a tap, so the sheet is told where to return it. */
+function toggleSheet({ currentTarget }: MouseEvent) {
+  if (!isMoreOpen.value && currentTarget instanceof HTMLElement) currentTarget.focus();
+  isMoreOpen.value = !isMoreOpen.value;
+}
+
+function insertFromMenu(item: TtsTagItem) {
+  isMoreOpen.value = false;
+  emit('insert', item);
+}
 </script>
 
 <template>
   <div
     role="toolbar"
-    aria-label="Insert a tag"
-    class="tw-flex tw-flex-wrap tw-gap-x-4 tw-gap-y-2"
+    aria-label="Insert a cue"
+    class="tw-flex tw-items-center tw-gap-1 tw-pr-3.5"
     data-testid="tag-toolbar"
   >
+    <!-- The cues scroll when they run out of room; More stays put beside them. -->
     <div
-      v-for="[group, items] in groups"
-      :key="group"
-      role="group"
-      :aria-label="GROUP_LABELS[group]"
-      class="tw-flex tw-flex-wrap tw-items-center tw-gap-1.5"
+      class="tw-flex tw-min-w-0 tw-items-center tw-gap-1 tw-overflow-x-auto tw-py-2.5 tw-pl-3.5 tw-pr-0.5 [scrollbar-width:none]"
     >
       <span
-        class="tw-text-[0.6875rem] tw-font-semibold tw-uppercase tw-tracking-wide tw-text-ink-muted"
+        class="tw-mr-1 tw-shrink-0 tw-text-eyebrow tw-font-semibold tw-uppercase tw-text-ink-muted"
+        aria-hidden="true"
       >
-        {{ GROUP_LABELS[group] }}
+        Cues
       </span>
-      <button
-        v-for="item in items"
+      <CueButton
+        v-for="{ item, label } in quickItems"
         :key="item.key"
-        type="button"
-        class="tag-btn"
-        :class="`tag-btn--${group}`"
+        :label="label"
         data-testid="tag-insert"
         :data-tag="item.label"
-        @mousedown.prevent
         @click="emit('insert', item)"
-      >
-        {{ buttonLabel(item) }}
-      </button>
+      />
     </div>
+    <template v-if="isTouchWidth">
+      <CueButton
+        label="More"
+        :expanded="isMoreOpen"
+        :aria-label="MORE_LABEL"
+        aria-haspopup="dialog"
+        :aria-controls="sheetId"
+        data-testid="tag-more"
+        @click="toggleSheet"
+      >
+        <kbd class="tw-font-body tw-text-xs tw-text-ink-muted" title="Type / in the script">/</kbd>
+      </CueButton>
+      <BottomSheet
+        v-model:open="isMoreOpen"
+        :label="MORE_LABEL"
+        :panel-id="sheetId"
+        body-class="tw-px-4 tw-pb-6 tw-pt-3"
+      >
+        <CueMenu :model-key="modelKey" @insert="insertFromMenu" />
+      </BottomSheet>
+    </template>
+    <Popover
+      v-else
+      v-model:open="isMoreOpen"
+      unstyled-trigger
+      animated
+      :trap-focus="false"
+      :panel-class="PANEL_CLASS"
+      class="tw-shrink-0"
+    >
+      <template #trigger="{ triggerProps }">
+        <CueButton
+          v-bind="triggerProps"
+          label="More"
+          :expanded="isMoreOpen"
+          :aria-label="MORE_LABEL"
+          data-testid="tag-more"
+        >
+          <kbd class="tw-font-body tw-text-xs tw-text-ink-muted" title="Type / in the script"
+            >/</kbd
+          >
+        </CueButton>
+      </template>
+      <CueMenu :model-key="modelKey" @insert="insertFromMenu" />
+    </Popover>
   </div>
 </template>
-
-<style scoped lang="scss">
-.tag-btn {
-  min-height: 44px;
-  padding: 0 0.875rem;
-  border: 1px solid rgb(var(--tw-border));
-  border-radius: 9999px;
-  background: rgb(var(--tw-surface-1));
-  color: rgb(var(--tw-ink-primary));
-  font-size: 0.8125rem;
-  text-transform: capitalize;
-  transition: background-color 150ms ease-out;
-
-  &:hover {
-    background: rgb(var(--tw-surface-2));
-  }
-
-  &:focus-visible {
-    outline: 2px solid rgb(var(--studio-accent));
-    outline-offset: 2px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
-}
-</style>

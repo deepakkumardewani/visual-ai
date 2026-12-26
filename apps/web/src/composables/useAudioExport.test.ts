@@ -20,7 +20,16 @@ import {
 } from '@/composables/useAudioExport';
 import { useHistoryStore } from '@/stores/history';
 import type { PlayerTrack } from '@/stores/player';
-import { createEditState, cut, addFade, setNormalize, type EditState } from '@/utils/audioEditMath';
+import {
+  createEditState,
+  cut,
+  addFade,
+  outputSampleCount,
+  setGainDb,
+  setNormalize,
+  setSpeed,
+  type EditState,
+} from '@/utils/audioEditMath';
 import type { Mp3EncodeRequest, Mp3WorkerMessage } from '@/workers/mp3-encoder.worker';
 
 vi.mock('@/composables/useFetch', () => ({ useFetch: vi.fn() }));
@@ -600,5 +609,56 @@ describe('useAudioExport: saveVersion', () => {
     exporter.reset();
     expect(exporter.savedVersion.value).toBeNull();
     expect(exporter.result.value).toBeNull();
+  });
+});
+
+describe('renderEdit volume and speed', () => {
+  const source = { channels: [new Float32Array([0, 0.1, 0.2, 0.3, 0.4, 0.5])], sampleRate: 6 };
+
+  it('leaves the samples untouched at 0 dB and normal speed', () => {
+    const edit = setSpeed(setGainDb(createEditState(1), 0), 1);
+    expect(renderEdit(source, edit).channels[0]).toEqual(source.channels[0]);
+  });
+
+  it('scales by decibels', () => {
+    const out = renderEdit(source, setGainDb(createEditState(1), -6)).channels[0];
+    expect(out[5]).toBeCloseTo(0.25059, 5);
+  });
+
+  it('bends a boost towards full scale instead of clipping it flat', () => {
+    const loud = { channels: [new Float32Array([0.9, -0.9, 0.95])], sampleRate: 3 };
+    const out = renderEdit(loud, setGainDb(createEditState(1), 6)).channels[0];
+    expect(Math.max(...out.map(Math.abs))).toBeLessThanOrEqual(1);
+    expect(out[0]).toBeGreaterThan(0.9);
+    expect(out[1]).toBeCloseTo(-out[0], 5);
+    expect(out[2]).toBeGreaterThan(out[0]);
+  });
+
+  it.each([0.5, 1.5, 2])('renders exactly the estimated samples at %sx', (speed) => {
+    const edit = setSpeed(createEditState(1), speed);
+    const out = renderEdit(source, edit).channels[0];
+    expect(out).toHaveLength(outputSampleCount(edit, 6));
+  });
+
+  it('interpolates between samples when slowed down', () => {
+    const out = renderEdit(source, setSpeed(createEditState(1), 0.5)).channels[0];
+    expect(out[1]).toBeCloseTo(0.05, 5);
+    expect(out[2]).toBeCloseTo(0.1, 5);
+  });
+
+  it('refuses a slowed-down edit that would outgrow the memory cap', async () => {
+    const decode = vi.fn();
+    const seconds = 400;
+    const exporter = useAudioExport(
+      {
+        track: ref(TRACK),
+        edit: ref(setSpeed(createEditState(seconds), 0.5)),
+        sourceDuration: ref(seconds),
+      },
+      { decode },
+    );
+    await exporter.start('wav');
+    expect(exporter.errorMessage.value).toBe(EXPORT_TOO_LONG_COPY);
+    expect(decode).not.toHaveBeenCalled();
   });
 });

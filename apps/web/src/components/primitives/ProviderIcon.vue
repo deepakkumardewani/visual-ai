@@ -6,6 +6,8 @@ import { getProviderLettermark, getProviderLogo, isKnownProvider } from '@/utils
 const props = defineProps<{
   provider: string;
   size?: 'sm' | 'md';
+  /** Drawn instead of the provider's initial when there is no brand mark. */
+  glyph?: 'voice';
 }>();
 
 const imageFailed = ref(false);
@@ -39,6 +41,23 @@ const onImageError = () => {
       class="tw-h-full tw-w-full tw-object-cover"
       @error="onImageError"
     />
+    <span
+      v-else-if="glyph === 'voice'"
+      class="tw-grid tw-h-full tw-w-full tw-place-items-center tw-rounded-chip tw-bg-ink-primary tw-text-canvas"
+      data-testid="provider-glyph"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        class="tw-size-[62%]"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3" />
+      </svg>
+    </span>
     <span
       v-else
       class="tw-flex tw-h-full tw-w-full tw-items-center tw-justify-center tw-rounded-chip tw-bg-gradient-to-br tw-from-accent tw-to-gold tw-font-bold tw-text-canvas"

@@ -12,6 +12,7 @@ import PillButton from '@/components/Studio/PillButton.vue';
 import { useDialogStore } from '@/stores/dialog';
 import { useUserStore } from '@/stores/user';
 
+import { totalCredits } from '@/utils/creditCopy';
 import { canAffordGeneration } from '@/utils/generationCredits';
 
 const props = withDefaults(
@@ -32,8 +33,10 @@ const userStore = useUserStore();
 const dialogStore = useDialogStore();
 const reasonId = useId();
 
-const shortfall = computed(() => Math.max(props.cost - userStore.credits, 0));
-const canAfford = computed(() => canAffordGeneration(userStore.credits, { cost: props.cost }));
+/** The server spends daily credits first, then purchased ones, so both count here. */
+const balance = computed(() => totalCredits(userStore.dailyCredits, userStore.credits));
+const shortfall = computed(() => Math.max(props.cost - balance.value, 0));
+const canAfford = computed(() => canAffordGeneration(balance.value, { cost: props.cost }));
 const reason = computed(() => {
   if (props.disabledReason) return props.disabledReason;
   if (!canAfford.value) return `You need ${shortfall.value} more credits.`;
@@ -42,7 +45,7 @@ const reason = computed(() => {
 
 function onGenerate() {
   if (!canAfford.value) {
-    dialogStore.showLowCredits({ required: props.cost, available: userStore.credits });
+    dialogStore.showLowCredits({ required: props.cost, available: balance.value });
     return;
   }
   emit('generate');

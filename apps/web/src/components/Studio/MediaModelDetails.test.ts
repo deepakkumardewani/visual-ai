@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const costOverride = vi.hoisted(() => ({ fail: false }));
@@ -14,7 +15,7 @@ vi.mock('@visual-ai/shared', async (importOriginal) => {
   };
 });
 
-import { MODEL_IDS, type MediaModelKey } from '@visual-ai/shared';
+import { MODEL_IDS, TTS_VOICES, type MediaModelKey } from '@visual-ai/shared';
 
 import MediaModelDetails from '@/components/Studio/MediaModelDetails.vue';
 import {
@@ -171,6 +172,7 @@ describe('specRows', () => {
     });
     expect(specRows('CHATTERBOX_TURBO')).toEqual([
       { term: 'Script', value: 'Up to 500 characters' },
+      { term: 'Price', value: expect.stringMatching(/^\d+ credits per 1,000 characters$/) },
     ]);
   });
 
@@ -295,13 +297,39 @@ describe('MediaModelDetails', () => {
     expect(wrapper.get('[data-testid="media-model-locked"]').text()).toContain('Fixed by Lyria 2');
   });
 
+  it('lists the voices of the model on show, not of the chosen one', () => {
+    setActivePinia(createPinia());
+    const minimax = mountDetails('MINIMAX_SPEECH_28_HD', { draft: { textChars: 100 } });
+
+    expect(minimax.findAll('[data-testid="voice-mini"]')).toHaveLength(TTS_VOICES.minimax.length);
+    expect(minimax.find('[data-testid="voice-mini"] [role="radio"]').exists()).toBe(false);
+  });
+
+  it('lists only the cues the model on show can perform', () => {
+    setActivePinia(createPinia());
+    const cuesOf = (key: MediaModelKey) =>
+      mountDetails(key, { draft: { textChars: 100 } })
+        .get('[data-testid="media-model-cues"]')
+        .text();
+
+    expect(cuesOf('MINIMAX_SPEECH_28_HD')).toContain('Humming');
+    expect(cuesOf('CHATTERBOX_TURBO')).not.toContain('Humming');
+  });
+
+  it('shows no voices for a model without a voice catalog', () => {
+    const wrapper = mountDetails('MINIMAX_MUSIC_26');
+
+    expect(wrapper.find('[data-testid="media-model-voices"]').exists()).toBe(false);
+  });
+
   it('omits the settings section for models with no length at all', () => {
+    setActivePinia(createPinia());
     const wrapper = mountDetails('INWORLD_TTS_2', { draft: { textChars: 2000 } });
 
     expect(wrapper.find('[data-testid="media-model-locked"]').exists()).toBe(false);
     expect(wrapper.find('[role="radiogroup"]').exists()).toBe(false);
     expect(wrapper.get('[data-testid="media-model-cost"]').text()).toContain('10 credits');
-    expect(wrapper.get('[data-testid="media-model-cost"]').text()).not.toContain(' for ');
+    expect(wrapper.get('[data-testid="media-model-cost"]').text()).toContain('for this script');
   });
 
   it('explains why a model is unavailable and swaps the control for the studio frame', () => {

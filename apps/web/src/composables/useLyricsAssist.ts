@@ -23,7 +23,7 @@ export const LYRICS_GENERIC_ERROR = "Couldn't write lyrics. Try again.";
 export const NO_SECTION_COPY = 'Place the cursor inside a [Tag] section first.';
 export const LYRICS_CHANGED_COPY = 'Your lyrics changed. Run the action again.';
 
-const SECTION_TAG_LINE = /^\[[^\]\n]+\]\s*$/;
+export const SECTION_TAG_LINE = /^\[[^\]\n]+\]\s*$/;
 
 export interface SectionRange {
   start: number;

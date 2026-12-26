@@ -21,6 +21,13 @@ import TrackRow from './TrackRow.vue';
 const TICK_MS = 1000;
 const MS_PER_SECOND = 1000;
 const STAGE_ORDER: readonly MediaJobStage[] = ['queued', 'composing', 'mastering', 'saving'];
+/** Speech is read in one pass, so a server "mastering" report is still the reading step. */
+const SPEECH_STAGE_ORDER: readonly MediaJobStage[] = ['queued', 'composing', 'saving'];
+const SPEECH_STAGE_COPY: Record<MediaJobStage, string> = {
+  ...STAGE_COPY,
+  composing: 'Reading',
+  mastering: 'Reading',
+};
 /** Bar fill per stage when the server reports no fraction: never empty, never full before done. */
 const STAGE_PROGRESS: Record<MediaJobStage, number> = {
   queued: 0.08,
@@ -80,7 +87,12 @@ watch(
 );
 
 const elapsedSec = computed(() => (props.elapsedMs + now.value - reportedAt.value) / MS_PER_SECOND);
-const stageIndex = computed(() => STAGE_ORDER.indexOf(props.stage));
+const isSpeech = computed(() => props.kind === 'speech');
+const steps = computed(() => (isSpeech.value ? SPEECH_STAGE_ORDER : STAGE_ORDER));
+const stageCopy = computed(() => (isSpeech.value ? SPEECH_STAGE_COPY : STAGE_COPY));
+const stageIndex = computed(() =>
+  steps.value.indexOf(isSpeech.value && props.stage === 'mastering' ? 'composing' : props.stage),
+);
 const fill = computed(() => {
   const reported = props.progress;
   if (reported === undefined || Number.isNaN(reported)) return STAGE_PROGRESS[props.stage];
@@ -146,7 +158,7 @@ function stepState(index: number): 'done' | 'now' | 'next' {
               role="status"
               data-testid="pending-row-stage"
               class="tw-text-[0.9375rem] tw-font-semibold tw-text-ink-primary"
-              >{{ STAGE_COPY[stage] }}</span
+              >{{ stageCopy[stage] }}</span
             >
             <span class="tw-text-[0.8125rem] tw-text-ink-muted" aria-hidden="true">
               <TimeCode :seconds="elapsedSec" />
@@ -163,11 +175,11 @@ function stepState(index: number): 'done' | 'now' | 'next' {
             />
           </div>
           <p
-            class="tw-m-0 tw-mt-2 tw-hidden tw-gap-x-3.5 tw-text-[0.78125rem] md:tw-flex"
+            class="tw-m-0 tw-mt-2 tw-flex tw-flex-wrap tw-gap-x-3.5 tw-gap-y-1 tw-text-[0.78125rem]"
             aria-hidden="true"
           >
             <span
-              v-for="(step, index) in STAGE_ORDER"
+              v-for="(step, index) in steps"
               :key="step"
               class="tw-inline-flex tw-items-center tw-gap-1.5"
               :class="{
@@ -192,7 +204,7 @@ function stepState(index: number): 'done' | 'now' | 'next' {
                 v-else-if="stepState(index) === 'now'"
                 class="tw-size-1.5 tw-rounded-full tw-bg-accent"
               />
-              {{ STAGE_COPY[step] }}
+              {{ stageCopy[step] }}
             </span>
           </p>
         </div>
@@ -201,7 +213,7 @@ function stepState(index: number): 'done' | 'now' | 'next' {
           v-if="!compact"
           class="tw-m-0 tw-hidden tw-text-right tw-text-[0.78125rem] tw-leading-snug tw-text-ink-muted md:tw-block"
         >
-          You can leave this page.<br />We'll keep your track.
+          You can leave this page.<br />We'll keep your {{ isSpeech ? 'audio' : 'track' }}.
         </p>
       </div>
     </Transition>

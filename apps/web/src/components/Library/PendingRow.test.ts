@@ -57,6 +57,13 @@ describe('PendingRow', () => {
     expect(wrapper.attributes('data-job-id')).toBe('job-1');
   });
 
+  it('words a speech job as a reading, even while the server masters it', () => {
+    const wrapper = mountRow({ kind: 'speech', stage: 'mastering' });
+    expect(wrapper.get('[data-testid="pending-row-stage"]').text()).toBe('Reading');
+    expect(wrapper.text()).toContain("We'll keep your audio.");
+    expect(wrapper.text()).not.toMatch(/Composing|Mastering/);
+  });
+
   it.each([
     ['queued', 0.08],
     ['composing', 0.4],
