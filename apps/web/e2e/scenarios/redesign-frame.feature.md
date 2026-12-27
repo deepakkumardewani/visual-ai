@@ -10,6 +10,8 @@
 
 ## @high The model picker traps focus and Use model keeps carried fields.
 
+## @high Every studio's model picker has no empty band over 24 px in either pane, for any model, with and without a draft.
+
 ## @high The hero never shows while loading and a revisit plays no intro.
 
 ## @high At 375 the sticky Generate bar sits above the compact player.

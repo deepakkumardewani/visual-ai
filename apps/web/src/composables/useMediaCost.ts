@@ -1,12 +1,10 @@
-import { getMediaCreditCost, type MediaCostInput, type MediaModelKey } from '@visual-ai/shared';
+import type { MediaCostInput, MediaModelKey } from '@visual-ai/shared';
 import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 
 import { useUserStore } from '@/stores/user';
 
 import { canAffordGeneration } from '@/utils/generationCredits';
-import { createLogger } from '@/utils/logger';
-
-const log = createLogger('mediaCost');
+import { mediaCredits } from '@/utils/mediaCredits';
 
 /** Billed on a quantity the client can only approximate (character count after tag expansion). */
 const ESTIMATED_COST_MODELS: readonly MediaModelKey[] = [
@@ -23,20 +21,11 @@ export interface MediaCostOptions {
   audioDriven?: MaybeRefOrGetter<boolean>;
 }
 
-/** Reactive wrapper over getMediaCreditCost, the same function the API prices jobs with. */
+/** Reactive price of a job, from the same function the model picker and the API use. */
 export function useMediaCost(options: MediaCostOptions) {
   const userStore = useUserStore();
 
-  const cost = computed<number | null>(() => {
-    const modelKey = toValue(options.modelKey);
-    try {
-      return getMediaCreditCost(modelKey, toValue(options.input));
-    } catch (error) {
-      // An input that does not fit the model's pricing unit has no price yet; the surface shows no badge.
-      log.warn('media cost unavailable', { modelKey, error });
-      return null;
-    }
-  });
+  const cost = computed(() => mediaCredits(toValue(options.modelKey), toValue(options.input)));
 
   const estimated = computed(() => {
     const modelKey = toValue(options.modelKey);

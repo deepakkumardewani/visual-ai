@@ -20,17 +20,17 @@ import {
 import VoiceMiniCard from '@/components/Speech/VoiceMiniCard.vue';
 import {
   AUTO_LENGTH,
-  creditsFor,
   draftNotes,
   headlineLimit,
   kindTag,
   lengthOptions,
   lockedSetting,
-  resolvedLength,
+  mediaGlyph,
   specRows,
   type LengthChoice,
   type MediaDraftSummary,
   type MediaModelUnavailable,
+  type ModelQuote,
 } from '@/components/Studio/mediaModelOptions';
 
 import type { Model } from '@/types/model';
@@ -45,6 +45,8 @@ const props = withDefaults(
     /** The model the composer uses right now. */
     current: boolean;
     draft: MediaDraftSummary;
+    /** What this model costs at the picked length. */
+    quote: ModelQuote;
     unavailable?: MediaModelUnavailable;
     /** Off where the host already lists the draft notes (the modal's left pane). */
     showDraftNotes?: boolean;
@@ -56,15 +58,16 @@ const length = defineModel<LengthChoice>('length', { required: true });
 
 const lengthChoices = computed(() => (props.unavailable ? [] : lengthOptions(props.modelKey)));
 const locked = computed(() =>
-  lockedSetting(props.modelKey, { title: props.model.title, unavailable: props.unavailable }),
-);
-const lengthSec = computed(() => resolvedLength(props.modelKey, length.value));
-const cost = computed(() =>
-  creditsFor(props.modelKey, { lengthSec: lengthSec.value, draft: props.draft }),
+  lockedSetting(props.modelKey, {
+    title: props.model.title,
+    unavailable: props.unavailable,
+    tracksLength: props.draft.durationSec !== undefined,
+  }),
 );
 const costSuffix = computed(() => {
-  if (lengthSec.value === undefined) return props.draft.textChars ? ' for this script' : '';
-  const time = formatTimeCode(lengthSec.value);
+  const { seconds } = props.quote;
+  if (seconds === undefined) return props.draft.textChars ? ' for this script' : '';
+  const time = formatTimeCode(seconds);
   return length.value === AUTO_LENGTH ? ` for Auto (${time})` : ` for ${time}`;
 });
 const rows = computed(() => specRows(props.modelKey));
@@ -88,7 +91,7 @@ const flaggedNotes = computed(() => notes.value.filter((note) => note.tone !== '
       <span
         class="tw-grid tw-size-12 tw-shrink-0 tw-place-items-center tw-rounded-card tw-bg-surface-2 tw-ring-1 tw-ring-inset tw-ring-hairline"
       >
-        <ProviderIcon :provider="model.provider" :glyph="voiceCatalog ? 'voice' : undefined" />
+        <ProviderIcon :provider="model.provider" :glyph="mediaGlyph(modelKey)" />
       </span>
       <span class="tw-text-eyebrow tw-font-semibold tw-uppercase tw-text-accent">
         {{ getProviderDisplayName(model.provider) }}
@@ -102,7 +105,7 @@ const flaggedNotes = computed(() => notes.value.filter((note) => note.tone !== '
       >
         {{ model.title }}
       </h2>
-      <p class="tw-m-0 tw-max-w-[46ch] tw-text-body-base tw-text-ink">{{ model.description }}</p>
+      <p class="tw-m-0 tw-max-w-[60ch] tw-text-body-base tw-text-ink">{{ model.description }}</p>
     </div>
 
     <ul class="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-1.5 tw-p-0" aria-label="Highlights">
@@ -184,14 +187,14 @@ const flaggedNotes = computed(() => notes.value.filter((note) => note.tone !== '
       aria-live="polite"
     >
       <span>Cost now</span>
-      <template v-if="cost !== null">
+      <template v-if="quote.credits !== null">
         <span
           class="tw-inline-flex tw-rounded-full tw-text-ink-primary tw-ring-1 tw-ring-inset tw-ring-hairline [&_svg]:tw-text-accent"
         >
-          <CreditCostBadge :cost="cost" />
+          <CreditCostBadge :cost="quote.credits" />
         </span>
         <span class="tw-tabular-nums tw-text-ink-primary">
-          {{ cost }} credits{{ costSuffix }}
+          {{ quote.credits }} {{ quote.credits === 1 ? 'credit' : 'credits' }}{{ costSuffix }}
         </span>
       </template>
       <span v-else class="tw-text-ink-primary">Priced when your input is ready</span>

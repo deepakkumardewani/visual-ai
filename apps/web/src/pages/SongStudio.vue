@@ -4,6 +4,7 @@ import {
   getModelDefinition,
   MODEL_IDS,
   type MediaAssetDto,
+  type MediaCostInput,
   type MediaModelKey,
 } from '@visual-ai/shared';
 import { computed, ref, useTemplateRef } from 'vue';
@@ -52,10 +53,8 @@ function openPicker() {
 
 const definition = getModelDefinition(SONG_MODEL);
 const provider = MEDIA_MODELS.find(({ id }) => id === MODEL_IDS[SONG_MODEL])?.provider ?? '';
-const { cost } = useMediaCost({
-  modelKey: SONG_MODEL,
-  input: { kind: 'file' },
-});
+const costInput = (): MediaCostInput => ({ kind: 'file' });
+const { cost } = useMediaCost({ modelKey: SONG_MODEL, input: costInput });
 const costCredits = computed(() => cost.value ?? 0);
 const disabledReason = computed(() => songDisabledReason(draft.prompt, draft.lyrics));
 
@@ -227,7 +226,8 @@ function reuse(asset: MediaAssetDto) {
     :selected="SONG_MODEL"
     label="Choose a song model"
     section-label="Song models"
-    :draft="{ promptChars: draft.prompt.length }"
+    :draft="{ promptChars: draft.prompt.length, lyricsChars: draft.lyrics.length }"
+    :cost-input="costInput"
   />
   <BuyMoreCreditsDialog />
   <LowCreditsDialog />

@@ -3,7 +3,12 @@
  * Dev-only harness for the studio primitives (pill, popover, sheet, media model picker) and the
  * bottom player, used by browser checks before a studio consumes them. Never shipped in prod.
  */
-import { MODEL_IDS, MODEL_REGISTRY, type MediaModelKey } from '@visual-ai/shared';
+import {
+  MODEL_IDS,
+  MODEL_REGISTRY,
+  type MediaCostInput,
+  type MediaModelKey,
+} from '@visual-ai/shared';
 import { computed, onBeforeUnmount, ref } from 'vue';
 
 import CreditCostBadge from '@/components/primitives/CreditCostBadge.vue';
@@ -11,7 +16,6 @@ import ProviderIcon from '@/components/primitives/ProviderIcon.vue';
 import SegmentedControl from '@/components/primitives/SegmentedControl.vue';
 import {
   AUTO_LENGTH,
-  creditsFor,
   resolvedLength,
   type LengthChoice,
   type MediaModelChoice,
@@ -24,6 +28,7 @@ import { usePlayerStore } from '@/stores/player';
 
 import { coverSeedOf } from '@/utils/coverArt';
 import { MEDIA_FIXTURE_TRACKS } from '@/utils/mediaFixtures';
+import { mediaCredits } from '@/utils/mediaCredits';
 import { MEDIA_MODELS } from '@/utils/models';
 import { formatTimeCode } from '@/utils/timeCode';
 
@@ -50,9 +55,8 @@ const lengthMode = computed({
 });
 const range = computed(() => MODEL_REGISTRY[modelKey.value].media?.durationSec);
 const lengthSec = computed(() => resolvedLength(modelKey.value, length.value) ?? 0);
-const cost = computed(() =>
-  creditsFor(modelKey.value, { lengthSec: lengthSec.value, draft: { promptChars: PROMPT.length } }),
-);
+const costInput = (): MediaCostInput => ({ kind: 'file' });
+const cost = computed(() => mediaCredits(modelKey.value, costInput()));
 const modelLabel = computed(() => MODEL_REGISTRY[modelKey.value].label);
 const modelProvider = computed(
   () => MEDIA_MODELS.find((entry) => entry.id === MODEL_IDS[modelKey.value])?.provider ?? '',
@@ -232,6 +236,7 @@ onBeforeUnmount(() => toneUrls.forEach((url) => URL.revokeObjectURL(url)));
       :selected="modelKey"
       :unavailable="UNAVAILABLE"
       :draft="{ promptChars: PROMPT.length, durationSec: length === AUTO_LENGTH ? null : length }"
+      :cost-input="costInput"
       label="Choose a music model"
       section-label="Music models"
       @choose="onChoose"

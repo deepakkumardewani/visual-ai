@@ -2,7 +2,9 @@ import { mergeTests, type Page } from '@playwright/test';
 
 import { test as mediaTest } from '../fixtures/media';
 import { expect, test as qaTest } from '../fixtures/qa';
+import { MAX_BAND_PX, tallestBand } from '../support/emptyBand';
 import { stubEmptyMediaAssets } from '../support/emptyMediaAssets';
+import { allFlags, stubFlags } from '../support/flagsMock';
 
 const test = mergeTests(qaTest, mediaTest);
 
@@ -15,6 +17,12 @@ const VIEWPORT_PHONE = { width: 375, height: 812 };
 // Independent literals from the redesign spec, not read back from the app's tokens.
 const COMPOSER_COLUMN_PX = 520;
 const FIRST_FIXTURE_TITLE = 'Monsoon over Pune';
+const PICKER_STUDIOS = [
+  { path: '/video', label: 'Choose a video model', models: 2 },
+  { path: '/audio/music', label: 'Choose a music model', models: 3 },
+  { path: '/audio/song', label: 'Choose a song model', models: 1 },
+  { path: '/audio/speech', label: 'Choose a speech model', models: 5 },
+];
 const TAB_PRESSES = 14;
 const POSITION_TOLERANCE_PX = 1;
 
@@ -214,6 +222,50 @@ test.describe('shared studio frame, player and popovers', () => {
       await expect(durationPill).not.toContainText('2:00');
     },
   );
+
+  for (const studio of PICKER_STUDIOS) {
+    test(
+      `${studio.label}: no empty band over 24 px in either pane, for any model`,
+      { tag: '@high' },
+      async ({ page, mediaGenerationStub }) => {
+        await stubFlags(page, allFlags(true));
+        await mediaGenerationStub.stubLibrary([]);
+        await page.goto(studio.path);
+        const draft = page
+          .locator('textarea, [contenteditable="true"]')
+          .filter({ visible: true })
+          .first();
+
+        for (const text of ['', 'A paper boat on a rainy street at dusk.']) {
+          await draft.fill(text);
+          await page
+            .getByRole('button', { name: /^Model/ })
+            .filter({ visible: true })
+            .first()
+            .click();
+          const dialog = page.getByRole('dialog', { name: studio.label });
+          const options = dialog.getByRole('option');
+          await expect(options).toHaveCount(studio.models);
+          for (const option of await options.all()) {
+            await option.click();
+            const name = `${await option.getAttribute('data-model-key')}, draft "${text}"`;
+            const panes = {
+              list: dialog.getByTestId('media-model-list').locator('..'),
+              details: dialog.getByTestId('media-model-details').locator('..'),
+            };
+            for (const [pane, locator] of Object.entries(panes)) {
+              await expect
+                .poll(() => tallestBand(locator), { message: `${pane} pane, ${name}` })
+                .toBeLessThanOrEqual(MAX_BAND_PX);
+            }
+          }
+          await page.keyboard.press('Escape');
+          await expect(dialog).toHaveCount(0);
+        }
+        expect(mediaGenerationStub.interceptedPosts()).toEqual([]);
+      },
+    );
+  }
 
   test(
     'The hero never shows while loading and a revisit plays no intro',

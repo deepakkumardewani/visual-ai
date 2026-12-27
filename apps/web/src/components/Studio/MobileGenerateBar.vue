@@ -22,9 +22,11 @@ const props = withDefaults(
     modelExpanded?: boolean;
     /** Why Generate is blocked (empty prompt, over the limit); empty means it can run. */
     disabledReason?: string;
+    /** What pressing Generate will do next, when that needs saying; a block takes its place. */
+    notice?: string;
     busy?: boolean;
   }>(),
-  { modelExpanded: false, disabledReason: '', busy: false },
+  { modelExpanded: false, disabledReason: '', notice: '', busy: false },
 );
 
 const emit = defineEmits<{ generate: []; 'open-model': [] }>();
@@ -40,7 +42,7 @@ const canAfford = computed(() => canAffordGeneration(balance.value, { cost: prop
 const reason = computed(() => {
   if (props.disabledReason) return props.disabledReason;
   if (!canAfford.value) return `You need ${shortfall.value} more credits.`;
-  return '';
+  return props.notice;
 });
 
 function onGenerate() {

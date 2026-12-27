@@ -7,8 +7,15 @@ const props = defineProps<{
   provider: string;
   size?: 'sm' | 'md';
   /** Drawn instead of the provider's initial when there is no brand mark. */
-  glyph?: 'voice';
+  glyph?: 'voice' | 'video';
 }>();
+
+/** A waveform for speech, a frame with a play mark for video: neutral, never an imitation logo. */
+const GLYPH_PATH = {
+  voice: 'M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3',
+  video:
+    'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM10 9.5v5l4.5-2.5z',
+} as const;
 
 const imageFailed = ref(false);
 
@@ -42,7 +49,7 @@ const onImageError = () => {
       @error="onImageError"
     />
     <span
-      v-else-if="glyph === 'voice'"
+      v-else-if="glyph"
       class="tw-grid tw-h-full tw-w-full tw-place-items-center tw-rounded-chip tw-bg-ink-primary tw-text-canvas"
       data-testid="provider-glyph"
     >
@@ -53,9 +60,10 @@ const onImageError = () => {
         stroke="currentColor"
         stroke-width="2"
         stroke-linecap="round"
+        stroke-linejoin="round"
         aria-hidden="true"
       >
-        <path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3" />
+        <path :d="GLYPH_PATH[glyph]" />
       </svg>
     </span>
     <span

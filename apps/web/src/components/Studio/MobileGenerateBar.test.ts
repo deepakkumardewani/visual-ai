@@ -30,6 +30,19 @@ describe('MobileGenerateBar', () => {
     expect(wrapper.find('[data-testid="mobile-generate-reason"]').exists()).toBe(false);
   });
 
+  it('describes Generate with the notice until something blocks it', async () => {
+    const wrapper = mountBar({ notice: 'Press Generate to render.' });
+    const reason = wrapper.get('[data-testid="mobile-generate-reason"]');
+
+    expect(reason.text()).toBe('Press Generate to render.');
+    expect(wrapper.get('[data-testid="studio-generate"]').attributes('aria-describedby')).toBe(
+      reason.attributes('id'),
+    );
+
+    await wrapper.setProps({ disabledReason: 'Describe the scene.' });
+    expect(reason.text()).toBe('Describe the scene.');
+  });
+
   it('emits open-model when the model pill is clicked', async () => {
     const wrapper = mountBar();
 

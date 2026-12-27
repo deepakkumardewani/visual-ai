@@ -1,15 +1,10 @@
 <script setup lang="ts">
-import { useIntervalFn } from '@vueuse/core';
-import { computed, ref, watch } from 'vue';
-
 import type { MediaJobStage } from '@visual-ai/shared';
 
 import TimeCode from '@/components/Audio/TimeCode.vue';
 
+import { useElapsedSeconds } from '@/composables/useElapsedSeconds';
 import { STAGE_COPY } from '@/composables/useMediaJob';
-
-const TICK_MS = 1000;
-const MS_PER_SECOND = 1000;
 
 const props = defineProps<{
   stage: MediaJobStage;
@@ -17,21 +12,7 @@ const props = defineProps<{
   elapsedMs: number;
 }>();
 
-const reportedAt = ref(Date.now());
-const now = ref(reportedAt.value);
-
-watch(
-  () => props.elapsedMs,
-  () => {
-    reportedAt.value = Date.now();
-    now.value = reportedAt.value;
-  },
-);
-useIntervalFn(() => {
-  now.value = Date.now();
-}, TICK_MS);
-
-const elapsedSec = computed(() => (props.elapsedMs + now.value - reportedAt.value) / MS_PER_SECOND);
+const elapsedSec = useElapsedSeconds(() => props.elapsedMs);
 </script>
 
 <template>

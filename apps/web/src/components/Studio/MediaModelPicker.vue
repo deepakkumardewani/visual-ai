@@ -25,13 +25,18 @@ const NOTE_TONE_CLASS: Record<DraftNoteTone, string> = {
   carry: 'tw-text-ink',
   unused: 'tw-text-ink-muted',
   over: 'tw-text-accent',
+  empty: 'tw-text-ink-muted',
 };
-/** Check for carried fields, a dash for unused ones, an alert for over-limit ones. */
+/** Check for carried fields, a dash for unused ones, an alert for over-limit ones, a ring for unwritten ones. */
 const NOTE_TONE_ICON: Record<DraftNoteTone, string> = {
   carry: 'M5 12.5l4.5 4.5L19 7.5',
   unused: 'M6 12h12',
   over: 'M12 7v6M12 17h.01',
+  empty: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8',
 };
+
+/** A list this short leaves the pane half empty, so its rows also carry comparison facts (R86). */
+const SHORT_LIST_MAX = 2;
 
 const ROW_STEP: Record<string, (index: number, last: number) => number> = {
   ArrowDown: (index, last) => Math.min(last, index + 1),
@@ -52,10 +57,13 @@ import BottomSheet from '@/components/Studio/BottomSheet.vue';
 import MediaModelDetails from '@/components/Studio/MediaModelDetails.vue';
 import {
   AUTO_LENGTH,
-  creditsFor,
+  draftLines,
   draftNotes,
-  lengthOptions,
-  resolvedLength,
+  lengthFor,
+  mediaGlyph,
+  quoteModel,
+  rowFacts,
+  type CostInputFor,
   type LengthChoice,
   type MediaDraftSummary,
   type MediaModelChoice,
@@ -80,6 +88,8 @@ const props = withDefaults(
     /** List heading ("Music models"). */
     sectionLabel: string;
     draft?: MediaDraftSummary;
+    /** Builds the input the studio prices Generate with, so both show the same credits. */
+    costInput: CostInputFor;
     unavailable?: Partial<Record<MediaModelKey, MediaModelUnavailable>>;
     /** id on the dialog, for the opening pill's aria-controls. */
     dialogId?: string;
@@ -133,6 +143,8 @@ const highlightedUnavailable = computed(() =>
 
 const hasVoices = (key: MediaModelKey) => Boolean(MODEL_REGISTRY[key].media?.voices);
 
+const showsRowFacts = computed(() => catalog.value.length <= SHORT_LIST_MAX);
+
 function joinFields(fields: string[]): string {
   if (fields.length < 2) return fields.join('');
   return `${fields.slice(0, -1).join(', ')} and ${fields[fields.length - 1]}`;
@@ -142,29 +154,29 @@ const highlightedNotes = computed(() =>
   highlightedEntry.value ? draftNotes(highlightedEntry.value.key, props.draft) : [],
 );
 
+const highlightedLines = computed(() =>
+  highlightedEntry.value ? draftLines(highlightedEntry.value.key, props.draft) : [],
+);
+
 const carryNote = computed(() => {
   const carried = highlightedNotes.value
     .filter((note) => note.tone === 'carry')
     .map((note) => note.field.toLowerCase());
   if (!carried.length) return '';
-  return `Your ${joinFields(carried)} ${carried.length === 1 ? 'carries' : 'carry'} over.`;
+  const isSingular = carried.length === 1 && carried[0] !== 'lyrics';
+  return `Your ${joinFields(carried)} ${isSingular ? 'carries' : 'carry'} over.`;
 });
 
-const rowCosts = computed(() => {
-  const costs = new Map<MediaModelKey, number | null>();
-  for (const { key } of catalog.value) {
-    costs.set(
-      key,
-      creditsFor(key, { lengthSec: resolvedLength(key, length.value), draft: props.draft }),
-    );
-  }
-  return costs;
-});
-
-/** A length the model's segmented control offers; anything else falls back to Auto. */
-function lengthFor(key: MediaModelKey, choice: LengthChoice): LengthChoice {
-  return lengthOptions(key).some((option) => option.value === choice) ? choice : AUTO_LENGTH;
-}
+/** One quote per model, at the length it would be chosen with; its row and its details share it. */
+const quotes = computed(
+  () =>
+    new Map(
+      catalog.value.map(({ key }) => [
+        key,
+        quoteModel(key, lengthFor(key, length.value), props.costInput),
+      ]),
+    ),
+);
 
 function initialLength(): LengthChoice {
   const key = highlightedEntry.value?.key ?? props.selected;
@@ -276,10 +288,7 @@ watch(open, (isOpen) => {
         @click="highlighted = entry.key"
         @keydown="onRowKeydown($event, index)"
       >
-        <ProviderIcon
-          :provider="entry.model.provider"
-          :glyph="hasVoices(entry.key) ? 'voice' : undefined"
-        />
+        <ProviderIcon :provider="entry.model.provider" :glyph="mediaGlyph(entry.key)" />
         <span class="tw-flex tw-min-w-0 tw-flex-col">
           <span class="tw-truncate tw-text-body-sm tw-font-semibold">{{ entry.model.title }}</span>
           <span class="tw-line-clamp-2 tw-text-body-sm tw-leading-snug tw-text-ink-muted">
@@ -304,8 +313,21 @@ watch(open, (isOpen) => {
           </svg>
           {{ unavailable[entry.key]?.badge }}
         </span>
-        <span v-else-if="rowCosts.get(entry.key) != null" :class="BADGE_FRAME_CLASS">
-          <CreditCostBadge :cost="rowCosts.get(entry.key) ?? 0" />
+        <span v-else-if="quotes.get(entry.key)?.credits != null" :class="BADGE_FRAME_CLASS">
+          <CreditCostBadge :cost="quotes.get(entry.key)?.credits ?? 0" />
+        </span>
+        <span
+          v-if="showsRowFacts && surface === 'modal'"
+          class="tw-col-span-2 tw-col-start-2 tw-flex tw-flex-wrap tw-gap-x-1.5 tw-gap-y-1"
+          data-testid="media-model-row-facts"
+        >
+          <span
+            v-for="fact in rowFacts(entry.key, entry.model.bestAt)"
+            :key="fact"
+            class="tw-inline-flex tw-h-6 tw-items-center tw-whitespace-nowrap tw-rounded-full tw-px-2 tw-text-body-sm tw-text-ink tw-ring-1 tw-ring-inset tw-ring-hairline"
+          >
+            {{ fact }}
+          </span>
         </span>
       </button>
       <p
@@ -325,11 +347,11 @@ watch(open, (isOpen) => {
         Your draft
       </p>
       <ul
-        v-if="highlightedNotes.length"
+        v-if="highlightedLines.length"
         class="tw-m-0 tw-flex tw-list-none tw-flex-col tw-gap-1.5 tw-p-0"
       >
         <li
-          v-for="note in highlightedNotes"
+          v-for="note in highlightedLines"
           :key="note.field"
           class="tw-flex tw-items-start tw-gap-2 tw-text-body-sm tw-leading-snug"
           :class="NOTE_TONE_CLASS[note.tone]"
@@ -376,6 +398,7 @@ watch(open, (isOpen) => {
       :model-key="highlightedEntry.key"
       :current="highlightedEntry.key === selected"
       :draft="draft"
+      :quote="quotes.get(highlightedEntry.key)!"
       :unavailable="highlightedUnavailable"
       :show-draft-notes="surface !== 'modal'"
     />

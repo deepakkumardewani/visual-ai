@@ -12,14 +12,21 @@ import { usePlayerStore } from '@/stores/player';
 
 const LIBRARY_PATH = '/assets';
 
+export interface ArrivalNotice {
+  text: string;
+  action: { label: string; run: () => void };
+}
+
 export interface TrackArrivalOptions {
   state: Readonly<Ref<MediaJobState>>;
   /** Holds the studio's track list. */
   stage: Readonly<Ref<HTMLElement | null>>;
+  /** Replaces the "is ready" toast for results with a better next step (a video draft). */
+  notice?: (asset: MediaAssetDto) => ArrivalNotice | undefined;
 }
 
-/** What an audio studio does when its job finishes: load the player, say so, move focus. */
-export function useTrackArrival({ state, stage }: TrackArrivalOptions) {
+/** What a studio does when its job finishes: load the player (audio), say so, move focus. */
+export function useTrackArrival({ state, stage, notice }: TrackArrivalOptions) {
   const router = useRouter();
   const appStore = useAppStore();
   const player = usePlayerStore();
@@ -31,19 +38,21 @@ export function useTrackArrival({ state, stage }: TrackArrivalOptions) {
       document.activeElement?.matches('[data-testid="studio-generate"]');
     await nextTick();
     if (!isIdle) return;
-    const rows = stage.value?.querySelectorAll<HTMLElement>('[data-asset-id]') ?? [];
-    const row = Array.from(rows).find((element) => element.dataset.assetId === id);
+    // A preview stage marks its result `data-arrival-id` and comes before the list.
+    const rows =
+      stage.value?.querySelectorAll<HTMLElement>('[data-arrival-id], [data-asset-id]') ?? [];
+    const row = Array.from(rows).find(
+      ({ dataset }) => dataset.arrivalId === id || dataset.assetId === id,
+    );
     row?.querySelector('button')?.focus({ preventScroll: true });
   }
 
   function announce(asset: MediaAssetDto) {
-    appStore.snackbarText = `“${asset.title}” is ready`;
-    appStore.snackbarDetail = {
-      tone: 'success',
-      ...(asset.saved && {
-        action: { label: 'Open', run: () => void router.push(LIBRARY_PATH) },
-      }),
-    };
+    const custom = notice?.(asset);
+    const openLibrary = { label: 'Open', run: () => void router.push(LIBRARY_PATH) };
+    const action = custom?.action ?? (asset.saved ? openLibrary : undefined);
+    appStore.snackbarText = custom?.text ?? `“${asset.title}” is ready`;
+    appStore.snackbarDetail = { tone: 'success', ...(action && { action }) };
     appStore.snackbar = true;
   }
 
@@ -52,7 +61,8 @@ export function useTrackArrival({ state, stage }: TrackArrivalOptions) {
     (asset) => {
       if (!asset) return;
       // Never cut off what the user is listening to.
-      if (player.status !== 'playing') player.prepare(toPlayerTrack(asset));
+      if (asset.type === 'audio' && player.status !== 'playing')
+        player.prepare(toPlayerTrack(asset));
       announce(asset);
       void focusTrack(asset.id);
     },

@@ -7,6 +7,7 @@ import { FeatureType, type MediaAssetDto } from '@visual-ai/shared';
 import { test as mediaTest } from '../fixtures/media';
 import { expect, test as qaTest } from '../fixtures/qa';
 import { API_URL, E2E_WEB_ORIGIN } from '../support/env';
+import { MAX_BAND_PX, tallestBand } from '../support/emptyBand';
 import { allFlags, stubFlags } from '../support/flagsMock';
 
 const test = mergeTests(qaTest, mediaTest);
@@ -35,7 +36,6 @@ const SCRIPT_CHARS = 1000;
 // ceil(usd per 1,000 chars x 200 credits per USD): 0.025 USD and 0.10 USD.
 const INWORLD_2_COST = 5;
 const MINIMAX_HD_COST = 20;
-const MAX_BAND_PX = 24;
 const MIN_VISIBLE_CARDS = 3;
 const EDGE_TOLERANCE_PX = 1;
 
@@ -226,48 +226,6 @@ const labelLayout = (locator: Locator) =>
     return { lines: new Set(tops).size, overflow: el.scrollWidth - el.clientWidth };
   });
 
-/**
- * The tallest vertical stretch of the details pane with nothing painted in it, including the space
- * after the last content. Text, icons, filled or ringed boxes and divider lines count as content.
- */
-const tallestBand = (details: Locator) =>
-  details.evaluate((article) => {
-    const pane = article.parentElement!;
-    const origin = pane.getBoundingClientRect().top - pane.scrollTop;
-    const spans: [number, number][] = [];
-    const add = (top: number, bottom: number) => spans.push([top - origin, bottom - origin]);
-
-    for (const el of Array.from(pane.querySelectorAll('*'))) {
-      const box = el.getBoundingClientRect();
-      if (box.width <= 1 || box.height <= 1) continue;
-      const style = getComputedStyle(el);
-      const painted =
-        el.matches('img, svg, button') ||
-        style.backgroundColor !== 'rgba(0, 0, 0, 0)' ||
-        style.boxShadow !== 'none';
-      if (painted) add(box.top, box.bottom);
-      if (parseFloat(style.borderTopWidth) > 0) add(box.top, box.top + 1);
-    }
-    const walker = document.createTreeWalker(pane, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      if (!node.textContent?.trim()) continue;
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      for (const rect of Array.from(range.getClientRects())) {
-        if (rect.width > 1) add(rect.top, rect.bottom);
-      }
-    }
-
-    spans.sort((a, b) => a[0] - b[0]);
-    let covered = 0;
-    let tallest = 0;
-    for (const [top, bottom] of spans) {
-      tallest = Math.max(tallest, top - covered);
-      covered = Math.max(covered, bottom);
-    }
-    return Math.round(Math.max(tallest, pane.scrollHeight - covered));
-  });
-
 test.use({ viewport: VIEWPORT_DESKTOP });
 
 // Requesting the stub here installs the paid-POST intercepts before any test body runs.
@@ -437,19 +395,19 @@ test(
     await expect(minis).toHaveCount(INWORLD_VOICES.length);
     await expect(minis).toContainText(INWORLD_VOICES);
     await expect(cost).toContainText(`${INWORLD_2_COST} credits for this script`);
-    await expect.poll(() => tallestBand(details)).toBeLessThanOrEqual(MAX_BAND_PX);
+    await expect.poll(() => tallestBand(details.locator('..'))).toBeLessThanOrEqual(MAX_BAND_PX);
     await shot(page, 'picker-inworld');
 
     await highlightModel(page, MINIMAX_HD);
     await expect(minis).toHaveCount(1);
     await expect(minis).toContainText(['English Wiselady']);
     await expect(cost).toContainText(`${MINIMAX_HD_COST} credits for this script`);
-    await expect.poll(() => tallestBand(details)).toBeLessThanOrEqual(MAX_BAND_PX);
+    await expect.poll(() => tallestBand(details.locator('..'))).toBeLessThanOrEqual(MAX_BAND_PX);
     await shot(page, 'picker-minimax');
 
     await highlightModel(page, CHATTERBOX);
     await expect(minis.filter({ hasText: 'Andy' })).toHaveCount(1);
-    await expect.poll(() => tallestBand(details)).toBeLessThanOrEqual(MAX_BAND_PX);
+    await expect.poll(() => tallestBand(details.locator('..'))).toBeLessThanOrEqual(MAX_BAND_PX);
     expect(mediaGenerationStub.interceptedPosts()).toEqual([]);
   },
 );

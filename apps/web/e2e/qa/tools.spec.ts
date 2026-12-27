@@ -81,7 +81,7 @@ const AUTOCAPTION: ToolPage = {
 };
 const MEDIA_TOOLS = [IMAGE_WATERMARK, VIDEO_WATERMARK, AUTOCAPTION];
 
-async function openPath(page: Page, url: string, heading: string) {
+async function openPath(page: Page, url: string, heading: string | RegExp) {
   await Promise.all([
     page.waitForResponse((res) => USER_PROFILE_URL.test(res.url()) && res.ok(), {
       timeout: 30_000,
@@ -563,7 +563,8 @@ test.describe('tools', () => {
       await expect(page.getByTestId('studio-reason')).toHaveText('Enter the watermark text.');
       await page.screenshot({ path: shotPath('handoff-image-watermark') });
 
-      await openPath(page, `/video?asset=${asset.id}`, 'Video studio');
+      // The Video page opens as the first-run hero until the account has a video.
+      await openPath(page, `/video?asset=${asset.id}`, /^(Video|Set up the first shot\.)$/);
       await expect(page.getByTestId('video-image-thumb')).toBeVisible();
       await expect(page).not.toHaveURL(/asset=/);
       expect(mediaGenerationStub.interceptedPosts()).toHaveLength(0);

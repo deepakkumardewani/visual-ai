@@ -15,19 +15,19 @@ vi.mock('@visual-ai/shared', async (importOriginal) => {
   };
 });
 
-import { MODEL_IDS, TTS_VOICES, type MediaModelKey } from '@visual-ai/shared';
+import { MODEL_IDS, TTS_VOICES, type MediaCostInput, type MediaModelKey } from '@visual-ai/shared';
 
 import MediaModelDetails from '@/components/Studio/MediaModelDetails.vue';
 import {
   AUTO_LENGTH,
   type LengthChoice,
   adjustableLength,
-  creditsFor,
   draftNotes,
   headlineLimit,
   kindTag,
   lengthOptions,
   lockedSetting,
+  quoteModel,
   resolvedLength,
   specRows,
 } from '@/components/Studio/mediaModelOptions';
@@ -46,6 +46,7 @@ function mountDetails(key: MediaModelKey, props: Record<string, unknown> = {}) {
       modelKey: key,
       current: false,
       draft: {},
+      quote: { credits: 40, seconds: 30 },
       length: AUTO_LENGTH,
       ...props,
     },
@@ -108,35 +109,35 @@ describe('resolvedLength', () => {
   });
 });
 
-describe('creditsFor', () => {
-  it('prices per-file models', () => {
-    expect(creditsFor('LYRIA_2', { draft: {} })).toBe(12);
-    expect(creditsFor('MINIMAX_MUSIC_26', { draft: {} })).toBe(30);
+describe('quoteModel', () => {
+  const quote = (key: MediaModelKey, input: MediaCostInput, length: LengthChoice = AUTO_LENGTH) =>
+    quoteModel(key, length, () => input);
+
+  it('prices the input the studio builds, with the seconds it covers', () => {
+    expect(quote('WAN_3', { kind: 'seconds', durationSec: 7, resolution: '720p' })).toEqual({
+      credits: 98,
+      seconds: 7,
+    });
   });
 
-  it('prices per-second models from the chosen length', () => {
-    expect(creditsFor('P_VIDEO', { lengthSec: 10, draft: {} })).toBe(40);
-    expect(creditsFor('WAN_3', { lengthSec: 10, draft: {} })).toBe(70);
+  it('names the run length for models with a flat price', () => {
+    expect(quote('STABLE_AUDIO_25', { kind: 'file' }, 60)).toEqual({ credits: 40, seconds: 60 });
+    expect(quote('STABLE_AUDIO_25', { kind: 'file' })).toEqual({ credits: 40, seconds: 30 });
   });
 
-  it('prices per-character models from the draft text', () => {
-    expect(creditsFor('INWORLD_TTS_2', { draft: { textChars: 2000 } })).toBe(10);
-    expect(creditsFor('MINIMAX_SPEECH_28_HD', { draft: { textChars: 5000 } })).toBe(100);
+  it('has no seconds for models without a length', () => {
+    expect(quote('INWORLD_TTS_2', { kind: 'chars', chars: 2000 })).toEqual({ credits: 10 });
   });
 
-  it('prices block-billed models from the source video length', () => {
-    expect(creditsFor('AUTOCAPTION', { draft: { videoSec: 90 } })).toBe(33);
-    expect(creditsFor('AUTOCAPTION', { draft: {} })).toBe(1);
+  it('passes the model and picked length to the studio', () => {
+    const costInput = vi.fn((): MediaCostInput => ({ kind: 'file' }));
+    quoteModel('LYRIA_2', 10, costInput);
+    expect(costInput).toHaveBeenCalledWith('LYRIA_2', 10);
   });
 
-  it('prices flat per-run models', () => {
-    expect(creditsFor('MINIMAX_VOICE_CLONE', { draft: {} })).toBe(600);
-  });
-
-  it('returns null instead of throwing when the price cannot be computed', () => {
+  it('has null credits instead of throwing when the price cannot be computed', () => {
     costOverride.fail = true;
-
-    expect(creditsFor('LYRIA_2', { draft: {} })).toBeNull();
+    expect(quote('LYRIA_2', { kind: 'file' }).credits).toBeNull();
   });
 });
 
@@ -242,6 +243,13 @@ describe('lockedSetting', () => {
   it('is null for adjustable-length and length-less models', () => {
     expect(lockedSetting('STABLE_AUDIO_25', { title: 'x' })).toBeNull();
     expect(lockedSetting('INWORLD_TTS_2', { title: 'x' })).toBeNull();
+    expect(lockedSetting('MINIMAX_MUSIC_26', { title: 'x' })).toBeNull();
+  });
+
+  it('says the model sets the length when the studio tracks one', () => {
+    expect(
+      lockedSetting('MINIMAX_MUSIC_26', { title: 'Minimax Music 2.6', tracksLength: true }),
+    ).toEqual({ label: 'Length', value: 'Auto', hint: 'Set by Minimax Music 2.6' });
   });
 });
 
@@ -279,7 +287,9 @@ describe('MediaModelDetails', () => {
 
   it('updates the length model and the cost when a length is picked', async () => {
     const wrapper = mountDetails('WAN_3', {
-      'onUpdate:length': (value: LengthChoice) => wrapper.setProps({ length: value }),
+      quote: { credits: 70, seconds: 5 },
+      'onUpdate:length': (value: LengthChoice) =>
+        wrapper.setProps({ length: value, quote: { credits: 140, seconds: Number(value) } }),
     });
     const radios = wrapper.findAll('[role="radio"]');
     expect(radios.map((r) => r.text())).toEqual(['Auto', '0:05', '0:10', '0:15', '0:30']);
@@ -287,7 +297,9 @@ describe('MediaModelDetails', () => {
     await radios[2]!.trigger('click');
 
     expect(wrapper.emitted('update:length')?.at(-1)).toEqual([10]);
-    expect(wrapper.get('[data-testid="media-model-cost"]').text()).toContain('70 credits for 0:10');
+    expect(wrapper.get('[data-testid="media-model-cost"]').text()).toContain(
+      '140 credits for 0:10',
+    );
   });
 
   it('shows the locked frame instead of a control for fixed-length models', () => {
@@ -324,12 +336,16 @@ describe('MediaModelDetails', () => {
 
   it('omits the settings section for models with no length at all', () => {
     setActivePinia(createPinia());
-    const wrapper = mountDetails('INWORLD_TTS_2', { draft: { textChars: 2000 } });
+    const wrapper = mountDetails('INWORLD_TTS_2', {
+      draft: { textChars: 20 },
+      quote: { credits: 1 },
+    });
 
     expect(wrapper.find('[data-testid="media-model-locked"]').exists()).toBe(false);
     expect(wrapper.find('[role="radiogroup"]').exists()).toBe(false);
-    expect(wrapper.get('[data-testid="media-model-cost"]').text()).toContain('10 credits');
-    expect(wrapper.get('[data-testid="media-model-cost"]').text()).toContain('for this script');
+    expect(wrapper.get('[data-testid="media-model-cost"]').text()).toContain(
+      '1 credit for this script',
+    );
   });
 
   it('explains why a model is unavailable and swaps the control for the studio frame', () => {
@@ -380,8 +396,7 @@ describe('MediaModelDetails', () => {
   });
 
   it('says the price is pending when it cannot be computed', () => {
-    costOverride.fail = true;
-    const wrapper = mountDetails('LYRIA_2');
+    const wrapper = mountDetails('LYRIA_2', { quote: { credits: null } });
 
     expect(wrapper.get('[data-testid="media-model-cost"]').text()).toContain(
       'Priced when your input is ready',

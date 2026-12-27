@@ -17,10 +17,13 @@ const props = withDefaults(
     creditCost: number;
     extraCopy?: string;
     layer?: number;
+    /** Confirms a studio Generate instead of the chain action held in the dialog store. */
+    forGenerate?: boolean;
   }>(),
   {
     extraCopy: '',
     layer: 2,
+    forGenerate: false,
   },
 );
 
@@ -36,6 +39,9 @@ const CONFIRM_LABELS: Record<ChainConfirmAction, string> = {
   'more-like-this': 'Create variations',
 };
 
+const GENERATE_CONFIRM_LABEL = 'Generate';
+const GENERATE_DESCRIPTION = 'This is a high-cost job. Check the credits before you start.';
+
 const DEFAULT_DESCRIPTIONS: Record<ChainConfirmAction, string> = {
   upscale: 'Sharpens and enlarges the image.',
   'remove-bg': 'Cuts out the subject onto a transparent background.',
@@ -50,13 +56,17 @@ const { credits, userId } = storeToRefs(userStore);
 
 const dontAskAgain = ref(false);
 
-const description = computed(
-  () => chainActionDescription.value || DEFAULT_DESCRIPTIONS[chainAction.value],
-);
+const description = computed(() => {
+  if (props.forGenerate) return GENERATE_DESCRIPTION;
+  return chainActionDescription.value || DEFAULT_DESCRIPTIONS[chainAction.value];
+});
+const sourceUrl = computed(() => (props.forGenerate ? '' : chainActionSourceUrl.value));
 const canAfford = computed(() => credits.value >= props.creditCost);
 const creditsAfter = computed(() => Math.max(credits.value - props.creditCost, 0));
 const shortfall = computed(() => props.creditCost - credits.value);
-const confirmLabel = computed(() => CONFIRM_LABELS[chainAction.value]);
+const confirmLabel = computed(() =>
+  props.forGenerate ? GENERATE_CONFIRM_LABEL : CONFIRM_LABELS[chainAction.value],
+);
 const creditWord = (count: number) => (count === 1 ? 'credit' : 'credits');
 const canOptOut = computed(() => canAfford.value && props.creditCost < CHAIN_CONFIRM_SKIP_UNDER);
 
@@ -70,6 +80,11 @@ watch(
 function handleConfirm() {
   if (dontAskAgain.value && canOptOut.value) writeChainConfirmSkip(userId.value, true);
   emit('confirm');
+}
+
+function handleGetCredits() {
+  emit('close');
+  dialogStore.getCreditsForChainAction();
 }
 </script>
 
@@ -89,8 +104,8 @@ function handleConfirm() {
     <div class="chain-confirm" data-testid="chain-confirm">
       <div class="chain-confirm__summary">
         <img
-          v-if="chainActionSourceUrl"
-          :src="chainActionSourceUrl"
+          v-if="sourceUrl"
+          :src="sourceUrl"
           alt="Image this action will use"
           class="chain-confirm__thumb"
           data-testid="chain-confirm-thumb"
@@ -143,7 +158,7 @@ function handleConfirm() {
         type="button"
         class="modal-btn modal-btn--primary"
         data-testid="chain-confirm-get-credits"
-        @click="dialogStore.getCreditsForChainAction()"
+        @click="handleGetCredits"
       >
         Get credits
       </button>

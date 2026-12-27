@@ -3,7 +3,7 @@ import { TOUCH_WIDTH_QUERY } from '@/utils/touchWidth';
 
 /** Mockup .pop: 16px radius, canvas surface, 8px padding, 260px minimum. */
 const POPOVER_PANEL_CLASS =
-  'tw-min-w-[16.25rem] tw-rounded-2xl tw-border tw-border-border tw-bg-canvas tw-p-2 tw-text-ink-primary tw-shadow-elevated';
+  'tw-min-w-[16.25rem] tw-rounded-2xl tw-border tw-border-border tw-bg-canvas tw-p-2 tw-text-ink-primary tw-shadow-elevated focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-accent';
 
 let sheetSequence = 0;
 </script>
@@ -24,8 +24,15 @@ withDefaults(
     auto?: boolean;
     disabledReason?: string;
     placement?: 'bottom-start' | 'bottom-end' | 'top-start';
+    /** Control to focus when the popover opens, for panels whose main control is not a button. */
+    autofocusSelector?: string;
   }>(),
-  { auto: false, disabledReason: undefined, placement: 'top-start' },
+  {
+    auto: false,
+    disabledReason: undefined,
+    placement: 'top-start',
+    autofocusSelector: undefined,
+  },
 );
 
 defineSlots<{
@@ -79,6 +86,7 @@ function toggleSheet() {
     animated
     :trap-focus="false"
     :placement="placement"
+    :autofocus-selector="autofocusSelector"
     :panel-class="POPOVER_PANEL_CLASS"
   >
     <template #trigger="{ triggerProps }">

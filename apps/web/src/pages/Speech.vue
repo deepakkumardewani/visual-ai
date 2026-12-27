@@ -7,6 +7,8 @@ import {
   parseTtsText,
   TTS_DEFAULT_VOICE,
   type MediaAssetDto,
+  type MediaCostInput,
+  type MediaModelKey,
   type SpeechModelKey,
 } from '@visual-ai/shared';
 import { computed, nextTick, ref, watch } from 'vue';
@@ -67,9 +69,17 @@ watch(tts.text, (text) => {
 });
 
 const chars = computed(() => tts.text.value.length);
+/** Switching models rewrites or drops cues, so each model is priced on the script it would be sent. */
+const costInput = (key: MediaModelKey): MediaCostInput => ({
+  kind: 'chars',
+  chars:
+    key === modelKey.value
+      ? chars.value
+      : convertTtsTags(tts.doc.value, key as SpeechModelKey).text.length,
+});
 const { cost, estimated } = useMediaCost({
   modelKey,
-  input: computed(() => ({ kind: 'chars' as const, chars: chars.value })),
+  input: () => costInput(modelKey.value),
 });
 const costCredits = computed(() => cost.value ?? 0);
 
@@ -277,6 +287,7 @@ function reuse(asset: MediaAssetDto) {
     label="Choose a speech model"
     section-label="Speech models"
     :draft="{ textChars: chars }"
+    :cost-input="costInput"
     @choose="chooseModel"
   />
   <BuyMoreCreditsDialog />

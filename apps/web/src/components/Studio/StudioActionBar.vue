@@ -90,6 +90,7 @@ function onConfirm() {
     <ConfirmChainActionDialog
       :open="confirmOpen"
       action-name="Generate"
+      for-generate
       :credit-cost="cost"
       @close="confirmOpen = false"
       @confirm="onConfirm"

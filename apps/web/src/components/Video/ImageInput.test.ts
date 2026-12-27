@@ -1,19 +1,20 @@
 import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ref } from 'vue';
 
 vi.mock('@/composables/useFetch', () => ({ useFetch: vi.fn() }));
 
 import ImageInput from '@/components/Video/ImageInput.vue';
 
 import { useFetch } from '@/composables/useFetch';
-import type { UploadedFile } from '@/composables/useToolVideoUpload';
+import { type UploadedFile, useToolVideoUpload } from '@/composables/useToolVideoUpload';
 
-function mountInput(modelValue: UploadedFile | null) {
-  const updates: Array<UploadedFile | null> = [];
+function mountInput(initial: UploadedFile | null) {
+  const uploaded = ref(initial);
   const wrapper = mount(ImageInput, {
-    props: { modelValue, 'onUpdate:modelValue': (v: UploadedFile | null) => updates.push(v) },
+    props: { upload: useToolVideoUpload('video-image', uploaded) },
   });
-  return { wrapper, updates };
+  return { wrapper, uploaded };
 }
 
 describe('ImageInput', () => {
@@ -32,14 +33,14 @@ describe('ImageInput', () => {
   });
 
   it('shows a thumbnail with a Remove control once attached', async () => {
-    const { wrapper, updates } = mountInput({
+    const { wrapper, uploaded } = mountInput({
       uploadId: 'u1',
       name: 'cat.png',
       previewUrl: 'blob:cat',
     });
     expect(wrapper.get('[data-testid="video-image-thumb"]').attributes('src')).toBe('blob:cat');
     await wrapper.get('[data-testid="video-image-remove"]').trigger('click');
-    expect(updates).toEqual([null]);
+    expect(uploaded.value).toBeNull();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:cat');
   });
 

@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import { clerk } from '@clerk/testing/playwright';
 import { mergeTests, type Locator, type Page } from '@playwright/test';
+import { FeatureType, type MediaAssetDto, type VideoStudioModelKey } from '@visual-ai/shared';
 
 import { test as mediaTest } from '../fixtures/media';
 import { expect, test as qaTest } from '../fixtures/qa';
@@ -36,6 +37,19 @@ const SAMPLE_WEBP = path.join(ASSET_DIR, 'placeholder.webp');
 // Evidence PNGs land in the repo-level agent_docs/qa tree (playwright runs from apps/web).
 const shotPath = (name: string) => `../../agent_docs/qa/video-studio/${name}.png`;
 
+const SAVED_VIDEO: MediaAssetDto = {
+  id: 'e2e-saved-video',
+  type: 'video',
+  feature: FeatureType.VIDEO,
+  modelKey: 'P_VIDEO',
+  title: 'Pier at blue hour',
+  url: `${E2E_WEB_ORIGIN}/e2e-media/placeholder.mp4`,
+  durationSec: 5,
+  creditsCharged: P_VIDEO_DRAFT_5S_720P,
+  saved: true,
+  createdAt: '2026-01-05T09:00:00.000Z',
+};
+
 const promptText = () => `e2e paper boat on a rainy street ${RUN}`;
 
 async function openVideoStudio(page: Page) {
@@ -46,16 +60,32 @@ async function openVideoStudio(page: Page) {
     page.goto(VIDEO_PATH),
   ]);
   await clerk.loaded({ page });
-  await expect(page.getByRole('heading', { name: 'Video studio' })).toBeVisible();
+  await expect(prompt(page)).toBeVisible();
 }
 
 const prompt = (page: Page) => page.getByLabel('Describe the scene', { exact: true });
 const chipTotal = (page: Page) => page.getByTestId('credits-chip');
-const generateButton = (page: Page) => page.getByTestId('studio-generate');
-const studioCost = (page: Page) => page.getByTestId('studio-cost');
-const draftSwitch = (page: Page) => page.getByRole('switch', { name: /Draft preview/ });
-const modelRadio = (page: Page, label: string) =>
-  page.getByRole('radiogroup', { name: 'Model' }).getByRole('radio', { name: label });
+/** The composer and the phone bar each render these; only one of each is on screen. */
+const generateButton = (page: Page) =>
+  page.getByTestId('studio-generate').filter({ visible: true });
+const modelPill = (page: Page) =>
+  page.getByRole('button', { name: /^Model:/ }).filter({ visible: true });
+const draftSwitch = (page: Page) => page.getByRole('switch', { name: 'Try cheap first' });
+const inputTab = (page: Page, tab: 'text' | 'image' | 'audio') =>
+  page.getByTestId(`video-input-${tab}`);
+/** The generated take on the stage; the seeded one has another title. */
+const stagedResult = (page: Page) =>
+  page.getByTestId('video-stage').filter({
+    has: page.getByRole('heading', { name: STUB_ASSET_TITLE }),
+  });
+
+async function chooseModel(page: Page, key: VideoStudioModelKey) {
+  await modelPill(page).click();
+  const picker = page.getByTestId('media-model-picker');
+  await picker.locator(`[role="option"][data-model-key="${key}"]`).click();
+  await picker.getByTestId('media-model-use').click();
+  await expect(picker).toHaveCount(0);
+}
 
 // Waits for the open animation to finish so proof shots never catch a mid-fade dialog.
 async function settled(dialog: Locator) {
@@ -126,8 +156,22 @@ test.describe('video studio', () => {
     await setCredits(E2E_USER_ID, originalBalance);
   });
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page, mediaGenerationStub }) => {
+    // One saved video, so the page opens as the split and not as the first-run hero.
+    await mediaGenerationStub.stubLibrary([SAVED_VIDEO]);
     await openVideoStudio(page);
+  });
+
+  test('@high first run shows the composer without a stage', async ({
+    page,
+    mediaGenerationStub,
+  }) => {
+    await mediaGenerationStub.stubLibrary([]);
+    await openVideoStudio(page);
+    await expect(generateButton(page)).toHaveAccessibleDescription(
+      'Describe the scene you want to make.',
+    );
+    await expect(page.getByTestId('video-stage')).toHaveCount(0);
   });
 
   test('@critical generate a video charges the server cost once', async ({
@@ -139,9 +183,6 @@ test.describe('video studio', () => {
     const total = before.credits + before.dailyCredits;
     const remaining = total - P_VIDEO_FULL_5S_720P;
     await expect(chipTotal(page)).toContainText(String(total));
-    await expect(page.getByTestId('studio-empty-state')).toContainText(
-      'Describe a scene to make your first video.',
-    );
     mediaGenerationStub.setVariant('slow', {
       credits: P_VIDEO_FULL_5S_720P,
       userCreditsRemaining: remaining,
@@ -149,9 +190,9 @@ test.describe('video studio', () => {
 
     await prompt(page).fill(promptText());
     // Draft is the default path; turning it off shows the full price on the action bar.
-    await expect(studioCost(page)).toContainText(String(P_VIDEO_DRAFT_5S_720P));
+    await expect(generateButton(page)).toContainText(String(P_VIDEO_DRAFT_5S_720P));
     await draftSwitch(page).uncheck();
-    await expect(studioCost(page)).toContainText(String(P_VIDEO_FULL_5S_720P));
+    await expect(generateButton(page)).toContainText(String(P_VIDEO_FULL_5S_720P));
 
     // Hold the progress stream so the in-flight state stays on screen until it is asserted.
     const releaseProgress = mediaGenerationStub.holdProgress();
@@ -169,12 +210,11 @@ test.describe('video studio', () => {
     expect(body).not.toHaveProperty('audioUploadId');
 
     await expect(page.getByTestId('job-progress')).toBeVisible();
-    await expect(page.getByTestId('result-card')).toHaveCount(0);
+    await expect(stagedResult(page)).toHaveCount(0);
     releaseProgress();
-    const card = page.getByTestId('result-card');
+    const card = stagedResult(page);
     await expect(card).toBeVisible();
-    const video = card.locator('video');
-    await expect(video).toHaveAttribute('aria-label', STUB_ASSET_TITLE);
+    await expect(card.getByLabel(STUB_ASSET_TITLE, { exact: true })).toBeVisible();
     await expect(page.getByTestId('draft-label')).toHaveCount(0);
     await expect(chipTotal(page)).toContainText(String(remaining));
 
@@ -194,9 +234,12 @@ test.describe('video studio', () => {
     await prompt(page).fill(promptText());
     await generateButton(page).click();
 
-    const video = page.getByTestId('result-card').locator('video');
+    // By title: the previous take is still fading out behind the new one.
+    const video = stagedResult(page).getByLabel(STUB_ASSET_TITLE, { exact: true });
     await expect(video).toBeVisible();
-    await expect(video).toHaveAttribute('controls', '');
+    await expect(
+      page.getByRole('button', { name: `Play ${STUB_ASSET_TITLE}`, exact: true }),
+    ).toBeVisible();
     await expect(video).not.toHaveAttribute('autoplay', /.*/);
     expect(await video.evaluate((el: HTMLVideoElement) => el.paused)).toBe(true);
   });
@@ -223,7 +266,7 @@ test.describe('video studio', () => {
       await expect(dialog).toContainText(`${P_VIDEO_DRAFT_5S_720P} credits are required`);
       await expect(dialog).toContainText('2 credits available');
       await settled(dialog);
-      await expect(page.getByTestId('result-card')).toHaveCount(0);
+      await expect(stagedResult(page)).toHaveCount(0);
       expect(mediaGenerationStub.acceptedRequestCount()).toBe(0);
       expect(mediaGenerationStub.interceptedPosts()).toHaveLength(1);
       expect(await readCredits(E2E_USER_ID)).toEqual(before);
@@ -246,7 +289,7 @@ test.describe('video studio', () => {
     const error = page.getByTestId('studio-error-state');
     await expect(error).toBeVisible();
     await expect(error).toContainText(NO_CREDITS_USED);
-    await expect(page.getByTestId('result-card')).toHaveCount(0);
+    await expect(stagedResult(page)).toHaveCount(0);
     await expect(chipTotal(page)).toContainText(total);
     expect(await readCredits(E2E_USER_ID)).toEqual(before);
     await page.screenshot({ path: shotPath('failure-no-charge') });
@@ -259,13 +302,15 @@ test.describe('video studio', () => {
     const before = await readCredits(E2E_USER_ID);
     mediaGenerationStub.setVariant('success', { credits: WAN_11S_720P });
     await prompt(page).fill(promptText());
-    await modelRadio(page, 'Wan 3').click();
+    await chooseModel(page, 'WAN_3');
     await expect(draftSwitch(page)).toHaveCount(0);
-    await expect(studioCost(page)).toContainText(String(WAN_5S_720P));
+    await expect(generateButton(page)).toContainText(String(WAN_5S_720P));
 
     // Below the threshold there is no dialog; 11 s at 720p is 154 credits, over it.
+    await page.getByRole('button', { name: 'Duration: 5s' }).click();
     await page.getByTestId('video-duration-slider').fill('11');
-    await expect(studioCost(page)).toContainText(String(WAN_11S_720P));
+    await page.keyboard.press('Escape');
+    await expect(generateButton(page)).toContainText(String(WAN_11S_720P));
     await generateButton(page).click();
 
     const dialog = page.getByRole('dialog', { name: 'Generate' });
@@ -282,8 +327,8 @@ test.describe('video studio', () => {
     expect(await readCredits(E2E_USER_ID)).toEqual(before);
 
     await generateButton(page).click();
-    await dialog.getByRole('button', { name: 'Continue' }).click();
-    await expect(page.getByTestId('result-card')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Generate' }).click();
+    await expect(stagedResult(page)).toBeVisible();
     expect(mediaGenerationStub.acceptedRequestCount()).toBe(1);
     expect(await readCredits(E2E_USER_ID)).toEqual(before);
   });
@@ -294,25 +339,39 @@ test.describe('video studio', () => {
     await prompt(page).fill(promptText());
     await expect(draftSwitch(page)).toBeChecked();
     await expect(page.getByTestId('draft-saving')).toContainText(
-      `saves ${P_VIDEO_FULL_5S_720P - P_VIDEO_DRAFT_5S_720P} credits`,
+      `Saves ${P_VIDEO_FULL_5S_720P - P_VIDEO_DRAFT_5S_720P} credits`,
     );
 
     const draftPost = page.waitForRequest((req) => VIDEO_POST_URL.test(req.url()));
     await generateButton(page).click();
     const draftBody = (await draftPost).postDataJSON();
     expect(draftBody).toMatchObject({ modelKey: 'P_VIDEO', draft: true, prompt: promptText() });
-    await expect(page.getByTestId('draft-label')).toHaveText('Draft');
+    await expect(page.getByTestId('draft-label')).toContainText('draft');
     const renderFinal = page.getByTestId('render-final');
     await expect(renderFinal).toContainText(`${P_VIDEO_FULL_5S_720P} credits`);
     await page.screenshot({ path: shotPath('draft-result') });
 
-    // Render final keeps the prompt and shows the full price before anything is sent.
+    // The next shot is already being set up; the draft still offers its own full render.
+    await prompt(page).fill('a different shot');
+    await chooseModel(page, 'WAN_3');
+    await expect(renderFinal).toContainText(`${P_VIDEO_FULL_5S_720P} credits`);
+
+    // Full render brings the draft's shot back and says what is left to do; nothing is sent yet.
     mediaGenerationStub.setVariant('success', { credits: P_VIDEO_FULL_5S_720P });
     await renderFinal.click();
     await expect(generateButton(page)).toBeFocused();
-    await expect(studioCost(page)).toContainText(String(P_VIDEO_FULL_5S_720P));
+    await expect(generateButton(page)).toContainText(String(P_VIDEO_FULL_5S_720P));
+    await expect(generateButton(page)).toHaveAccessibleDescription(
+      `Full quality selected. Press Generate to render (${P_VIDEO_FULL_5S_720P} credits).`,
+    );
+    await expect(modelPill(page)).toContainText('P-Video');
     await expect(prompt(page)).toHaveValue(promptText());
     expect(mediaGenerationStub.acceptedRequestCount()).toBe(1);
+
+    // Nothing says "Press Generate" while an empty prompt keeps it off.
+    await prompt(page).fill('');
+    await expect(page.getByText('Press Generate to render')).toHaveCount(0);
+    await prompt(page).fill(promptText());
 
     const finalPost = page.waitForRequest((req) => VIDEO_POST_URL.test(req.url()));
     await generateButton(page).click();
@@ -325,6 +384,8 @@ test.describe('video studio', () => {
       resolution: draftBody.resolution,
     });
     await expect(page.getByTestId('draft-label')).toHaveCount(0);
+    // Later shots are drafts again, as they were before the full render.
+    await expect(draftSwitch(page)).toBeChecked();
     expect(mediaGenerationStub.acceptedRequestCount()).toBe(2);
     expect(await readCredits(E2E_USER_ID)).toEqual(before);
   });
@@ -336,17 +397,22 @@ test.describe('video studio', () => {
     const before = await readCredits(E2E_USER_ID);
     mediaGenerationStub.setVariant('success', { credits: AUDIO_DRIVEN_COST });
     await prompt(page).fill(promptText());
-    await expect(studioCost(page)).not.toContainText('Estimated');
+    await expect(page.getByTestId('video-estimate')).toHaveCount(0);
 
     // Uploads are not paid calls: they hit the real API, which stores them with the fake storage.
+    await inputTab(page, 'image').click();
     await page.getByTestId('video-image-input').setInputFiles(SAMPLE_WEBP);
     const imageThumb = page.getByTestId('video-image-thumb');
     await expect(imageThumb).toBeVisible();
+    await inputTab(page, 'audio').click();
     await page.getByTestId('video-audio-input').setInputFiles(SAMPLE_MP3);
     await expect(page.getByTestId('video-audio-detail')).toHaveText(`${FIXTURE_AUDIO_SEC} s`);
-    await expect(studioCost(page)).toContainText('Estimated');
-    await expect(studioCost(page)).toContainText(String(AUDIO_DRIVEN_COST));
-    await expect(page.getByText('Set by your audio')).toBeVisible();
+    await expect(page.getByTestId('video-estimate')).toContainText('Estimated cost');
+    await expect(generateButton(page)).toContainText(String(AUDIO_DRIVEN_COST));
+    await expect(page.getByRole('button', { name: 'Duration: Audio length' })).toHaveAttribute(
+      'title',
+      'Set by your audio',
+    );
     await page.screenshot({ path: shotPath('attachments-estimated') });
 
     const posted = page.waitForRequest((req) => VIDEO_POST_URL.test(req.url()));
@@ -356,12 +422,14 @@ test.describe('video studio', () => {
     expect(body.imageUploadId).toEqual(expect.any(String));
     expect(body.audioUploadId).toEqual(expect.any(String));
     expect(JSON.stringify(body)).not.toMatch(/https?:|blob:/);
-    await expect(page.getByTestId('result-card')).toBeVisible();
+    await expect(stagedResult(page)).toBeVisible();
 
+    await inputTab(page, 'image').click();
     await page.getByTestId('video-image-remove').click();
     await expect(page.getByTestId('video-image-thumb')).toHaveCount(0);
+    await inputTab(page, 'audio').click();
     await page.getByTestId('video-audio-remove').click();
-    await expect(studioCost(page)).not.toContainText('Estimated');
+    await expect(page.getByTestId('video-estimate')).toHaveCount(0);
     expect(await readCredits(E2E_USER_ID)).toEqual(before);
   });
 
@@ -371,6 +439,7 @@ test.describe('video studio', () => {
 
     test('@high audio renamed .mp3 is rejected', async ({ page, mediaGenerationStub }) => {
       const before = await readCredits(E2E_USER_ID);
+      await inputTab(page, 'audio').click();
       // A PNG-like body pretending to be audio: the browser type passes, the server sniff must not.
       await page.getByTestId('video-audio-input').setInputFiles({
         name: 'not-audio.mp3',
@@ -404,14 +473,15 @@ test.describe('video studio', () => {
     await expect(page).toHaveURL(/\/video$/);
     await expect(miniPlayer.getByTestId('play-button')).toHaveAttribute('data-state', 'playing');
     await prompt(page).fill(promptText());
-    // The fixed mini-player covers the static desktop action bar (app bug, see report), so Generate
-    // is activated from the keyboard instead of a pointer click.
-    await generateButton(page).focus();
-    await page.keyboard.press('Enter');
+    await generateButton(page).click();
 
-    // Starting a video ends the audio: the mini-player closes and no audio element keeps playing.
-    await expect(page.getByTestId('result-card')).toBeVisible();
-    await expect(miniPlayer).toHaveCount(0);
+    // Starting the video pauses the audio; the player bar stays, ready to resume.
+    await expect(stagedResult(page)).toBeVisible();
+    await page.getByTestId('video-play').click();
+    await expect(miniPlayer.getByTestId('play-button')).not.toHaveAttribute(
+      'data-state',
+      'playing',
+    );
     const anyAudioPlaying = await page.evaluate(() =>
       Array.from(document.querySelectorAll('audio')).some((el) => !el.paused),
     );
@@ -429,14 +499,24 @@ test.describe('video studio', () => {
     await page.keyboard.type(promptText());
     await expect(field).toHaveValue(promptText());
 
-    // Model radio group and draft switch are reachable and operable without a pointer.
-    const wan = modelRadio(page, 'Wan 3');
-    const pVideo = modelRadio(page, 'P-Video');
-    await pVideo.focus();
-    await page.keyboard.press('ArrowRight');
-    await expect(wan).toHaveAttribute('aria-checked', 'true');
-    await page.keyboard.press('ArrowLeft');
-    await expect(pVideo).toHaveAttribute('aria-checked', 'true');
+    // The model picker and draft switch are reachable and operable without a pointer.
+    await tabUntilFocused(page, modelPill(page));
+    const picker = page.getByTestId('media-model-picker');
+    const pickModelWith = async (arrow: 'ArrowDown' | 'ArrowUp', key: VideoStudioModelKey) => {
+      await page.keyboard.press('Enter');
+      await expect(picker).toBeVisible();
+      await tabUntilFocused(page, picker.locator('[role="option"][tabindex="0"]'));
+      await page.keyboard.press(arrow);
+      await expect(picker.locator(`[role="option"][data-model-key="${key}"]`)).toBeFocused();
+      await tabUntilFocused(page, picker.getByTestId('media-model-use'));
+      await page.keyboard.press('Enter');
+      await expect(picker).toHaveCount(0);
+      await expect(modelPill(page)).toBeFocused();
+    };
+    await pickModelWith('ArrowDown', 'WAN_3');
+    await expect(modelPill(page)).toContainText('Wan 3');
+    await pickModelWith('ArrowUp', 'P_VIDEO');
+    await expect(modelPill(page)).toContainText('P-Video');
     await expect(draftSwitch(page)).toBeVisible();
     await tabUntilFocused(page, draftSwitch(page));
     await expect(draftSwitch(page)).toBeChecked();
@@ -450,12 +530,17 @@ test.describe('video studio', () => {
     await expect(generate).toBeEnabled();
     await page.keyboard.press('Enter');
 
-    await expect(page.getByTestId('result-card')).toBeVisible();
+    await expect(stagedResult(page)).toBeVisible();
     expect(mediaGenerationStub.acceptedRequestCount()).toBe(1);
     expect(await readCredits(E2E_USER_ID)).toEqual(before);
   });
 
   test('@high attachments are operable by keyboard', async ({ page }) => {
+    // Playwright turns interception on asynchronously at the first listener; doing it here keeps
+    // the Enter press below from opening the picker before anything is listening.
+    page.on('filechooser', () => {});
+    await tabUntilFocused(page, inputTab(page, 'image'));
+    await page.keyboard.press('Enter');
     const pick = page.getByTestId('video-image-pick');
     await tabUntilFocused(page, pick);
     await expect(pick).toHaveCSS('outline-style', 'solid');
@@ -476,6 +561,7 @@ test.describe('video studio', () => {
     await page.setViewportSize({ width: WIDTH_PHONE, height: HEIGHT_PHONE });
     await openVideoStudio(page);
     await prompt(page).fill(promptText());
+    await inputTab(page, 'image').click();
     await page.getByTestId('video-image-input').setInputFiles(SAMPLE_WEBP);
     await expect(page.getByTestId('video-image-thumb')).toBeVisible();
 
@@ -488,25 +574,41 @@ test.describe('video studio', () => {
     };
     await noHorizontalScroll();
 
-    const targets = [
-      generateButton(page),
-      // The 44px tap target of the switch is its wrapping label, not the 20px checkbox.
-      page.getByTestId('draft-toggle'),
-      page.getByTestId('video-audio-pick'),
-      page.getByTestId('video-image-remove'),
-      page.getByTestId('video-duration-slider'),
-      ...(await page.getByRole('radiogroup', { name: 'Model' }).getByRole('radio').all()),
-      ...(await page.getByRole('radiogroup', { name: 'Resolution' }).getByRole('radio').all()),
-    ];
-    expect(targets.length).toBeGreaterThan(6);
-    for (const target of targets) {
+    const expectTapTarget = async (target: Locator) => {
       const box = await target.boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(MIN_TAP_PX);
-    }
+    };
+    await expectTapTarget(generateButton(page));
+    await expectTapTarget(modelPill(page));
+    // The switch's 44px tap target is its wrapping label, not the checkbox.
+    await expectTapTarget(page.getByTestId('draft-toggle'));
+    await expectTapTarget(page.getByTestId('video-image-remove'));
+
+    // The pills are drawn smaller than their target, so probe where a tap actually lands.
+    const expectHitArea = async (target: Locator) => {
+      const misses = await target.evaluate((el, minPx) => {
+        // Centred, so the sticky Generate bar is not what the probe hits.
+        el.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const box = el.getBoundingClientRect();
+        const x = box.left + box.width / 2;
+        const middle = box.top + box.height / 2;
+        const reach = minPx / 2 - 1;
+        return [middle - reach, middle, middle + reach].filter((y) => {
+          const hit = document.elementFromPoint(x, y);
+          return !hit || !el.contains(hit);
+        });
+      }, MIN_TAP_PX);
+      expect(misses).toEqual([]);
+    };
+    await expectHitArea(page.getByRole('button', { name: /^Resolution/ }));
+    await expectHitArea(page.getByRole('button', { name: /^(Length|Duration)/ }));
+    await inputTab(page, 'audio').click();
+    await expectTapTarget(page.getByTestId('video-audio-pick'));
+    await inputTab(page, 'image').click();
     await page.screenshot({ path: shotPath('mobile-375') });
 
     await generateButton(page).click();
-    await expect(page.getByTestId('result-card')).toBeVisible();
+    await expect(stagedResult(page)).toBeVisible();
     await noHorizontalScroll();
     await page.screenshot({ path: shotPath('mobile-375-result') });
   });

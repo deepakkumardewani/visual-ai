@@ -12,7 +12,7 @@ import {
 import { useMediaJob } from '@/composables/useMediaJob';
 import { useStudioLayout } from '@/composables/useStudioLayout';
 import { useStudioLibrary } from '@/composables/useStudioLibrary';
-import { useTrackArrival } from '@/composables/useTrackArrival';
+import { useTrackArrival, type TrackArrivalOptions } from '@/composables/useTrackArrival';
 
 import { usePlayerStore } from '@/stores/player';
 
@@ -32,9 +32,11 @@ export interface StudioRunOptions {
   buildSubmission: () => StudioSubmission;
   /** Moves focus into the docked composer; runs once its tab is showing. */
   focusComposer: () => void | Promise<void>;
+  /** Replaces the "is ready" toast; see useTrackArrival. */
+  arrivalNotice?: TrackArrivalOptions['notice'];
 }
 
-/** One audio studio visit: its layout, the job it runs and what happens to the result. */
+/** One studio visit: its layout, the job it runs and what happens to the result. */
 export function useStudioRun(options: StudioRunOptions) {
   const { studio } = options;
   const player = usePlayerStore();
@@ -51,7 +53,7 @@ export function useStudioRun(options: StudioRunOptions) {
   const tab = ref<StudioTab>(STUDIO_TAB.create);
 
   const stage = ref<HTMLElement | null>(null);
-  useTrackArrival({ state: job.state, stage });
+  useTrackArrival({ state: job.state, stage, notice: options.arrivalNotice });
 
   /** What the running job was started with; the composer can change meanwhile. */
   const submitted = ref({ prompt: '', modelLabel: '', jobId: '' });

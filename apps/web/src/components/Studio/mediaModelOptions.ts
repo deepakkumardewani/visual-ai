@@ -2,17 +2,14 @@
 import {
   MEDIA_PROMPT_MAX_CHARS,
   MODEL_REGISTRY,
-  getMediaCreditCost,
   type MediaCostInput,
   type MediaModelConfig,
   type MediaModelKey,
   type ModelKind,
 } from '@visual-ai/shared';
 
-import { createLogger } from '@/utils/logger';
+import { mediaCredits } from '@/utils/mediaCredits';
 import { formatTimeCode } from '@/utils/timeCode';
-
-const log = createLogger('mediaModelPicker');
 
 /** What the composer currently holds, so the picker can show what carries over (R22). */
 export interface MediaDraftSummary {
@@ -21,8 +18,6 @@ export interface MediaDraftSummary {
   textChars?: number;
   /** Requested length; null means Auto (the model's default). */
   durationSec?: number | null;
-  /** Source video length, for models billed per block of input video. */
-  videoSec?: number;
 }
 
 /** Why a model cannot be used from this studio, plus a short row badge ("Song"). */
@@ -31,7 +26,7 @@ export interface MediaModelUnavailable {
   badge: string;
 }
 
-export type DraftNoteTone = 'carry' | 'unused' | 'over';
+export type DraftNoteTone = 'carry' | 'unused' | 'over' | 'empty';
 
 export interface DraftNote {
   field: string;
@@ -112,40 +107,32 @@ export function resolvedLength(key: MediaModelKey, choice: LengthChoice): number
   return choice === AUTO_LENGTH ? range.default : Math.min(range.max, Math.max(range.min, choice));
 }
 
-function costInput(key: MediaModelKey, options: { lengthSec?: number; draft: MediaDraftSummary }) {
-  const pricing = mediaOf(key)?.pricing;
-  if (!pricing) return null;
-  const { lengthSec, draft } = options;
-  switch (pricing.unit) {
-    case 'file':
-      return { kind: 'file' } satisfies MediaCostInput;
-    case 'kChars':
-    case 'kTokens':
-      return { kind: 'chars', chars: draft.textChars ?? 0 } satisfies MediaCostInput;
-    case 'second': {
-      const resolution = Object.keys(pricing.byResolution ?? {})[0] ?? '';
-      return { kind: 'seconds', durationSec: lengthSec ?? 0, resolution } satisfies MediaCostInput;
-    }
-    case 'run':
-      return pricing.blockSec === undefined
-        ? ({ kind: 'run' } satisfies MediaCostInput)
-        : ({ kind: 'blocks', videoSec: draft.videoSec ?? 0 } satisfies MediaCostInput);
-  }
+/** The composer's cost input for a model at a picked length: what Generate would be charged on. */
+export type CostInputFor = (key: MediaModelKey, length: LengthChoice) => MediaCostInput;
+
+export interface ModelQuote {
+  /** null when the input cannot be priced yet. */
+  credits: number | null;
+  /** Seconds the price or the run covers; undefined for models with no length. */
+  seconds?: number;
 }
 
-/** Credits for the current options, priced by the same function the API bills with; null when unpriceable. */
-export function creditsFor(
+/** The picker's price for one model, from the same input and function as the Generate button. */
+export function quoteModel(
   key: MediaModelKey,
-  options: { lengthSec?: number; draft: MediaDraftSummary },
-): number | null {
-  const input = costInput(key, options);
-  if (!input) return null;
-  try {
-    return getMediaCreditCost(key, input);
-  } catch (error) {
-    log.warn('media cost unavailable', { key, error });
-    return null;
-  }
+  length: LengthChoice,
+  costInput: CostInputFor,
+): ModelQuote {
+  const input = costInput(key, length);
+  return {
+    credits: mediaCredits(key, input),
+    seconds: input.kind === 'seconds' ? input.durationSec : resolvedLength(key, length),
+  };
+}
+
+/** A length the model's segmented control offers; anything else falls back to Auto. */
+export function lengthFor(key: MediaModelKey, choice: LengthChoice): LengthChoice {
+  return lengthOptions(key).some((option) => option.value === choice) ? choice : AUTO_LENGTH;
 }
 
 /** The headline limit for a row tag ("Up to 3:10", "Up to 3,500 lyrics"). */
@@ -171,7 +158,7 @@ const PRICE_SAMPLE_CHARS = 1000;
 /** Speech is billed by length, so its rate is quoted the way the script counter counts. */
 function speechRate(key: MediaModelKey): string | null {
   if (!mediaOf(key)?.voices) return null;
-  const credits = creditsFor(key, { draft: { textChars: PRICE_SAMPLE_CHARS } });
+  const credits = mediaCredits(key, { kind: 'chars', chars: PRICE_SAMPLE_CHARS });
   return credits === null ? null : `${credits} credits per ${formatChars(PRICE_SAMPLE_CHARS)}`;
 }
 
@@ -256,6 +243,48 @@ export function draftNotes(key: MediaModelKey, draft: MediaDraftSummary): DraftN
     });
 }
 
+/** What an unfilled field says: Length has a default (or the model decides it), the others are simply unwritten. */
+function emptyNoteText(key: MediaModelKey, entry: DraftField): string {
+  const title = MODEL_REGISTRY[key].label;
+  if (entry.field === 'Length') {
+    if (entry.supported) return 'Length, Auto';
+    return mediaOf(key)?.durationSec ? `Length, fixed by ${title}` : `Length, set by ${title}`;
+  }
+  return entry.supported ? `${entry.field}, nothing yet` : `${entry.field} not used by ${title}`;
+}
+
+/**
+ * One line per field the studio tracks, written or not, so the list keeps its height while the
+ * draft and the highlighted model change (R86). A field the studio never passes is left out.
+ */
+export function draftLines(key: MediaModelKey, draft: MediaDraftSummary): DraftNote[] {
+  const written = new Map(draftNotes(key, draft).map((note) => [note.field, note]));
+  const tracked: Record<string, boolean> = {
+    Prompt: draft.promptChars !== undefined,
+    Lyrics: draft.lyricsChars !== undefined,
+    Script: draft.textChars !== undefined,
+    Length: draft.durationSec !== undefined,
+  };
+  return draftFields(key, draft)
+    .filter(({ field }) => tracked[field])
+    .map(
+      (entry): DraftNote =>
+        written.get(entry.field) ?? {
+          field: entry.field,
+          tone: 'empty',
+          text: emptyNoteText(key, entry),
+        },
+    );
+}
+
+/** Short comparison facts for a model row, from the catalog and the registry limits. */
+export function rowFacts(key: MediaModelKey, bestAt?: string): string[] {
+  const singsLyrics = Boolean(mediaOf(key)?.lyrics);
+  return [bestAt, singsLyrics ? kindTag(key) : null, headlineLimit(key)].filter(
+    (fact): fact is string => Boolean(fact),
+  );
+}
+
 export interface LockedSetting {
   label: string;
   value: string;
@@ -268,16 +297,29 @@ export interface LockedSetting {
  */
 export function lockedSetting(
   key: MediaModelKey,
-  options: { title: string; unavailable?: MediaModelUnavailable },
+  options: {
+    title: string;
+    unavailable?: MediaModelUnavailable;
+    /** The studio has a length control, so a model that picks its own length says so. */
+    tracksLength?: boolean;
+  },
 ): LockedSetting | null {
-  const { title, unavailable } = options;
+  const { title, unavailable, tracksLength = false } = options;
   if (unavailable) {
     return { label: 'Settings', value: `${unavailable.badge} studio`, hint: 'Not adjustable here' };
   }
   if (adjustableLength(key)) return null;
   const range = mediaOf(key)?.durationSec;
-  if (!range) return null;
+  if (!range) {
+    return tracksLength ? { label: 'Length', value: 'Auto', hint: `Set by ${title}` } : null;
+  }
   return { label: 'Length', value: formatTimeCode(range.max), hint: `Fixed by ${title}` };
+}
+
+/** Neutral mark for providers without a brand logo, chosen by what the model makes. */
+export function mediaGlyph(key: MediaModelKey): 'voice' | 'video' | undefined {
+  if (mediaOf(key)?.voices) return 'voice';
+  return MODEL_REGISTRY[key].kind === 'video' ? 'video' : undefined;
 }
 
 export function kindTag(key: MediaModelKey): string {

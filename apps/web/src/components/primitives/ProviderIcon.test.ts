@@ -12,9 +12,9 @@ describe('ProviderIcon', () => {
   });
 
   it('renders intentional lettermark for providers without a brand mark', () => {
-    const wrapper = mount(ProviderIcon, { props: { provider: 'pruna' } });
+    const wrapper = mount(ProviderIcon, { props: { provider: 'zimage' } });
     expect(wrapper.find('img').exists()).toBe(false);
-    expect(wrapper.text()).toBe('P');
+    expect(wrapper.text()).toBe('Z');
   });
 
   it('draws the voice glyph instead of an initial, but never over a real brand mark', () => {
@@ -25,6 +25,15 @@ describe('ProviderIcon', () => {
     const branded = mount(ProviderIcon, { props: { provider: 'minimax', glyph: 'voice' } });
     expect(branded.find('img').exists()).toBe(true);
     expect(branded.find('[data-testid="provider-glyph"]').exists()).toBe(false);
+  });
+
+  it('draws the video glyph for Alibaba and the real mark for Pruna', () => {
+    const alibaba = mount(ProviderIcon, { props: { provider: 'alibaba', glyph: 'video' } });
+    expect(alibaba.find('[data-testid="provider-glyph"] path').attributes('d')).toBeTruthy();
+    expect(alibaba.text()).toBe('');
+
+    const pruna = mount(ProviderIcon, { props: { provider: 'pruna', glyph: 'video' } });
+    expect(pruna.find('img').exists()).toBe(true);
   });
 
   it('falls back to lettermark for unknown providers', () => {

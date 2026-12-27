@@ -2,10 +2,23 @@ import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 
+import type { MediaCostInput } from '@visual-ai/shared';
+
+import { AUTO_LENGTH, type CostInputFor } from '@/components/Studio/mediaModelOptions';
 import MediaModelPicker from '@/components/Studio/MediaModelPicker.vue';
 import { TOUCH_WIDTH_QUERY } from '@/utils/touchWidth';
 
 const MODELS = ['STABLE_AUDIO_25', 'LYRIA_2', 'MINIMAX_MUSIC_26', 'WAN_3'] as const;
+
+const AUTO_SEC = 7;
+const costInput: CostInputFor = (key, length): MediaCostInput =>
+  key === 'WAN_3'
+    ? {
+        kind: 'seconds',
+        durationSec: length === AUTO_LENGTH ? AUTO_SEC : length,
+        resolution: '720p',
+      }
+    : { kind: 'file' };
 
 let wrapper: VueWrapper | undefined;
 let touch = false;
@@ -55,6 +68,7 @@ async function mountPicker(props: Record<string, unknown> = {}, open = true) {
       selected: 'STABLE_AUDIO_25',
       label: 'Choose a music model',
       sectionLabel: 'Music models',
+      costInput,
       open: false,
       'onUpdate:open': (value: boolean) => wrapper?.setProps({ open: value }),
       ...props,
@@ -164,7 +178,7 @@ describe('MediaModelPicker', () => {
       buttonByText('0:10').click();
       await settle();
 
-      expect(row('WAN_3').textContent).toContain('70');
+      expect(row('WAN_3').textContent).toContain('140');
       useButton().click();
       await settle();
       expect(emittedChoice()).toEqual([[{ modelKey: 'WAN_3', length: 10 }]]);
@@ -408,6 +422,48 @@ describe('MediaModelPicker', () => {
         expect(draft.textContent).toContain('Nothing written yet');
       });
 
+      it('gives every tracked field one line before anything is written', async () => {
+        await mountPicker({ draft: { promptChars: 0, lyricsChars: 0, durationSec: null } });
+        const items = () =>
+          Array.from(body().querySelectorAll('[data-testid="media-model-draft"] li')).map((li) =>
+            li.textContent?.trim(),
+          );
+
+        expect(items()).toEqual([
+          'Prompt, nothing yet',
+          'Lyrics not used by Stable Audio 2.5',
+          'Length, Auto',
+        ]);
+
+        row('LYRIA_2').click();
+        await settle();
+        expect(items()[2]).toBe('Length, fixed by Lyria 2');
+
+        row('MINIMAX_MUSIC_26').click();
+        await settle();
+        expect(items().slice(1)).toEqual([
+          'Lyrics, nothing yet',
+          'Length, set by Minimax Music 2.6',
+        ]);
+      });
+
+      it('adds comparison facts to the rows of a short list only', async () => {
+        const facts = () =>
+          Array.from(body().querySelectorAll('[data-testid="media-model-row-facts"]')).map((el) =>
+            Array.from(el.children).map((fact) => fact.textContent?.trim()),
+          );
+        await mountPicker();
+        expect(facts()).toEqual([]);
+
+        wrapper!.unmount();
+        document.body.innerHTML = '';
+        await mountPicker({ models: ['P_VIDEO', 'WAN_3'], selected: 'P_VIDEO' });
+        expect(facts()).toEqual([
+          ['Draft then render', 'Up to 0:20'],
+          ['Long cinematic clips', 'Up to 0:30'],
+        ]);
+      });
+
       it('lists what carries over, is unused or over the limit for the highlighted model', async () => {
         await mountPicker({ draft: { promptChars: 100, lyricsChars: 10, durationSec: 200 } });
 
@@ -446,14 +502,14 @@ describe('MediaModelPicker', () => {
         expect(dialog()!.textContent).toContain('Your prompt and length carry over.');
       });
 
-      it('uses the singular phrasing for one carried field of a lyrics model', async () => {
+      it('treats lyrics as plural when they are the only carried field', async () => {
         await mountPicker({
           models: ['MINIMAX_MUSIC_26', 'WAN_3'],
           selected: 'MINIMAX_MUSIC_26',
           draft: { lyricsChars: 5 },
         });
 
-        expect(dialog()!.textContent).toContain('Your lyrics carries over.');
+        expect(dialog()!.textContent).toContain('Your lyrics carry over.');
       });
 
       it('says nothing in the footer when no field carries over', async () => {

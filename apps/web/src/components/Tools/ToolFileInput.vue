@@ -45,6 +45,7 @@ const detail = computed(() =>
     :dragging="upload.isDragging.value"
     :busy="upload.isUploading.value"
     :error="upload.error.value"
+    :notice="upload.ignoredNotice.value"
     :test-id="testId"
     @pick="upload.onPick"
     @dragover="upload.onDragOver"

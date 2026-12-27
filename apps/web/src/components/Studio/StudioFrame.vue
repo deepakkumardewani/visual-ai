@@ -282,13 +282,15 @@ function onTabKeydown(event: KeyboardEvent) {
               </svg>
               {{ loadingLabel }}
             </p>
-            <div class="tw-grid tw-gap-2.5" aria-hidden="true">
-              <div
-                v-for="row in QUIET_ROW_COUNT"
-                :key="row"
-                class="tw-h-[4.25rem] tw-rounded-card tw-bg-surface-2"
-              />
-            </div>
+            <slot name="loading-rows">
+              <div class="tw-grid tw-gap-2.5" aria-hidden="true">
+                <div
+                  v-for="row in QUIET_ROW_COUNT"
+                  :key="row"
+                  class="tw-h-[4.25rem] tw-rounded-card tw-bg-surface-2"
+                />
+              </div>
+            </slot>
           </div>
           <slot v-else name="stage" />
         </section>

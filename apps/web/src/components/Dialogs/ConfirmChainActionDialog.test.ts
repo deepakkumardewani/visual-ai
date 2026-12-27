@@ -40,6 +40,14 @@ describe('ConfirmChainActionDialog', () => {
     dialog.chainActionDescription = 'Sharpens and enlarges the image 2×.';
   });
 
+  it('confirms a Generate with its own copy, not the last chain action', () => {
+    const wrapper = mountDialog({ actionName: 'Generate', creditCost: 154, forGenerate: true });
+
+    expect(wrapper.get('[data-testid="chain-confirm-cta"]').text()).toBe('Generate');
+    expect(wrapper.text()).not.toContain('Sharpens');
+    expect(wrapper.find('[data-testid="chain-confirm-thumb"]').exists()).toBe(false);
+  });
+
   it('shows the source, what the action does and the credits it leaves', () => {
     const wrapper = mountDialog();
     expect(wrapper.get('[data-testid="chain-confirm-thumb"]').attributes('src')).toBe(

@@ -1,19 +1,20 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
+import { ref } from 'vue';
 
 vi.mock('@/composables/useFetch', () => ({ useFetch: vi.fn() }));
 
 import AudioInput from '@/components/Video/AudioInput.vue';
 
 import { useFetch } from '@/composables/useFetch';
-import type { UploadedFile } from '@/composables/useToolVideoUpload';
+import { type UploadedFile, useToolVideoUpload } from '@/composables/useToolVideoUpload';
 
-function mountInput(modelValue: UploadedFile | null) {
-  const updates: Array<UploadedFile | null> = [];
+function mountInput(initial: UploadedFile | null) {
+  const uploaded = ref(initial);
   const wrapper = mount(AudioInput, {
-    props: { modelValue, 'onUpdate:modelValue': (v: UploadedFile | null) => updates.push(v) },
+    props: { upload: useToolVideoUpload('video-audio', uploaded) },
   });
-  return { wrapper, updates };
+  return { wrapper, uploaded };
 }
 
 describe('AudioInput', () => {
@@ -24,14 +25,14 @@ describe('AudioInput', () => {
   });
 
   it('shows the rounded duration for an attached track and removes it', async () => {
-    const { wrapper, updates } = mountInput({
+    const { wrapper, uploaded } = mountInput({
       uploadId: 'a1',
       name: 'beat.mp3',
       durationSec: 12.6,
     });
     expect(wrapper.get('[data-testid="video-audio-detail"]').text()).toBe('13 s');
     await wrapper.get('[data-testid="video-audio-remove"]').trigger('click');
-    expect(updates).toEqual([null]);
+    expect(uploaded.value).toBeNull();
   });
 
   it('shows no duration detail when the server returned none', () => {

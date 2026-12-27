@@ -23,14 +23,15 @@ describe('providerLogos', () => {
       'xai',
       'stability',
       'minimax',
+      'pruna',
     ] as const) {
       expect(getProviderLogo(provider)).toBeTruthy();
     }
   });
 
   it('returns no logo for lettermark-only providers', () => {
-    expect(getProviderLogo('pruna')).toBeUndefined();
     expect(getProviderLogo('zimage')).toBeUndefined();
+    expect(getProviderLogo('alibaba')).toBeUndefined();
   });
 
   it('treats unknown providers as not known', () => {

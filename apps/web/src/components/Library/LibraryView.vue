@@ -80,6 +80,10 @@ defineSlots<{
   tabs?: () => unknown;
   /** Above the list, outside its cross-fade: a studio's running or failed job. */
   top?: (actions: { openMenu: typeof openMenu; setFavorite: typeof setFavorite }) => unknown;
+  /** Above the heading: a studio's preview stage. */
+  lead?: (actions: { openMenu: typeof openMenu }) => unknown;
+  /** Replaces the wall of prints for images and videos. */
+  visuals?: (list: { assets: MediaAssetDto[]; openMenu: typeof openMenu }) => unknown;
 }>();
 
 const historyStore = useHistoryStore();
@@ -350,6 +354,8 @@ const FIELD_CLASS =
     data-testid="library-view"
     :data-state="state"
   >
+    <slot name="lead" :open-menu="openMenu" />
+
     <header
       class="tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-3"
       :class="compact ? 'tw-pb-3' : 'tw-pb-4'"
@@ -532,14 +538,20 @@ const FIELD_CLASS =
             </template>
           </ul>
 
-          <VisualGrid
+          <slot
             v-if="visualAssets.length"
+            name="visuals"
             :assets="visualAssets"
-            :layout="layout"
-            @open="emit('open', $event)"
-            @favorite="setFavorite"
-            @more="openMenu"
-          />
+            :open-menu="openMenu"
+          >
+            <VisualGrid
+              :assets="visualAssets"
+              :layout="layout"
+              @open="emit('open', $event)"
+              @favorite="setFavorite"
+              @more="openMenu"
+            />
+          </slot>
         </div>
       </div>
     </Transition>

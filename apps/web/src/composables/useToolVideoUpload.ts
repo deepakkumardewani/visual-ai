@@ -88,6 +88,7 @@ export const VIDEO_UPLOAD_RULES: Record<VideoUploadPurpose, PurposeRules> = {
 };
 
 const UPLOAD_FAILED_COPY = 'The upload failed. Try again.';
+const IGNORED_COPY = 'Not added. Wait for this upload.';
 const NETWORK_COPY = 'Could not reach the server. Try again.';
 const HTTP_CLIENT_ERROR_MIN = 400;
 const HTTP_SERVER_ERROR_MIN = 500;
@@ -114,6 +115,13 @@ export function useToolVideoUpload(
   const error = ref('');
   const isDragging = ref(false);
   const isUploading = computed(() => status.value === 'uploading');
+  /** Goes up with each upload and removal, so a response that was overtaken is ignored. */
+  let latestRun = 0;
+  const wasFileIgnored = ref(false);
+  /** Kept apart from `error`: the upload it interrupts is still fine. */
+  const ignoredNotice = computed(() =>
+    isUploading.value && wasFileIgnored.value ? IGNORED_COPY : '',
+  );
 
   function revokePreview() {
     if (uploaded.value?.previewUrl) URL.revokeObjectURL(uploaded.value.previewUrl);
@@ -130,11 +138,19 @@ export function useToolVideoUpload(
   }
 
   async function upload(file: File) {
+    // Before validation: a bad second file must not end the upload that is still running.
+    if (isUploading.value) {
+      wasFileIgnored.value = true;
+      return;
+    }
+    wasFileIgnored.value = false;
     const problem = validate(file);
     if (problem) {
       fail(problem);
       return;
     }
+    latestRun += 1;
+    const run = latestRun;
     status.value = 'uploading';
     error.value = '';
     const form = new FormData();
@@ -144,6 +160,7 @@ export function useToolVideoUpload(
       { method: 'POST', body: form },
       { updateDataOnError: true },
     ).json<UploadResponse & UploadErrorBody>();
+    if (run !== latestRun) return;
     const code = statusCode.value;
     if (!data.value?.uploadId || code === null || code >= HTTP_CLIENT_ERROR_MIN) {
       log.warn('video upload rejected', { purpose, status: code });
@@ -170,6 +187,7 @@ export function useToolVideoUpload(
 
   /** Forgets the attachment; the stored file expires on its own if it is never used. */
   function clear() {
+    latestRun += 1;
     revokePreview();
     uploaded.value = null;
     status.value = 'idle';
@@ -186,7 +204,7 @@ export function useToolVideoUpload(
 
   function onDragOver(event: DragEvent) {
     event.preventDefault();
-    isDragging.value = true;
+    isDragging.value = !isUploading.value;
   }
 
   function onDragLeave() {
@@ -200,12 +218,17 @@ export function useToolVideoUpload(
     if (file) void upload(file);
   }
 
-  onBeforeUnmount(revokePreview);
+  onBeforeUnmount(() => {
+    latestRun += 1;
+    revokePreview();
+  });
 
   return {
+    uploaded,
     rules,
     status,
     error,
+    ignoredNotice,
     isDragging,
     isUploading,
     upload,
@@ -216,3 +239,6 @@ export function useToolVideoUpload(
     onDrop,
   };
 }
+
+/** One attachment's upload, as handed to the input that draws it. */
+export type ToolVideoUpload = ReturnType<typeof useToolVideoUpload>;

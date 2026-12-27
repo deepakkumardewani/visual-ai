@@ -8,6 +8,7 @@ import {
   STABLE_AUDIO_DURATION_SEC,
   STABLE_AUDIO_STEPS,
   type MediaAssetDto,
+  type MediaCostInput,
   type MusicStudioModelKey,
 } from '@visual-ai/shared';
 import { useLocalStorage } from '@vueuse/core';
@@ -75,7 +76,8 @@ const definition = computed(() => getModelDefinition(modelKey.value));
 const media = computed(() => definition.value.media);
 const accepts = (field: string) => Boolean(media.value && Object.hasOwn(media.value.inputs, field));
 
-const { cost } = useMediaCost({ modelKey, input: { kind: 'file' } });
+const costInput = (): MediaCostInput => ({ kind: 'file' });
+const { cost } = useMediaCost({ modelKey, input: costInput });
 const costCredits = computed(() => cost.value ?? 0);
 const promptToSend = computed(() => composeMusicPrompt(draft.prompt, picks));
 const promptMax = computed(() => media.value?.prompt?.max ?? MEDIA_PROMPT_MAX_CHARS);
@@ -296,6 +298,7 @@ function reuse(asset: MediaAssetDto) {
     label="Choose a music model"
     section-label="Music models"
     :draft="{ promptChars: promptToSend.length, durationSec: draft.durationSec }"
+    :cost-input="costInput"
     @choose="chooseModel"
   />
   <BuyMoreCreditsDialog />

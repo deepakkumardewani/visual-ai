@@ -185,6 +185,70 @@ describe('useToolVideoUpload', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:keep');
   });
 
+  it('clear during an upload drops the file when it arrives', async () => {
+    let release!: (v: unknown) => void;
+    vi.mocked(useFetch).mockReturnValue({
+      json: () => new Promise((resolve) => (release = resolve)),
+    } as unknown as ReturnType<typeof useFetch>);
+    const { api, uploaded } = setup('video-audio');
+    const pending = api.upload(fakeFile('a.mp3', 'audio/mpeg'));
+    api.clear();
+    release({ data: ref({ uploadId: 'late' }), statusCode: ref(200) });
+    await pending;
+    expect(uploaded.value).toBeNull();
+    expect(api.status.value).toBe('idle');
+  });
+
+  describe('while a file is uploading', () => {
+    let release!: (v: unknown) => void;
+    const arrive = (uploadId: string) => release({ data: ref({ uploadId }), statusCode: ref(200) });
+    beforeEach(() => {
+      vi.mocked(useFetch).mockReturnValue({
+        json: () => new Promise((resolve) => (release = resolve)),
+      } as unknown as ReturnType<typeof useFetch>);
+    });
+
+    it.each([
+      ['a wrong type', fakeFile('song.mp3', 'audio/mpeg')],
+      ['an oversized file', fakeFile('big.png', 'image/png', TEN_MB + 1)],
+      ['a valid file', fakeFile('b.png', 'image/png')],
+    ])('ignores %s, says so and keeps the first upload', async (_label, second) => {
+      const { api, uploaded } = setup('video-image');
+      const pending = api.upload(fakeFile('a.png', 'image/png'));
+      expect(api.ignoredNotice.value).toBe('');
+
+      await api.upload(second);
+
+      expect(api.isUploading.value).toBe(true);
+      expect(api.error.value).toBe('');
+      expect(api.ignoredNotice.value).toBe('Not added. Wait for this upload.');
+      expect(useFetch).toHaveBeenCalledTimes(1);
+
+      arrive('first');
+      await pending;
+      expect(uploaded.value).toMatchObject({ uploadId: 'first', name: 'a.png' });
+      expect(api.ignoredNotice.value).toBe('');
+    });
+
+    it('does not invite a drop it would ignore', () => {
+      const { api } = setup('video-image');
+      void api.upload(fakeFile('a.png', 'image/png'));
+      const over = { preventDefault: vi.fn() } as unknown as DragEvent;
+      api.onDragOver(over);
+      expect(over.preventDefault).toHaveBeenCalled();
+      expect(api.isDragging.value).toBe(false);
+    });
+
+    it('leaving the page keeps no preview for the late response', async () => {
+      const { api, wrapper } = setup('video-image');
+      const pending = api.upload(fakeFile('a.png', 'image/png'));
+      wrapper.unmount();
+      arrive('late');
+      await pending;
+      expect(URL.createObjectURL).not.toHaveBeenCalled();
+    });
+  });
+
   it('clear without a preview revokes nothing', () => {
     const { api } = setup('video-audio', { uploadId: 'u', name: 'a.mp3' });
     api.clear();
