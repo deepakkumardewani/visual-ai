@@ -3,7 +3,6 @@ import { faDownload } from '@/plugins/icons';
 import { useMediaQuery } from '@vueuse/core';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 
-import type { IImageObject } from '@/types';
 import type { MediaAssetDto } from '@visual-ai/shared';
 
 import TrackCard from '@/components/Audio/TrackCard.vue';
@@ -12,6 +11,7 @@ import UnsavedResultNotice from '@/components/Dashboard/Canvas/UnsavedResultNoti
 
 import { useAppStore } from '@/stores/app';
 import type { PlayerTrack } from '@/stores/player';
+import { toUnsavedResult } from '@/utils/unsavedResult';
 
 const PLAY_CONTROL_SELECTOR = '[data-testid="play-button"]';
 const READY_TOAST = 'Your result is ready';
@@ -35,24 +35,7 @@ const showUnsavedNotice = computed(
   () => !props.asset.saved && dismissedAssetId.value !== props.asset.id,
 );
 
-// UnsavedResultNotice only reads the result's url for its download link, so a minimal shim suffices.
-const unsavedResult = computed<IImageObject>(() => ({
-  userId: '',
-  prompt: props.asset.prompt ?? props.asset.title,
-  featureType: props.asset.feature,
-  images: [
-    {
-      name: props.asset.title,
-      aiImageUrl: props.asset.url,
-      resolution: '',
-      aspectRatio: '',
-      width: props.asset.width ?? 0,
-      height: props.asset.height ?? 0,
-      format: props.asset.format ?? '',
-      bytes: props.asset.bytes ?? 0,
-    },
-  ],
-}));
+const unsavedResult = computed(() => toUnsavedResult(props.asset));
 
 async function revealResult() {
   await nextTick();
@@ -79,6 +62,7 @@ watch(() => props.asset.id, revealResult);
     <UnsavedResultNotice
       v-if="showUnsavedNotice"
       :result="unsavedResult"
+      :noun="asset.type"
       @dismiss="dismissedAssetId = asset.id"
     />
     <TrackCard v-if="asset.type === 'audio'" :track="track" />

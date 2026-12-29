@@ -1,11 +1,13 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { nextTick } from 'vue';
+import { h, nextTick, type VNode } from 'vue';
 
 import StudioFrame from '@/components/Studio/StudioFrame.vue';
 import {
   DOCK_SOURCE_ATTR,
   DOCK_TARGET_ATTR,
+  FOCUS_PREFERRED_ATTR,
+  FOCUS_TARGET_ATTR,
   STUDIO_TAB,
 } from '@/components/Studio/studioFrameTokens';
 
@@ -24,7 +26,7 @@ const mounted: VueWrapper[] = [];
 
 function mountFrame(
   props: Partial<FrameProps> = {},
-  slots: Record<string, string> = {
+  slots: Record<string, string | (() => VNode)> = {
     composer: '<div data-testid="composer-body">composer</div>',
     stage: '<div data-testid="stage-body">stage</div>',
   },
@@ -372,5 +374,88 @@ describe('StudioFrame state transitions', () => {
     await flush();
 
     expect(animate).not.toHaveBeenCalled();
+  });
+});
+
+describe('StudioFrame focus', () => {
+  const { hero, loading, split } = STUDIO_LAYOUT_STATE;
+  const tool = `<div>
+    <div ${FOCUS_TARGET_ATTR} tabindex="-1">stage</div>
+    <button data-testid="run">Run</button>
+  </div>`;
+  const SLOTS = { hero: tool, composer: tool, stage: '<div>outputs</div>' };
+  const button = (w: VueWrapper) => w.get<HTMLElement>('[data-testid="run"]').element;
+
+  it.each([
+    [hero, split],
+    [loading, hero],
+  ])('hands focus to the marked element when %s becomes %s', async (from, to) => {
+    const wrapper = mountFrame({ state: from }, SLOTS);
+    button(wrapper).focus();
+
+    await wrapper.setProps({ state: to });
+    await flush();
+
+    expect(document.activeElement).toBe(wrapper.get(`[${FOCUS_TARGET_ATTR}]`).element);
+  });
+
+  it('leaves focus on a control that survives the change', async () => {
+    const wrapper = mountFrame({ state: loading }, SLOTS);
+    const pressed = button(wrapper);
+    pressed.focus();
+
+    await wrapper.setProps({ state: split });
+    await flush();
+
+    expect(document.activeElement).toBe(pressed);
+  });
+
+  it('does not take focus from outside the frame', async () => {
+    const outside = document.body.appendChild(document.createElement('button'));
+    const wrapper = mountFrame({ state: hero }, SLOTS);
+    outside.focus();
+
+    await wrapper.setProps({ state: split });
+    await flush();
+
+    expect(document.activeElement).toBe(outside);
+    outside.remove();
+  });
+
+  it.each([
+    ['prefers the marked control inside the target', false],
+    ['falls back to the target when that control cannot take focus', true],
+  ])('%s', async (_, isBusy) => {
+    const empty = `<div>
+      <div ${FOCUS_TARGET_ATTR} tabindex="-1">
+        <button ${FOCUS_PREFERRED_ATTR} ${isBusy ? 'disabled' : ''}>Choose a file</button>
+      </div>
+      <button data-testid="run">Run</button>
+    </div>`;
+    const wrapper = mountFrame({ state: loading }, { ...SLOTS, hero: empty });
+    button(wrapper).focus();
+
+    await wrapper.setProps({ state: hero });
+    await flush();
+
+    const expected = isBusy ? FOCUS_TARGET_ATTR : FOCUS_PREFERRED_ATTR;
+    expect(document.activeElement).toBe(wrapper.get(`[${expected}]`).element);
+  });
+
+  it('leaves focus that the rebuilt content has already taken', async () => {
+    const claims = () =>
+      h('div', [
+        h('div', { [FOCUS_TARGET_ATTR]: '', tabindex: '-1' }, [
+          h('button', { [FOCUS_PREFERRED_ATTR]: '' }),
+        ]),
+        h('input', { onVnodeMounted: ({ el }: VNode) => (el as HTMLElement).focus() }),
+      ]);
+    const wrapper = mountFrame({ state: hero }, { ...SLOTS, composer: claims });
+    button(wrapper).focus();
+
+    await wrapper.setProps({ state: split });
+    await flush();
+
+    expect(document.activeElement).toBe(wrapper.get('input').element);
   });
 });

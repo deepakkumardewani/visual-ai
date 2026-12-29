@@ -1,15 +1,19 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import UnsavedResultNotice from '@/components/Dashboard/Canvas/UnsavedResultNotice.vue';
+import { useAppStore } from '@/stores/app';
 import { useDialogStore } from '@/stores/dialog';
 import { useUserStore } from '@/stores/user';
 import type { IImageObject } from '@/types';
 import { downloadItemImage } from '@/utils/helpers';
 import { HISTORY_CAP, PLAN } from '@visual-ai/shared';
 
-vi.mock('@/utils/helpers', () => ({ downloadItemImage: vi.fn() }));
+vi.mock('@/utils/helpers', async (original) => ({
+  ...(await original<typeof import('@/utils/helpers')>()),
+  downloadItemImage: vi.fn(),
+}));
 
 const result = {
   images: ['https://replicate.example/out.png'],
@@ -19,7 +23,7 @@ const mountNotice = () => mount(UnsavedResultNotice, { props: { result } });
 describe('UnsavedResultNotice', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
-    vi.mocked(downloadItemImage).mockReset();
+    vi.mocked(downloadItemImage).mockReset().mockResolvedValue(true);
     document.body.innerHTML = '';
   });
 
@@ -95,12 +99,47 @@ describe('UnsavedResultNotice', () => {
 
   it('downloads the result image', async () => {
     await mountNotice().get('[data-testid="unsaved-download"]').trigger('click');
-    expect(downloadItemImage).toHaveBeenCalledWith(expect.any(Event), result, 0);
+    expect(downloadItemImage).toHaveBeenCalledWith(undefined, result, 0);
+    expect(useAppStore().snackbar).toBe(false);
+  });
+
+  it('says a download failed and retries the same result', async () => {
+    vi.mocked(downloadItemImage).mockResolvedValueOnce(false);
+    const appStore = useAppStore();
+    await mountNotice().get('[data-testid="unsaved-download"]').trigger('click');
+    await flushPromises();
+    expect(appStore.snackbarText).toBe('Could not download the file.');
+    expect(appStore.snackbarDetail?.action?.label).toBe('Try again');
+    appStore.snackbarDetail?.action?.run();
+    expect(downloadItemImage).toHaveBeenCalledTimes(2);
+    expect(downloadItemImage).toHaveBeenLastCalledWith(undefined, result, 0);
+  });
+
+  it.each(['video', 'audio'] as const)('names a %s result for what it is', (noun) => {
+    const wrapper = mount(UnsavedResultNotice, { props: { result, noun } });
+    expect(wrapper.text()).toContain(`this ${noun} wasn't saved`);
+    expect(wrapper.get('[data-testid="unsaved-download"]').attributes('aria-label')).toBe(
+      `Download ${noun}`,
+    );
   });
 
   it('emits dismiss', async () => {
     const wrapper = mountNotice();
     await wrapper.get('[data-testid="unsaved-dismiss"]').trigger('click');
     expect(wrapper.emitted('dismiss')).toHaveLength(1);
+  });
+
+  it('gives a kept result its time and deadline, and says "History full" only while it is', async () => {
+    const madeAt = new Date(2026, 0, 5, 9, 30).getTime();
+    const wrapper = mount(UnsavedResultNotice, { props: { result, madeAt } });
+    expect(wrapper.text()).toMatch(
+      /^This image wasn't saved\. It was made 9:30:00.*Download it by 10:30/,
+    );
+    useUserStore().history = Array.from(
+      { length: HISTORY_CAP[PLAN.FREE] },
+      (_, i) => ({ _id: String(i) }) as IImageObject,
+    );
+    await wrapper.vm.$nextTick();
+    expect(wrapper.text()).toContain("History full (100/100) - this image wasn't saved. It was");
   });
 });

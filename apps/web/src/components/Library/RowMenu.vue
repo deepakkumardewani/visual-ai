@@ -8,13 +8,14 @@ import type { HandoffTarget } from '@/composables/useStudioHandoff';
 import {
   RowMenuAction,
   RowMenuItem,
-  STUDIO_LABEL,
   rowMenuGroups,
+  studioLabelOf,
   DESKTOP_QUERY,
   placeMenu,
 } from './rowMenu';
 import { onClickOutside, onKeyStroke, useEventListener, useMediaQuery } from '@vueuse/core';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 
 import { handoffTargetsFor } from '@/composables/useStudioHandoff';
 import { useFlagsStore } from '@/stores/flags';
@@ -28,6 +29,8 @@ const props = defineProps<{
   asset: MediaAssetDto;
   /** The control that opened the menu: placement source and focus return target. */
   anchor: HTMLElement | null;
+  /** Names the studio "Reuse" leads to; the item's own studio by default. */
+  reuseStudio?: string;
 }>();
 
 const open = defineModel<boolean>('open', { required: true });
@@ -40,6 +43,7 @@ const emit = defineEmits<{
 }>();
 
 const flagsStore = useFlagsStore();
+const route = useRoute();
 const isDesktop = useMediaQuery(DESKTOP_QUERY);
 
 const panel = ref<HTMLElement | null>(null);
@@ -51,9 +55,13 @@ const hasMoreBelow = ref(false);
 /** Fractional scroll positions can stop just short of the end. */
 const SCROLL_END_TOLERANCE_PX = 1;
 
-const groups = computed(() =>
-  rowMenuGroups(props.asset, handoffTargetsFor(props.asset, flagsStore.isEnabled)),
+/** A studio does not offer to send a file to itself: the page is already open, so nothing happens. */
+const targets = computed(() =>
+  handoffTargetsFor(props.asset, flagsStore.isEnabled).filter(
+    ({ routeName }) => routeName !== route?.name,
+  ),
 );
+const groups = computed(() => rowMenuGroups(props.asset, targets.value, props.reuseStudio));
 /** A capped menu scrolls; Delete stays in view so the shortened list never looks complete. */
 const PINNED_GROUP_CLASS = 'tw-sticky -tw-bottom-2 tw-z-10 -tw-mb-2 tw-bg-canvas tw-pb-2';
 const isPinned = (group: RowMenuItem[]) => group.some((item) => item.danger);
@@ -61,10 +69,11 @@ const isPinned = (group: RowMenuItem[]) => group.some((item) => item.danger);
 const menuId = computed(() => `row-menu-${props.asset.id}`);
 const isAudio = computed(() => props.asset.type === 'audio');
 const meta = computed(() => {
-  const parts = [STUDIO_LABEL[props.asset.feature] ?? 'Image'];
+  const parts = [studioLabelOf(props.asset)];
   if (props.asset.durationSec) parts.push(formatTimeCode(props.asset.durationSec));
   parts.push(modelLabelOf(props.asset));
-  return parts.join(' · ');
+  // A tool and its model share one name, which would otherwise read "Autocaption · 0:04 · Autocaption".
+  return [...new Set(parts)].join(' · ');
 });
 
 function menuItems(): HTMLElement[] {

@@ -108,7 +108,8 @@ export const downloadImage = async (event?: Event, image?: string) => {
     const mimeExt = blob.type.split('/')[1]?.replace('jpeg', 'jpg');
     const pathExt = image.split('?')[0]?.split('.').pop();
     const ext = mimeExt || pathExt || 'png';
-    a.download = `image-${Date.now()}.${ext}`;
+    const kind = blob.type.startsWith('video/') ? 'video' : 'image';
+    a.download = `${kind}-${Date.now()}.${ext}`;
     document.body.appendChild(a);
     a.click();
     window.URL.revokeObjectURL(url);

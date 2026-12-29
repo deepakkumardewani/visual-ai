@@ -1,19 +1,39 @@
 <script lang="ts">
-/** `pill`: a pill's options at touch width (M2). `picker`: the model picker on mobile (M16). */
-export type BottomSheetMotion = 'pill' | 'picker';
+/**
+ * `pill`: a pill's options at touch width (M2). `picker`: the model picker on mobile (M16).
+ * `settings`: a tool's whole control set, rising from the bottom edge (sheetIn).
+ */
+export type BottomSheetMotion = 'pill' | 'picker' | 'settings';
 
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+const SCRIM_CLASS = 'tw-transition-opacity tw-ease-studio-out-expo motion-reduce:tw-duration-fast';
+const PANEL_CLASS =
+  'tw-transition-[transform,opacity] tw-ease-studio-out-expo motion-reduce:tw-transition-opacity motion-reduce:tw-duration-fast';
 
 /** Lift and scale per motion row; reduced motion keeps only the opacity fade at 150ms. */
 const PANEL_FROM: Record<BottomSheetMotion, string> = {
   pill: 'tw-opacity-0 tw-translate-y-1 tw-scale-[0.98] motion-reduce:tw-translate-y-0 motion-reduce:tw-scale-100',
   picker:
     'tw-opacity-0 tw-translate-y-3.5 tw-scale-[0.985] motion-reduce:tw-translate-y-0 motion-reduce:tw-scale-100',
+  settings: 'tw-translate-y-full motion-reduce:tw-translate-y-0 motion-reduce:tw-opacity-0',
 };
 const PANEL_ENTER: Record<BottomSheetMotion, string> = {
   pill: 'tw-duration-studio-base',
   picker: 'tw-duration-studio-slow',
+  settings: 'tw-duration-studio-slow',
+};
+const SCRIM_ENTER: Record<BottomSheetMotion, string> = {
+  pill: 'tw-duration-studio-base',
+  picker: 'tw-duration-studio-base',
+  settings: 'tw-duration-studio-slow',
+};
+/** The scrim leaves with the panel. */
+const LEAVE: Record<BottomSheetMotion, string> = {
+  pill: 'tw-duration-200',
+  picker: 'tw-duration-200',
+  settings: 'tw-duration-studio-base',
 };
 </script>
 
@@ -41,10 +61,7 @@ const open = defineModel<boolean>('open', { required: true });
 const panelRef = ref<HTMLElement | null>(null);
 let opener: HTMLElement | null = null;
 
-const panelEnterClass = computed(
-  () =>
-    `tw-transition-[transform,opacity] tw-ease-studio-out-expo motion-reduce:tw-transition-opacity motion-reduce:tw-duration-fast ${PANEL_ENTER[props.motion]}`,
-);
+const panelEnterClass = computed(() => `${PANEL_CLASS} ${PANEL_ENTER[props.motion]}`);
 
 function close() {
   open.value = false;
@@ -58,6 +75,16 @@ onKeyStroke('Escape', (event) => {
   close();
 });
 
+/** The page can be rebuilt behind an open sheet; the new opener names this sheet too. */
+function returnFocus() {
+  const target = opener?.isConnected
+    ? opener
+    : props.panelId &&
+      document.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(props.panelId)}"]`);
+  if (target) target.focus();
+  opener = null;
+}
+
 watch(open, async (isOpen) => {
   if (isOpen) {
     opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -66,16 +93,15 @@ watch(open, async (isOpen) => {
     (first ?? panelRef.value)?.focus();
     return;
   }
-  opener?.focus();
-  opener = null;
+  returnFocus();
 });
 </script>
 
 <template>
   <Teleport to="body">
     <Transition
-      enter-active-class="tw-transition-opacity tw-duration-studio-base tw-ease-studio-out-expo motion-reduce:tw-duration-fast"
-      leave-active-class="tw-transition-opacity tw-duration-200 tw-ease-studio-out-expo motion-reduce:tw-duration-fast"
+      :enter-active-class="`${SCRIM_CLASS} ${SCRIM_ENTER[motion]}`"
+      :leave-active-class="`${SCRIM_CLASS} ${LEAVE[motion]}`"
       enter-from-class="tw-opacity-0"
       leave-to-class="tw-opacity-0"
     >
@@ -89,7 +115,7 @@ watch(open, async (isOpen) => {
     </Transition>
     <Transition
       :enter-active-class="panelEnterClass"
-      leave-active-class="tw-transition-[transform,opacity] tw-duration-200 tw-ease-studio-out-expo motion-reduce:tw-transition-opacity motion-reduce:tw-duration-fast"
+      :leave-active-class="`${PANEL_CLASS} ${LEAVE[motion]}`"
       :enter-from-class="PANEL_FROM[motion]"
       :leave-to-class="PANEL_FROM[motion]"
     >

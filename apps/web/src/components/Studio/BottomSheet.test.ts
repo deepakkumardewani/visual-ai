@@ -147,6 +147,27 @@ describe('BottomSheet', () => {
     expect(document.activeElement).toBe(opener);
   });
 
+  it('returns focus to the rebuilt opener when the page was replaced behind the open sheet', async () => {
+    const PANEL_ID = 'duration-sheet';
+    const addOpener = () => {
+      const opener = document.createElement('button');
+      opener.setAttribute('aria-controls', PANEL_ID);
+      document.body.appendChild(opener);
+      return opener;
+    };
+    const opener = addOpener();
+    opener.focus();
+    mountSheet({ panelId: PANEL_ID });
+    await openSheet();
+    opener.remove();
+    const rebuilt = addOpener();
+
+    await wrapper!.setProps({ open: false });
+    await nextTick();
+
+    expect(document.activeElement).toBe(rebuilt);
+  });
+
   it('closes cleanly when nothing specific had focus on open', async () => {
     mountSheet();
     await openSheet();

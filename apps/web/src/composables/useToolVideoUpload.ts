@@ -24,6 +24,15 @@ export interface UploadedFile {
   durationSec?: number;
   /** Local object URL for the thumbnail; revoked when the file is removed. */
   previewUrl?: string;
+  /** The picked file itself, kept so it can be sent again once the server has used its copy. */
+  file?: File;
+}
+
+/** The file on its way to the server; its preview can be shown before the upload is done. */
+export interface PendingUpload {
+  name: string;
+  sizeBytes: number;
+  previewUrl?: string;
 }
 
 interface UploadResponse {
@@ -115,6 +124,7 @@ export function useToolVideoUpload(
   const error = ref('');
   const isDragging = ref(false);
   const isUploading = computed(() => status.value === 'uploading');
+  const pending = ref<PendingUpload | null>(null);
   /** Goes up with each upload and removal, so a response that was overtaken is ignored. */
   let latestRun = 0;
   const wasFileIgnored = ref(false);
@@ -127,7 +137,15 @@ export function useToolVideoUpload(
     if (uploaded.value?.previewUrl) URL.revokeObjectURL(uploaded.value.previewUrl);
   }
 
+  /** The new file's preview is dropped with it, unless it became the attachment's own. */
+  function dropPending() {
+    const url = pending.value?.previewUrl;
+    if (url && url !== uploaded.value?.previewUrl) URL.revokeObjectURL(url);
+    pending.value = null;
+  }
+
   function fail(message: string) {
+    dropPending();
     status.value = 'error';
     error.value = message;
   }
@@ -135,6 +153,38 @@ export function useToolVideoUpload(
   function validate(file: File): string {
     if (!file.type.startsWith(rules.mimePrefix)) return rules.wrongTypeCopy;
     return file.size > rules.maxBytes ? rules.tooLargeCopy : '';
+  }
+
+  /** Sends the file; null when it was refused (the error is set) or overtaken by a later run. */
+  async function send(file: File, previewUrl?: string): Promise<UploadResponse | null> {
+    latestRun += 1;
+    const run = latestRun;
+    status.value = 'uploading';
+    error.value = '';
+    pending.value = { name: file.name, sizeBytes: file.size, previewUrl };
+    const form = new FormData();
+    form.append('file', file, file.name);
+    const { data, statusCode } = await useFetch(
+      `/media/uploads?purpose=${purpose}`,
+      { method: 'POST', body: form },
+      { updateDataOnError: true },
+    ).json<UploadResponse & UploadErrorBody>();
+    if (run !== latestRun) return null;
+    const code = statusCode.value;
+    if (!data.value?.uploadId || code === null || code >= HTTP_CLIENT_ERROR_MIN) {
+      log.warn('video upload rejected', { purpose, status: code });
+      fail(rejectionCopy(code, data.value));
+      return null;
+    }
+    const { maxDurationSec, tooLongCopy } = rules;
+    if (
+      maxDurationSec &&
+      !((data.value.durationSec ?? 0) > 0 && data.value.durationSec! <= maxDurationSec)
+    ) {
+      fail(tooLongCopy ?? UPLOAD_FAILED_COPY);
+      return null;
+    }
+    return data.value;
   }
 
   async function upload(file: File) {
@@ -149,45 +199,42 @@ export function useToolVideoUpload(
       fail(problem);
       return;
     }
-    latestRun += 1;
-    const run = latestRun;
-    status.value = 'uploading';
-    error.value = '';
-    const form = new FormData();
-    form.append('file', file, file.name);
-    const { data, statusCode } = await useFetch(
-      `/media/uploads?purpose=${purpose}`,
-      { method: 'POST', body: form },
-      { updateDataOnError: true },
-    ).json<UploadResponse & UploadErrorBody>();
-    if (run !== latestRun) return;
-    const code = statusCode.value;
-    if (!data.value?.uploadId || code === null || code >= HTTP_CLIENT_ERROR_MIN) {
-      log.warn('video upload rejected', { purpose, status: code });
-      fail(rejectionCopy(code, data.value));
-      return;
-    }
-    const { maxDurationSec, tooLongCopy } = rules;
-    if (
-      maxDurationSec &&
-      !((data.value.durationSec ?? 0) > 0 && data.value.durationSec! <= maxDurationSec)
-    ) {
-      fail(tooLongCopy ?? UPLOAD_FAILED_COPY);
-      return;
-    }
+    const previewUrl = PREVIEW_PURPOSES.includes(purpose) ? URL.createObjectURL(file) : undefined;
+    const stored = await send(file, previewUrl);
+    if (!stored) return;
     revokePreview();
     uploaded.value = {
-      uploadId: data.value.uploadId,
+      uploadId: stored.uploadId,
       name: file.name,
-      durationSec: data.value.durationSec,
-      previewUrl: PREVIEW_PURPOSES.includes(purpose) ? URL.createObjectURL(file) : undefined,
+      durationSec: stored.durationSec,
+      previewUrl,
+      file,
     };
+    // The attachment owns the preview now. `uploaded` may be a component model, which still reads
+    // its old value here, so `dropPending` would revoke a URL that is in use.
+    pending.value = null;
     status.value = 'ready';
+  }
+
+  /**
+   * Stores the attached file again under a new id. The server deletes its copy once a job has
+   * delivered, so running a tool a second time on the same file needs a fresh one.
+   */
+  async function renew(): Promise<boolean> {
+    const current = uploaded.value;
+    if (!current?.file || isUploading.value) return false;
+    const stored = await send(current.file, current.previewUrl);
+    if (!stored) return false;
+    uploaded.value = { ...current, uploadId: stored.uploadId };
+    pending.value = null;
+    status.value = 'ready';
+    return true;
   }
 
   /** Forgets the attachment; the stored file expires on its own if it is never used. */
   function clear() {
     latestRun += 1;
+    dropPending();
     revokePreview();
     uploaded.value = null;
     status.value = 'idle';
@@ -220,6 +267,7 @@ export function useToolVideoUpload(
 
   onBeforeUnmount(() => {
     latestRun += 1;
+    dropPending();
     revokePreview();
   });
 
@@ -231,7 +279,9 @@ export function useToolVideoUpload(
     ignoredNotice,
     isDragging,
     isUploading,
+    pending,
     upload,
+    renew,
     clear,
     onPick,
     onDragOver,

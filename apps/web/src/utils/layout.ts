@@ -7,6 +7,9 @@ export const BREAKPOINT = {
 /** Create page layout split; matches DashboardShell / Tailwind `sm`. Intentionally separate from BREAKPOINT. */
 export const CREATE_LAYOUT_SM = 640;
 
+/** Tailwind's `max-sm:`. Not 639px: zoom gives fractional widths, and 639.5px is below `sm` too. */
+export const BELOW_SM_QUERY = `(max-width: ${CREATE_LAYOUT_SM - 0.02}px)`;
+
 /** Height of the fixed top bar (`tw-h-16`). The single source for header-dependent heights. */
 export const HEADER_BAR_PX = 64;
 

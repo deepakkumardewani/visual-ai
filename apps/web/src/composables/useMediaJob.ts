@@ -226,6 +226,8 @@ export function useMediaJob() {
     lastRequest = request;
     lastJobId = uuidv4();
     state.value = { phase: 'submitting' };
+    // Two jobs can end with the same words, and an unchanged message would go unheard.
+    data.value = null;
     progressUrl.value = `${import.meta.env.VITE_API_BASEPATH}/progress?jobId=${lastJobId}`;
     // Opened before the POST like the image flow, so a fast job cannot finish unheard.
     open();

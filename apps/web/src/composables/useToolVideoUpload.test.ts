@@ -80,7 +80,7 @@ describe('useToolVideoUpload', () => {
     expect(useFetch).not.toHaveBeenCalled();
   });
 
-  it('uploads an image and keeps only the id, name and a preview url', async () => {
+  it('uploads an image and keeps the id, name, file and a preview url', async () => {
     respond(200, { uploadId: 'up-1' });
     const { api, uploaded } = setup('video-image');
     await api.upload(fakeFile('cat.png', 'image/png'));
@@ -90,6 +90,7 @@ describe('useToolVideoUpload', () => {
       name: 'cat.png',
       durationSec: undefined,
       previewUrl: 'blob:preview-1',
+      file: expect.any(File),
     });
     expect(api.status.value).toBe('ready');
     expect(api.error.value).toBe('');
@@ -104,6 +105,7 @@ describe('useToolVideoUpload', () => {
       name: 'beat.mp3',
       durationSec: 12.4,
       previewUrl: undefined,
+      file: expect.any(File),
     });
     expect(URL.createObjectURL).not.toHaveBeenCalled();
   });
@@ -245,7 +247,8 @@ describe('useToolVideoUpload', () => {
       wrapper.unmount();
       arrive('late');
       await pending;
-      expect(URL.createObjectURL).not.toHaveBeenCalled();
+      expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview-1');
     });
   });
 

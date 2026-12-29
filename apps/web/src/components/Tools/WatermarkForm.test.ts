@@ -5,11 +5,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 import WatermarkForm from '@/components/Tools/WatermarkForm.vue';
 
 type Props = {
-  image: { uploadId: string; name: string; previewUrl?: string } | null;
   text: string;
   position: (typeof IMAGE_WATERMARK_POSITIONS)[number];
   scale: number;
   opacity: number;
+  textError?: string;
 };
 
 let wrapper: VueWrapper | undefined;
@@ -17,14 +17,12 @@ let wrapper: VueWrapper | undefined;
 function mountForm(overrides: Partial<Props> = {}) {
   wrapper = mount(WatermarkForm, {
     props: {
-      image: null,
       text: 'Mine',
       position: 'bottom-right',
       scale: 0.2,
       opacity: 0.5,
       ...overrides,
     } as never,
-    global: { stubs: { ToolFileInput: { template: '<div data-testid="file-input-stub" />' } } },
   });
   return wrapper;
 }
@@ -79,26 +77,9 @@ describe('WatermarkForm', () => {
     expect(w.emitted('update:opacity')?.[0]).toEqual([0.9]);
   });
 
-  it('shows no preview before an image is chosen', () => {
-    expect(mountForm().find('[data-testid="watermark-preview"]').exists()).toBe(false);
-  });
-
-  it('previews the watermark text over the image at the chosen position', () => {
-    const w = mountForm({
-      image: { uploadId: 'u', name: 'a.png', previewUrl: 'blob:x' },
-      position: 'center',
-    } as Partial<Props>);
-    expect(w.get('img').attributes('src')).toBe('blob:x');
-    const mark = w.get('.preview__mark');
-    expect(mark.text()).toBe('Mine');
-    expect(mark.classes()).toContain('preview__mark--center');
-  });
-
-  it('hides the preview mark when the text is blank', () => {
-    const w = mountForm({
-      image: { uploadId: 'u', name: 'a.png', previewUrl: 'blob:x' },
-      text: '   ',
-    });
-    expect(w.find('.preview__mark').exists()).toBe(false);
+  it('says what is wrong under the text field', () => {
+    const w = mountForm({ text: '', textError: 'Enter the watermark text.' });
+    expect(w.get('[data-testid="watermark-text"]').attributes('aria-invalid')).toBe('true');
+    expect(w.get('[data-testid="watermark-text-error"]').text()).toBe('Enter the watermark text.');
   });
 });

@@ -60,6 +60,8 @@
   --tw-on-scrim-muted: 186 170 154;
   /* Studio layout: the bottom player sets --tw-player-offset; the composer width is the single 520px source (mirrored by STUDIO_COMPOSER_WIDTH_PX). */
   --tw-player-offset: 0px;
+  /* Height of a bottom action bar that stays on screen when a result toast arrives. */
+  --tw-action-bar-offset: 0px;
   --tw-composer-width: 520px;
   /* Motion: durations mirror MOTION_DURATION_MS; the ease is the out-expo curve. */
   --tw-duration-fast: 160ms;

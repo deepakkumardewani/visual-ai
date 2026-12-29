@@ -1,4 +1,4 @@
-import type { MediaAssetDto } from '@visual-ai/shared';
+import { FeatureType, type MediaAssetDto } from '@visual-ai/shared';
 
 import type { HandoffTarget } from '@/composables/useStudioHandoff';
 
@@ -37,12 +37,17 @@ export const ICON = {
   delete: 'M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7',
 } as const;
 
-export const STUDIO_LABEL: Record<string, string> = {
+const STUDIO_LABEL: Record<string, string> = {
   song: 'Song',
   music: 'Music',
   speech: 'Speech',
   video: 'Video',
+  watermark_image: 'Image watermark',
+  watermark_video: 'Video watermark',
+  autocaption: 'Autocaption',
 };
+/** Takes a file and nothing else, so an output has no prompt to copy or start a new take from. */
+const FEATURES_WITHOUT_PROMPT: ReadonlySet<string> = new Set([FeatureType.AUTOCAPTION]);
 export const DEFAULT_FORMAT: Record<MediaAssetDto['type'], string> = {
   audio: 'MP3',
   video: 'MP4',
@@ -118,6 +123,7 @@ export function primaryGroup(asset: MediaAssetDto): RowMenuItem[] {
 export function rowMenuGroups(
   asset: MediaAssetDto,
   targets: readonly HandoffTarget[],
+  reuseStudio: string = studioLabelOf(asset),
 ): RowMenuItem[][] {
   const format = (asset.format ?? DEFAULT_FORMAT[asset.type]).toUpperCase();
   const files: RowMenuItem[] = [
@@ -127,21 +133,25 @@ export function rowMenuGroups(
       description: `${format}, original quality`,
       icon: ICON.download,
     },
-    {
-      id: 'copy-prompt',
-      label: 'Copy prompt',
-      description: asset.lyrics
-        ? 'Put the style and lyrics on your clipboard'
-        : 'Put the prompt on your clipboard',
-      icon: ICON.copy,
-    },
-    {
-      id: 'reuse',
-      label: `Reuse in ${studioLabelOf(asset)} studio`,
-      description: 'Start a new take from this one',
-      icon: ICON.reuse,
-    },
   ];
+  if (!FEATURES_WITHOUT_PROMPT.has(asset.feature)) {
+    files.push(
+      {
+        id: 'copy-prompt',
+        label: 'Copy prompt',
+        description: asset.lyrics
+          ? 'Put the style and lyrics on your clipboard'
+          : 'Put the prompt on your clipboard',
+        icon: ICON.copy,
+      },
+      {
+        id: 'reuse',
+        label: `Reuse in ${reuseStudio} studio`,
+        description: 'Start a new take from this one',
+        icon: ICON.reuse,
+      },
+    );
+  }
   const handoffs = targets.map<RowMenuItem>((target) => ({
     id: `handoff:${target.routeName}`,
     label: `Use in ${target.label}`,

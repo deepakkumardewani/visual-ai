@@ -55,6 +55,10 @@ const props = withDefaults(
     searchPlaceholder?: string;
     /** The host shows a job in `top`, so "nothing here yet" would contradict it. */
     hideEmpty?: boolean;
+    /** A narrow pane showing one tool's outputs: heading and list only. */
+    hideControls?: boolean;
+    /** Where "Reuse" loads the prompt, when that is not the studio that made the item. */
+    reuseStudio?: string;
   }>(),
   {
     preset: 'all',
@@ -64,6 +68,8 @@ const props = withDefaults(
     title: 'Library',
     searchPlaceholder: 'Search titles, prompts, lyrics',
     hideEmpty: false,
+    hideControls: false,
+    reuseStudio: undefined,
   },
 );
 
@@ -74,6 +80,8 @@ const emit = defineEmits<{
   rename: [asset: MediaAssetDto];
   /** "Reuse in studio": the host loads the prompt into its composer. */
   reuse: [asset: MediaAssetDto];
+  /** Gone from the server and the list, so a host still showing it has to let go. */
+  deleted: [asset: MediaAssetDto];
 }>();
 
 defineSlots<{
@@ -82,6 +90,8 @@ defineSlots<{
   top?: (actions: { openMenu: typeof openMenu; setFavorite: typeof setFavorite }) => unknown;
   /** Above the heading: a studio's preview stage. */
   lead?: (actions: { openMenu: typeof openMenu }) => unknown;
+  /** Replaces the standard "nothing here yet" copy. */
+  empty?: () => unknown;
   /** Replaces the wall of prints for images and videos. */
   visuals?: (list: { assets: MediaAssetDto[]; openMenu: typeof openMenu }) => unknown;
 }>();
@@ -189,6 +199,7 @@ function openMenu(asset: MediaAssetDto, anchor: HTMLElement) {
 
 function toast(text: string) {
   appStore.snackbarText = text;
+  appStore.snackbarDetail = null;
   appStore.snackbar = true;
 }
 
@@ -280,6 +291,7 @@ const { pendingDelete, isDeleting, closeDelete, confirmDelete } = useDeleteDialo
   },
   onDeleted: (asset) => {
     if (openId.value === asset.id) openId.value = null;
+    emit('deleted', asset);
   },
 });
 
@@ -373,7 +385,10 @@ const FIELD_CLASS =
           >{{ currentTabCount }}</span
         >
       </h2>
-      <div class="tw-flex tw-w-full tw-min-w-0 tw-items-center tw-gap-2 sm:tw-ml-auto sm:tw-w-auto">
+      <div
+        v-if="!hideControls"
+        class="tw-flex tw-w-full tw-min-w-0 tw-items-center tw-gap-2 sm:tw-ml-auto sm:tw-w-auto"
+      >
         <label :for="searchId" class="tw-sr-only">Search {{ title.toLowerCase() }}</label>
         <span class="tw-relative tw-block tw-min-w-0 tw-flex-1 sm:tw-flex-none">
           <svg
@@ -483,6 +498,8 @@ const FIELD_CLASS =
           />
         </div>
 
+        <slot v-else-if="state === 'empty' && $slots.empty" name="empty" />
+
         <LibraryEmpty
           v-else-if="state !== 'list' && !(hideEmpty && state === 'empty')"
           :state="state"
@@ -561,6 +578,7 @@ const FIELD_CLASS =
       v-model:open="isMenuOpen"
       :asset="menuAsset"
       :anchor="menuAnchor"
+      :reuse-studio="reuseStudio"
       @action="onMenuAction"
       @handoff="onHandoff"
       @anchor-lost="onMenuAnchorLost"

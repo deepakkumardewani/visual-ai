@@ -11,7 +11,7 @@ const props = withDefaults(
     message: string;
     /** The failure cost nothing; the no-charge sentence is shown once even if `message` has it. */
     noCharge?: boolean;
-    /** The single next step. */
+    /** The single next step; empty when the surface around the card already offers it. */
     actionLabel?: string;
     /** Optional second, quieter step (e.g. "Edit prompt"); omitted by default. */
     secondaryLabel?: string;
@@ -61,8 +61,9 @@ const isRetry = computed(() => props.actionLabel === RETRY_LABEL);
         {{ message }}
         <template v-if="showNoChargeLine">{{ NO_CHARGE_SENTENCE }}</template>
       </p>
-      <div class="tw-mt-3 tw-flex tw-flex-wrap tw-gap-2">
+      <div v-if="actionLabel || secondaryLabel" class="tw-mt-3 tw-flex tw-flex-wrap tw-gap-2">
         <button
+          v-if="actionLabel"
           type="button"
           data-testid="studio-error-action"
           class="tw-inline-flex tw-h-11 tw-min-w-max tw-items-center tw-gap-2 tw-whitespace-nowrap tw-rounded-full tw-border-0 tw-bg-ink-primary tw-px-4 tw-text-sm tw-font-semibold tw-text-canvas tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo hover:-tw-translate-y-px active:tw-scale-[0.97] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent motion-reduce:tw-transition-none motion-reduce:hover:tw-translate-y-0 motion-reduce:active:tw-scale-100"

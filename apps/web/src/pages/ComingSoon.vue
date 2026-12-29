@@ -2,8 +2,8 @@
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 
-import StudioPlaceholder from '@/components/Studio/StudioPlaceholder.vue';
-import type { StudioAccent } from '@/components/Studio/StudioShell.vue';
+import ComingSoonPanel from '@/components/ComingSoon/ComingSoonPanel.vue';
+import type { StudioAccent } from '@/components/Studio/studioFrameTokens';
 import { usePageSeo } from '@/composables/usePageSeo';
 
 import { useFlagsStore } from '@/stores/flags';
@@ -42,7 +42,7 @@ usePageSeo({
 
 <template>
   <template v-if="entry">
-    <StudioPlaceholder
+    <ComingSoonPanel
       :studio="studio"
       :label="entry.label"
       :tagline="entry.tagline"

@@ -35,6 +35,8 @@ export function useDeleteDialog({ remove, planFocus, onDeleted }: DeleteDialogOp
     const failure = result.wasDismissed
       ? `Could not delete "${asset.title}".`
       : 'Could not delete.';
+    // A "ready" toast may still be up, and its button would act on the deleted file.
+    appStore.snackbarDetail = null;
     appStore.snackbarText = result.deleted ? 'Deleted' : `${failure} Please try again.`;
     appStore.snackbar = true;
   }

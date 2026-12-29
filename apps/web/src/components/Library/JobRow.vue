@@ -7,8 +7,6 @@
 import type { MediaAssetDto, MediaJobStage } from '@visual-ai/shared';
 import { computed, ref, watch } from 'vue';
 
-import type { IImageObject } from '@/types';
-
 import UnsavedResultNotice from '@/components/Dashboard/Canvas/UnsavedResultNotice.vue';
 import StudioErrorState from '@/components/Studio/StudioErrorState.vue';
 
@@ -16,6 +14,7 @@ import type { MediaJobState } from '@/composables/useMediaJob';
 import type { CoverKind } from '@/utils/coverArt';
 
 import PendingRow from './PendingRow.vue';
+import { toUnsavedResult } from '@/utils/unsavedResult';
 
 const props = defineProps<{
   state: MediaJobState;
@@ -54,28 +53,9 @@ watch(
   },
 );
 
-// UnsavedResultNotice only reads the result's url, for its download link.
-const unsavedResult = computed<IImageObject | null>(() => {
-  const asset = unsavedAsset.value;
-  if (!asset) return null;
-  return {
-    userId: '',
-    prompt: asset.prompt ?? asset.title,
-    featureType: asset.feature,
-    images: [
-      {
-        name: asset.title,
-        aiImageUrl: asset.url,
-        resolution: '',
-        aspectRatio: '',
-        width: 0,
-        height: 0,
-        format: asset.format ?? '',
-        bytes: asset.bytes ?? 0,
-      },
-    ],
-  };
-});
+const unsavedResult = computed(() =>
+  unsavedAsset.value ? toUnsavedResult(unsavedAsset.value) : null,
+);
 </script>
 
 <template>
@@ -105,7 +85,11 @@ const unsavedResult = computed<IImageObject | null>(() => {
     </Transition>
 
     <div v-if="unsavedResult && !isNoticeDismissed" class="tw-pb-4">
-      <UnsavedResultNotice :result="unsavedResult" @dismiss="isNoticeDismissed = true" />
+      <UnsavedResultNotice
+        :result="unsavedResult"
+        :noun="unsavedAsset?.type"
+        @dismiss="isNoticeDismissed = true"
+      />
     </div>
 
     <div v-if="state.phase === 'failed'" class="tw-pb-4">

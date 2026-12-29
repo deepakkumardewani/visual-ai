@@ -11,6 +11,11 @@ import { APP_SURFACE } from '@/utils/dashboardRoutes';
 import RowMenu from './RowMenu.vue';
 import { ANCHOR_GAP_PX, VIEWPORT_MARGIN_PX, placeMenu, rowMenuGroups } from './rowMenu';
 
+const { route } = vi.hoisted(() => ({ route: { name: 'assets' } }));
+vi.mock('vue-router', async (original) => ({
+  ...(await original<typeof import('vue-router')>()),
+  useRoute: () => route,
+}));
 vi.mock('@/stores/flags', async () => (await import('@/test/flagsMock')).flagsModule);
 vi.mock('@/utils/peaks', () => ({
   cachedPeaks: vi.fn(() => null),
@@ -92,11 +97,24 @@ describe('rowMenuGroups', () => {
     [{ feature: 'music' }, 'Reuse in Music studio'],
     [{ type: 'video', feature: 'text-to-video' }, 'Reuse in Video studio'],
     [{ type: 'image', feature: 'text-to-image' }, 'Reuse in Image studio'],
+    [{ type: 'image', feature: 'watermark_image' }, 'Reuse in Image watermark studio'],
+    [{ type: 'video', feature: 'watermark_video' }, 'Reuse in Video watermark studio'],
   ])('labels reuse for %j', (overrides, label) => {
     const reuse = rowMenuGroups(makeAsset(overrides as Partial<MediaAssetDto>), [])[1].find(
       (i) => i.id === 'reuse',
     );
     expect(reuse?.label).toBe(label);
+  });
+
+  it('offers no prompt actions for captioned videos, which have no prompt', () => {
+    const captioned = makeAsset({ type: 'video', feature: FeatureType.AUTOCAPTION });
+    expect(ids(rowMenuGroups(captioned, []))[1]).toEqual(['download']);
+  });
+
+  it('names the studio the host reuses into, not the one that made the item', () => {
+    const watermarked = makeAsset({ type: 'image', feature: 'watermark_image' as never });
+    const reuse = rowMenuGroups(watermarked, [], 'Sketch')[1].find((i) => i.id === 'reuse');
+    expect(reuse?.label).toBe('Reuse in Sketch studio');
   });
 
   it('adds a handoff group before a danger Delete', () => {
@@ -333,6 +351,27 @@ describe('RowMenu', () => {
       ],
     ]);
     expect(w.emitted('action')).toBeUndefined();
+  });
+
+  it('does not offer to send a file to the studio that is already open', async () => {
+    route.name = APP_SURFACE.TOOLS_AUTOCAPTION;
+    try {
+      await mountMenu(makeAsset({ type: 'video', feature: FeatureType.AUTOCAPTION }));
+    } finally {
+      route.name = 'assets';
+    }
+    const labels = items().map((item) => item.textContent);
+    expect(labels.some((label) => label?.includes('Use in Video watermark'))).toBe(true);
+    expect(labels.some((label) => label?.includes('Use in Autocaption'))).toBe(false);
+  });
+
+  it('names the tool that made a video once, not "Image"', async () => {
+    await mountMenu(
+      makeAsset({ type: 'video', feature: FeatureType.AUTOCAPTION, modelKey: 'AUTOCAPTION' }),
+    );
+    const { textContent } = q('row-menu')!;
+    expect(textContent).toContain('Autocaption · 1:23');
+    expect(textContent).not.toContain('1:23 · Autocaption');
   });
 
   it('hides handoffs whose studio flag is off', async () => {

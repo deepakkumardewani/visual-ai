@@ -103,12 +103,15 @@ export const VIDEO_WATERMARK_TEXT_LIMIT = 100;
 export const AUTOCAPTION_USD_PER_30S = 0.055;
 
 /**
- * Where charlesmccarthy/addwatermark draws its text is unverified (G10: model source unread, the
- * single paid run not approved), so no position is claimed. Replace with a fractional anchor
- * only once confirmed from the model page or an approved run; until then the preview must not
- * show a position (SPEC R-TOOL-VW-1).
+ * Where charlesmccarthy/addwatermark draws its text, read from the model's own source
+ * (github.com/charlesmccarthy/cog-addwatermark, predict.py): ffmpeg drawtext with
+ * `fontcolor=white@0.5:x=(w-tw)-10:y=(h-th)-10`. The inset and the size are output pixels.
  */
-export const VIDEO_WATERMARK_PLACEMENT = null;
+export const VIDEO_WATERMARK_PLACEMENT = {
+  anchor: 'bottom-right',
+  insetPx: 10,
+  opacity: 0.5,
+} as const;
 
 // ── Editor and export ────────────────────────────────────────────────────────
 

@@ -1,5 +1,6 @@
 import type { MediaAssetDto } from '@visual-ai/shared';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import CaptionResult from '@/components/Tools/CaptionResult.vue';
@@ -30,6 +31,7 @@ function stubTranscript(text: string) {
 }
 
 beforeEach(() => {
+  setActivePinia(createPinia());
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 });
 
@@ -49,6 +51,28 @@ describe('CaptionResult', () => {
     const pre = w.get('[data-testid="transcript-text"]');
     expect(pre.text()).toBe('<img src=x onerror=alert(1)> hello');
     expect(pre.find('img').exists()).toBe(false);
+  });
+
+  it('turns a timed transcript into lines that seek the video and mark the one being spoken', async () => {
+    stubTranscript(
+      JSON.stringify([
+        { word: 'We', start: 0.2, end: 0.4 },
+        { word: ' left.', start: 0.4, end: 0.9 },
+        { word: ' Then', start: 1.5, end: 1.8 },
+        { word: ' rain.', start: 1.8, end: 2.4 },
+      ]),
+    );
+    const w = mountResult();
+    await flushPromises();
+    await w.setProps({ currentTime: 1.6 });
+    const lines = w.findAll('[data-testid="transcript-line"]');
+    expect(lines).toHaveLength(2);
+    expect(lines[1].text()).toContain('Then rain.');
+    expect(lines[1].attributes('aria-current')).toBe('true');
+    expect(lines[1].find('[data-testid="transcript-now"]').exists()).toBe(true);
+    expect(lines[0].attributes('aria-current')).toBeUndefined();
+    await lines[0].trigger('click');
+    expect(w.emitted('seek')).toEqual([[0.2]]);
   });
 
   it('omits the transcript section when the asset has none', () => {
@@ -97,6 +121,26 @@ describe('CaptionResult', () => {
     await w.setProps({ asset: { ...ASSET, transcriptUrl: 'https://cdn.test/t2.txt' } });
     await flushPromises();
     expect(w.get('[data-testid="transcript-text"]').text()).toBe('second');
+  });
+
+  it('ignores an older transcript that fails after a newer one has loaded', async () => {
+    let failOlder: (reason: Error) => void = () => undefined;
+    const older = new Promise((_, reject) => (failOlder = reject));
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockReturnValueOnce(older)
+        .mockResolvedValue({ ok: true, text: () => Promise.resolve('newer') }),
+    );
+    const w = mountResult();
+    await w.setProps({ asset: { ...ASSET, transcriptUrl: 'https://cdn.test/t2.txt' } });
+    await flushPromises();
+    failOlder(new Error('offline'));
+    await flushPromises();
+    expect(w.get('[data-testid="transcript-text"]').text()).toBe('newer');
+    expect(w.find('[data-testid="transcript-download-link"]').exists()).toBe(false);
+    expect(w.find('[data-testid="transcript-download"]').exists()).toBe(true);
   });
 
   it('copies the transcript and flashes Copied, then resets', async () => {

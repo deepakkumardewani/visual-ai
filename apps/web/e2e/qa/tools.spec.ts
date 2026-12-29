@@ -17,6 +17,8 @@ const test = mergeTests(qaTest, mediaTest, generationTest);
 const E2E_USER_ID = requireEnv('E2E_CLERK_USER_ID');
 const RUN = randomUUID().slice(0, 8);
 const USER_PROFILE_URL = /\/users\/user_/;
+const WIDTH_DESKTOP = 1440;
+const HEIGHT_DESKTOP = 900;
 const WIDTH_PHONE = 375;
 const HEIGHT_PHONE = 812;
 const MIN_TAP_PX = 44;
@@ -92,11 +94,20 @@ async function openPath(page: Page, url: string, heading: string | RegExp) {
   await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
 }
 
-const openTool = (page: Page, tool: ToolPage) => openPath(page, tool.path, tool.heading);
+async function openTool(page: Page, tool: ToolPage) {
+  await openPath(page, tool.path, tool.heading);
+  // The stage is rebuilt when the frame leaves `loading`, so nothing is touched before that.
+  await expect(page.getByTestId('studio-frame')).toHaveAttribute('data-state', /^(hero|split)$/);
+}
+
 const chipTotal = (page: Page) => page.getByTestId('credits-chip');
 const generateButton = (page: Page) => page.getByTestId('studio-generate');
-const studioCost = (page: Page) => page.getByTestId('studio-cost');
 const resultCard = (page: Page) => page.getByTestId('result-card');
+/** The image watermark's result, shown on its stage against the original. */
+const comparison = (page: Page) => page.getByTestId('before-after');
+/** Below 1024px a redesigned tool keeps its controls in a sheet behind this pill. */
+const settingsPill = (page: Page) =>
+  page.getByTestId('tool-pills').getByRole('button', { name: 'Settings' });
 const errorState = (page: Page) => page.getByTestId('studio-error-state');
 
 const watermarkText = () => `E2E ${RUN}`;
@@ -107,6 +118,7 @@ async function attachFile(page: Page, tool: ToolPage) {
     page
       .getByTestId(`${tool.fileTestId}-detail`)
       .or(page.getByTestId(`${tool.fileTestId}-thumb`))
+      .or(page.getByTestId(`${tool.fileTestId}-remove`))
       .first(),
   ).toBeVisible();
 }
@@ -114,7 +126,12 @@ async function attachFile(page: Page, tool: ToolPage) {
 /** Attaches the file, then the watermark text when the tool has one. */
 async function fillTool(page: Page, tool: ToolPage) {
   await attachFile(page, tool);
-  if (tool.textTestId) await page.getByTestId(tool.textTestId).fill(watermarkText());
+  if (tool.textTestId) {
+    const isInSheet = await settingsPill(page).isVisible();
+    if (isInSheet) await settingsPill(page).click();
+    await page.getByTestId(tool.textTestId).fill(watermarkText());
+    if (isInSheet) await page.getByTestId('tool-settings-done').click();
+  }
   await expect(generateButton(page)).toBeEnabled();
 }
 
@@ -171,6 +188,29 @@ async function expectTapTargets(targets: Locator[]) {
   }
 }
 
+/** R94: in both themes, no transport control touches the picture. */
+async function expectControlsClearOfPreview(page: Page) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.evaluate(
+      (isDark) => document.documentElement.classList.toggle('tw-dark', isDark),
+      colorScheme === 'dark',
+    );
+    const preview = await page.getByTestId('tool-video-frame').last().boundingBox();
+    if (!preview) throw new Error('the preview has no box');
+    for (const id of ['stage-play', 'stage-scrubber', 'stage-time', 'stage-fullscreen']) {
+      const control = await page.getByTestId(id).boundingBox();
+      if (!control) throw new Error(`${id} has no box`);
+      const isClear =
+        control.y >= preview.y + preview.height ||
+        control.y + control.height <= preview.y ||
+        control.x >= preview.x + preview.width ||
+        control.x + control.width <= preview.x;
+      expect(isClear, `${id} overlaps the preview in ${colorScheme}`).toBe(true);
+    }
+  }
+}
+
 async function drawStroke(page: Page) {
   const canvas = page.getByTestId('sketch-canvas');
   const box = await canvas.boundingBox();
@@ -221,9 +261,7 @@ test.describe('tools', () => {
     const total = before.credits + before.dailyCredits;
     const remaining = total - IMAGE_WATERMARK_COST;
     await expect(chipTotal(page)).toContainText(String(total));
-    await expect(page.getByTestId('studio-empty-state')).toContainText(
-      'Add an image and the text for your watermark.',
-    );
+    await expect(page.getByTestId('watermark-image-pick')).toBeVisible();
     await expect(generateButton(page)).toBeDisabled();
     await expect(page.getByTestId('studio-reason')).toHaveText('Add an image first.');
 
@@ -231,7 +269,7 @@ test.describe('tools', () => {
     await expect(page.getByTestId('studio-reason')).toHaveText('Enter the watermark text.');
     await page.getByTestId('watermark-text').fill(watermarkText());
     await expect(page.getByTestId('watermark-preview')).toContainText(watermarkText());
-    await expect(studioCost(page)).toContainText(String(IMAGE_WATERMARK_COST));
+    await expect(generateButton(page)).toContainText(String(IMAGE_WATERMARK_COST));
     mediaGenerationStub.setVariant('slow', {
       credits: IMAGE_WATERMARK_COST,
       userCreditsRemaining: remaining,
@@ -251,22 +289,16 @@ test.describe('tools', () => {
     expect(JSON.stringify(body)).not.toMatch(/FULLJOURNEY|https?:|blob:/);
 
     await expect(page.getByTestId('job-progress')).toBeVisible();
-    await expect(resultCard(page)).toHaveCount(0);
+    await expect(comparison(page)).toHaveCount(0);
     releaseProgress();
-    const image = resultCard(page).getByTestId('result-image');
-    await expect(image).toBeVisible();
-    await expect(image).toHaveAttribute('alt', STUB_ASSET_TITLE);
-    await expect(resultCard(page).getByTestId('result-download')).toHaveAttribute(
-      'href',
-      `${FIXTURE_ORIGIN_PATH}/placeholder.webp`,
-    );
+    // The finished file itself is on the stage, not the live preview of the mark.
+    await expect(comparison(page)).toBeVisible();
+    await expect(
+      comparison(page).getByRole('img', { name: 'Your photo with the watermark' }),
+    ).toHaveAttribute('src', `${FIXTURE_ORIGIN_PATH}/placeholder.webp`);
+    await expect(page.getByTestId('watermark-mark')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Download' })).toBeVisible();
     await expect(chipTotal(page)).toContainText(String(remaining));
-
-    // The result offers the image-capable studios.
-    await resultCard(page).getByTestId('handoff-trigger').click();
-    await expect(page.getByRole('menuitem', { name: 'Image watermark' })).toBeVisible();
-    await expect(page.getByRole('menuitem', { name: 'Video image input' })).toBeVisible();
-    await page.keyboard.press('Escape');
 
     expect(mediaGenerationStub.acceptedRequestCount()).toBe(1);
     expect(mediaGenerationStub.interceptedPosts()).toHaveLength(1);
@@ -286,21 +318,21 @@ test.describe('tools', () => {
     await stubUploads(page, () => reported);
     await openTool(page, AUTOCAPTION);
     const before = await readCredits(E2E_USER_ID);
-    await expect(page.getByTestId('studio-empty-state')).toContainText(
-      'Add a video to caption it.',
-    );
+    await expect(page.getByTestId('autocaption-file-pick')).toBeVisible();
+    // Before a file is chosen the badge already shows the smallest real price.
+    await expect(generateButton(page)).toContainText(String(AUTOCAPTION_BLOCK_COST));
 
     // 30 s is one block, 31 s starts a second, 120 s (the limit) is four.
     const expected = [
-      { seconds: 30, credits: AUTOCAPTION_BLOCK_COST },
-      { seconds: 31, credits: 2 * AUTOCAPTION_BLOCK_COST },
-      { seconds: 120, credits: 4 * AUTOCAPTION_BLOCK_COST },
+      { seconds: 30, length: '0:30', credits: AUTOCAPTION_BLOCK_COST },
+      { seconds: 31, length: '0:31', credits: 2 * AUTOCAPTION_BLOCK_COST },
+      { seconds: 120, length: '2:00', credits: 4 * AUTOCAPTION_BLOCK_COST },
     ];
-    for (const { seconds, credits } of expected) {
+    for (const { seconds, length, credits } of expected) {
       reported = seconds;
       await attachFile(page, AUTOCAPTION);
-      await expect(page.getByTestId('autocaption-file-detail')).toHaveText(`${seconds} s`);
-      await expect(studioCost(page)).toContainText(String(credits));
+      await expect(page.getByTestId('autocaption-file-detail')).toContainText(length);
+      await expect(generateButton(page)).toContainText(String(credits));
       await page.getByTestId('autocaption-file-remove').click();
       await expect(page.getByTestId('autocaption-file-detail')).toHaveCount(0);
       await expect(page.getByTestId('autocaption-file-pick')).toBeVisible();
@@ -308,7 +340,7 @@ test.describe('tools', () => {
 
     reported = 31;
     await attachFile(page, AUTOCAPTION);
-    await expect(studioCost(page)).toContainText(String(2 * AUTOCAPTION_BLOCK_COST));
+    await expect(generateButton(page)).toContainText(String(2 * AUTOCAPTION_BLOCK_COST));
     mediaGenerationStub.setVariant('success', {
       credits: 2 * AUTOCAPTION_BLOCK_COST,
     });
@@ -323,7 +355,12 @@ test.describe('tools', () => {
 
     const caption = page.getByTestId('caption-result');
     await expect(caption).toBeVisible();
-    await expect(caption.locator('video')).toHaveAttribute('aria-label', STUB_ASSET_TITLE);
+    // The finished file plays on the stage; the preview captions are gone from it.
+    await expect(page.getByTestId('tool-video').last()).toHaveAttribute(
+      'aria-label',
+      STUB_ASSET_TITLE,
+    );
+    await expect(page.getByTestId('caption-overlay')).toHaveCount(0);
     const transcript = page.getByTestId('transcript-text');
     // Untrusted transcript text is shown as text: the tags are visible characters, not elements.
     await expect(transcript).toContainText('<b>bold</b> <img src=x onerror="window.__xss=1"> done');
@@ -411,7 +448,7 @@ test.describe('tools', () => {
       await test.step('sketch: too few credits opens the low-credits dialog and sends nothing', async () => {
         await setCredits(E2E_USER_ID, { credits: 0, dailyCredits: 0 });
         try {
-          await openPath(page, '/tools/sketch', 'Sketch to image');
+          await openPath(page, '/tools/sketch', 'Sketch');
           await drawStroke(page);
           await page.getByTestId('sketch-prompt').fill(`e2e sketch ${RUN}`);
           await generateButton(page).click();
@@ -428,7 +465,7 @@ test.describe('tools', () => {
       });
 
       await test.step('sketch: a failed job shows an error and nothing is charged', async () => {
-        await openPath(page, '/tools/sketch', 'Sketch to image');
+        await openPath(page, '/tools/sketch', 'Sketch');
         await stubReferenceUpload(page);
         await drawStroke(page);
         await page.getByTestId('sketch-prompt').fill(`e2e sketch ${RUN}`);
@@ -447,7 +484,7 @@ test.describe('tools', () => {
     });
 
     test('@critical sketch server 402 opens the low-credits dialog', async ({ page }) => {
-      await openPath(page, '/tools/sketch', 'Sketch to image');
+      await openPath(page, '/tools/sketch', 'Sketch');
       await stubReferenceUpload(page);
       await page.route('**/generate/image', async (route) => {
         const headers = {
@@ -474,6 +511,24 @@ test.describe('tools', () => {
       await page.keyboard.press('Escape');
       await page.unroute('**/generate/image');
     });
+  });
+
+  test('@high video preview is never covered by its controls', async ({
+    page,
+    mediaGenerationStub,
+  }) => {
+    mediaGenerationStub.setVariant('success', { credits: VIDEO_WATERMARK_COST });
+    await stubUploads(page);
+    await page.setViewportSize({ width: WIDTH_DESKTOP, height: HEIGHT_DESKTOP });
+    await openTool(page, VIDEO_WATERMARK);
+    await fillTool(page, VIDEO_WATERMARK);
+    await expectControlsClearOfPreview(page);
+
+    await generateButton(page).click();
+    await expect(page.getByTestId('video-watermark-result')).toBeVisible();
+    // The finished file carries its own mark, so nothing is drawn over it.
+    await expect(page.getByTestId('video-watermark-mark')).toHaveCount(0);
+    await expectControlsClearOfPreview(page);
   });
 
   test('@high over-limit video rejected with copy', async ({ page, mediaGenerationStub }) => {
@@ -509,12 +564,10 @@ test.describe('tools', () => {
   });
 
   test('@high sketch generate uses the image cost', async ({ page, generationStub, snap }) => {
-    await openPath(page, '/tools/sketch', 'Sketch to image');
+    await openPath(page, '/tools/sketch', 'Sketch');
     await stubReferenceUpload(page);
     const before = await readCredits(E2E_USER_ID);
-    await expect(page.getByTestId('studio-empty-state')).toContainText(
-      'Draw a sketch, then describe the picture.',
-    );
+    await expect(page.getByTestId('sketch-hint')).toContainText('A few lines is enough.');
     await expect(generateButton(page)).toBeDisabled();
     await expect(page.getByTestId('studio-reason')).toHaveText('Draw something first.');
 
@@ -522,11 +575,14 @@ test.describe('tools', () => {
     await expect(page.getByTestId('studio-reason')).toHaveText('Describe the picture.');
     const prompt = `e2e tiny house ${RUN}`;
     await page.getByTestId('sketch-prompt').fill(prompt);
+    await page.getByTestId('sketch-prompt-bar').getByTestId('pill-button').click();
     const model = page.getByTestId('sketch-model');
-    await model.selectOption({ label: 'Flux Kontext Max' });
-    await expect(studioCost(page)).toContainText(String(FLUX_KONTEXT_MAX_COST));
-    await model.selectOption({ label: 'Nano Banana 2' });
-    await expect(studioCost(page)).toContainText(String(NANO_BANANA_2_COST));
+    await model.getByText('Flux Kontext Max').click();
+    await expect(generateButton(page)).toContainText(String(FLUX_KONTEXT_MAX_COST));
+    await model.getByText('Nano Banana 2').click();
+    await expect(generateButton(page)).toContainText(String(NANO_BANANA_2_COST));
+    await page.keyboard.press('Escape');
+    await expect(model).toBeHidden();
 
     const posted = page.waitForRequest((req) => /\/generate\/image\/?$/.test(req.url()));
     await generateButton(page).click();
@@ -534,14 +590,15 @@ test.describe('tools', () => {
     expect(body).toMatchObject({
       modelName: 'Nano Banana 2',
       prompt: `${SKETCH_GUIDANCE} ${prompt}`,
-      numOfOutputs: 1,
       aspectRatio: '1:1',
       outputFormat: 'png',
       referenceImageUrls: ['https://cdn.invalid/sketch.png'],
     });
+    // This model makes one picture at a time, so the count is left out.
+    expect(body).not.toHaveProperty('numOfOutputs');
     const result = page.getByTestId('sketch-result');
     await expect(result).toBeVisible();
-    await expect(result).toHaveAttribute('alt', 'Image generated from your sketch');
+    await expect(result.getByAltText('Image generated from your sketch')).toBeVisible();
     expect(generationStub.generateRequestCount()).toBe(1);
     expect(await readCredits(E2E_USER_ID)).toEqual(before);
     await snap('sketch-success');
@@ -650,31 +707,35 @@ test.describe('tools', () => {
     await page.keyboard.type(watermarkText());
     await expect(text).toHaveValue(watermarkText());
 
+    // One tab stop for the nine positions; the arrow keys move the choice.
+    const bottomRight = page.getByRole('radio', { name: 'bottom right' });
+    await tabUntilFocused(page, bottomRight);
+    await expect(bottomRight).toHaveCSS('outline-style', 'solid');
+    for (const key of ['ArrowUp', 'ArrowUp', 'ArrowLeft', 'ArrowLeft'])
+      await page.keyboard.press(key);
     const topLeft = page.getByRole('radio', { name: 'top left' });
-    await tabUntilFocused(page, topLeft);
-    await expect(topLeft).toHaveCSS('outline-style', 'solid');
-    await page.keyboard.press('Space');
+    await expect(topLeft).toBeFocused();
     await expect(topLeft).toHaveAttribute('aria-checked', 'true');
 
     const generate = generateButton(page);
     await tabUntilFocused(page, generate);
+    // Disabled until the photo has uploaded; the keys above are faster than that.
+    await expect(generate).not.toHaveAttribute('aria-disabled', 'true');
     const posted = page.waitForRequest((req) =>
       /\/generate\/tools\/image-watermark\/?$/.test(req.url()),
     );
     await page.keyboard.press('Enter');
     expect(((await posted).postDataJSON() as Record<string, unknown>).position).toBe('top-left');
-    await expect(resultCard(page)).toBeVisible();
-
-    // The result's Download link and Use in... menu are keyboard reachable too.
-    const handoff = page.getByTestId('handoff-trigger');
-    await tabUntilFocused(page, handoff);
-    await page.keyboard.press('Enter');
-    await expect(page.getByRole('menuitem', { name: 'Image watermark' })).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(handoff).toBeFocused();
+    // The before and after divider is keyboard operable too.
+    const divider = comparison(page).getByRole('slider');
+    await expect(divider).toBeVisible();
+    await tabUntilFocused(page, divider);
+    const start = await divider.getAttribute('aria-valuenow');
+    await page.keyboard.press('ArrowLeft');
+    await expect(divider).not.toHaveAttribute('aria-valuenow', String(start));
 
     // Sketch toolbar: the tool radios work with arrow keys.
-    await openPath(page, '/tools/sketch', 'Sketch to image');
+    await openPath(page, '/tools/sketch', 'Sketch');
     const brush = page.getByTestId('sketch-tool-brush');
     await brush.focus();
     await page.keyboard.press('ArrowRight');
@@ -697,8 +758,12 @@ test.describe('tools', () => {
     await openTool(page, IMAGE_WATERMARK);
     await fillTool(page, IMAGE_WATERMARK);
     await expectNoHorizontalScroll(page);
+    await expect(page.getByTestId('watermark-form')).toHaveCount(0);
+    await expectTapTargets([generateButton(page), page.getByTestId('tool-view-before')]);
+    await page.screenshot({ path: shotPath('mobile-375-image-watermark') });
+    await settingsPill(page).click();
+    await expect(page.getByTestId('watermark-form')).toBeVisible();
     await expectTapTargets([
-      generateButton(page),
       page.getByTestId('watermark-text'),
       page.getByTestId('watermark-scale'),
       page.getByTestId('watermark-opacity'),
@@ -707,9 +772,10 @@ test.describe('tools', () => {
         .getByRole('radio')
         .all()),
     ]);
-    await page.screenshot({ path: shotPath('mobile-375-image-watermark') });
+    await page.screenshot({ path: shotPath('mobile-375-image-watermark-settings') });
+    await page.getByTestId('tool-settings-done').click();
     await generateButton(page).click();
-    await expect(resultCard(page)).toBeVisible();
+    await expect(comparison(page)).toBeVisible();
     await expectNoHorizontalScroll(page);
     await page.screenshot({
       path: shotPath('mobile-375-image-watermark-result'),
@@ -718,13 +784,20 @@ test.describe('tools', () => {
     await openTool(page, VIDEO_WATERMARK);
     await fillTool(page, VIDEO_WATERMARK);
     await expectNoHorizontalScroll(page);
+    await expect(page.getByTestId('video-watermark-text')).toHaveCount(0);
     await expectTapTargets([
       generateButton(page),
-      page.getByTestId('video-watermark-text'),
-      page.getByTestId('video-watermark-size'),
+      page.getByTestId('stage-play'),
       page.getByTestId('video-watermark-file-remove'),
     ]);
     await page.screenshot({ path: shotPath('mobile-375-video-watermark') });
+    await settingsPill(page).click();
+    await expectTapTargets([
+      page.getByTestId('video-watermark-text'),
+      page.getByTestId('video-watermark-size'),
+    ]);
+    await page.screenshot({ path: shotPath('mobile-375-video-watermark-settings') });
+    await page.getByTestId('tool-settings-done').click();
 
     await openTool(page, AUTOCAPTION);
     await attachFile(page, AUTOCAPTION);
@@ -739,7 +812,7 @@ test.describe('tools', () => {
     ]);
     await page.screenshot({ path: shotPath('mobile-375-autocaption-result') });
 
-    await openPath(page, '/tools/sketch', 'Sketch to image');
+    await openPath(page, '/tools/sketch', 'Sketch');
     await drawStroke(page);
     await expectNoHorizontalScroll(page);
     await expectTapTargets([
@@ -747,14 +820,17 @@ test.describe('tools', () => {
       page.getByTestId('sketch-undo'),
       page.getByTestId('sketch-clear'),
       page.getByTestId('sketch-prompt'),
-      page.getByTestId('sketch-model'),
+      page.getByTestId('sketch-mobile-bar').getByTestId('pill-button'),
     ]);
     await page.screenshot({ path: shotPath('mobile-375-sketch') });
   });
 
-  test('@medium 375px sketch brush size slider is a full-height tap target', async ({ page }) => {
+  test('@medium 375px sketch brush sizes are full-height tap targets', async ({ page }) => {
     await page.setViewportSize({ width: WIDTH_PHONE, height: HEIGHT_PHONE });
-    await openPath(page, '/tools/sketch', 'Sketch to image');
-    await expectTapTargets([page.getByTestId('sketch-size'), page.getByTestId('sketch-undo')]);
+    await openPath(page, '/tools/sketch', 'Sketch');
+    await expectTapTargets([
+      page.locator('label', { has: page.getByTestId('sketch-size-medium') }),
+      page.getByTestId('sketch-undo'),
+    ]);
   });
 });

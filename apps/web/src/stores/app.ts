@@ -71,7 +71,7 @@ export const useAppStore = defineStore('app', () => {
   }));
 
   const {
-    open: imageOpen,
+    open: openImageStream,
     close: imageClose,
     data: imgData,
     error: imgError,
@@ -202,6 +202,12 @@ export const useAppStore = defineStore('app', () => {
     }
   }
 
+  function imageOpen() {
+    // Two jobs can end with the same words, and an unchanged message would go unheard.
+    imgData.value = null;
+    openImageStream();
+  }
+
   function closeEventSource(feature: string) {
     if (feature === FeatureType.IMAGE) {
       imageClose();
@@ -240,6 +246,7 @@ export const useAppStore = defineStore('app', () => {
   });
 
   watch(imgData, (newVal) => {
+    if (newVal === null) return;
     handleEventSourceData('image', JSON.parse(newVal as string));
   });
 

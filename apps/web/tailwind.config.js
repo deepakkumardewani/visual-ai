@@ -99,6 +99,7 @@ export default {
     },
   },
   plugins: [semanticColorPlugin],
-  darkMode: ['selector', '.tw-dark'],
+  // Tailwind adds the `tw-` prefix to this selector too, so it matches `.tw-dark`.
+  darkMode: ['selector', '.dark'],
   prefix: 'tw-',
 };

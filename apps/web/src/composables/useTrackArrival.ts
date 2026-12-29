@@ -4,13 +4,18 @@ import { useRouter } from 'vue-router';
 import type { MediaAssetDto } from '@visual-ai/shared';
 
 import { toPlayerTrack } from '@/components/Library/trackRow';
+import { UNSAVED_NOTICE_ATTR } from '@/components/Studio/studioFrameTokens';
 
 import type { MediaJobState } from '@/composables/useMediaJob';
+import { useReducedMotion } from '@/composables/useReducedMotion';
 
 import { useAppStore } from '@/stores/app';
 import { usePlayerStore } from '@/stores/player';
 
 const LIBRARY_PATH = '/assets';
+/** Sliders, radios and file inputs are left out: nobody loses their place in those. */
+const TEXT_FIELD_SELECTOR =
+  'textarea, [contenteditable="true"], input:not([type="range"], [type="radio"], [type="checkbox"], [type="file"])';
 
 export interface ArrivalNotice {
   text: string;
@@ -30,6 +35,7 @@ export function useTrackArrival({ state, stage, notice }: TrackArrivalOptions) {
   const router = useRouter();
   const appStore = useAppStore();
   const player = usePlayerStore();
+  const prefersReducedMotion = useReducedMotion();
 
   /** Keyboard users land on the new track, unless they have already moved on to something else. */
   async function focusTrack(id: string) {
@@ -45,6 +51,19 @@ export function useTrackArrival({ state, stage, notice }: TrackArrivalOptions) {
       ({ dataset }) => dataset.arrivalId === id || dataset.assetId === id,
     );
     row?.querySelector('button')?.focus({ preventScroll: true });
+  }
+
+  /**
+   * The user may have scrolled past the notice, and it holds the only way to the file. Never moves
+   * the page under somebody who is typing.
+   */
+  async function revealUnsavedNotice() {
+    if (document.activeElement?.matches(TEXT_FIELD_SELECTOR)) return;
+    await nextTick();
+    document.querySelector(`[${UNSAVED_NOTICE_ATTR}]`)?.scrollIntoView({
+      behavior: prefersReducedMotion.value ? 'auto' : 'smooth',
+      block: 'nearest',
+    });
   }
 
   function announce(asset: MediaAssetDto) {
@@ -65,6 +84,7 @@ export function useTrackArrival({ state, stage, notice }: TrackArrivalOptions) {
         player.prepare(toPlayerTrack(asset));
       announce(asset);
       void focusTrack(asset.id);
+      if (!asset.saved) void revealUnsavedNotice();
     },
   );
 }

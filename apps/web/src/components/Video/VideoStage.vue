@@ -6,8 +6,6 @@
 import type { MediaAssetDto, MediaJobStage } from '@visual-ai/shared';
 import { computed, ref, watch } from 'vue';
 
-import type { IImageObject } from '@/types';
-
 import UnsavedResultNotice from '@/components/Dashboard/Canvas/UnsavedResultNotice.vue';
 import StudioErrorState from '@/components/Studio/StudioErrorState.vue';
 
@@ -16,6 +14,7 @@ import type { MediaJobState } from '@/composables/useMediaJob';
 import VideoJobCard from './VideoJobCard.vue';
 import { FULL_RENDER_LABEL, stageMetaOf, videoRatioOf, WIDESCREEN_RATIO } from './videoMeta';
 import VideoResult from './VideoResult.vue';
+import { toUnsavedResult } from '@/utils/unsavedResult';
 
 const props = defineProps<{
   /** The take on stage; null before the first one exists. */
@@ -74,27 +73,10 @@ watch(
 );
 
 const dismissedNoticeId = ref<string | null>(null);
-// UnsavedResultNotice only reads the result's url, for its download link.
-const unsavedResult = computed<IImageObject | null>(() => {
+const unsavedResult = computed(() => {
   const { asset } = props;
   if (!asset || asset.saved || dismissedNoticeId.value === asset.id) return null;
-  return {
-    userId: '',
-    prompt: asset.prompt ?? asset.title,
-    featureType: asset.feature,
-    images: [
-      {
-        name: asset.title,
-        aiImageUrl: asset.url,
-        resolution: '',
-        aspectRatio: '',
-        width: asset.width ?? 0,
-        height: asset.height ?? 0,
-        format: asset.format ?? '',
-        bytes: asset.bytes ?? 0,
-      },
-    ],
-  };
+  return toUnsavedResult(asset);
 });
 
 const PRESS_CLASS =
@@ -116,6 +98,7 @@ const WASH_CLASS =
       v-if="unsavedResult"
       class="!tw-mx-0 !tw-mt-0 tw-mb-4"
       :result="unsavedResult"
+      noun="video"
       @dismiss="dismissedNoticeId = asset?.id ?? null"
     />
 

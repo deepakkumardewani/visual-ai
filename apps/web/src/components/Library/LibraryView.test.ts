@@ -553,10 +553,12 @@ describe('LibraryView', () => {
       vi.stubGlobal('navigator', { clipboard: { writeText } });
       try {
         const wrapper = await openMenuFor(asset);
+        useAppStore().snackbarDetail = { action: { label: 'Try again', run: vi.fn() } };
         wrapper.getComponent(RowMenuStub).vm.$emit('action', 'copy-prompt', asset);
         await flushPromises();
         expect(writeText).toHaveBeenCalledWith('p\n\nl');
         expect(useAppStore().snackbarText).toBe('Prompt copied');
+        expect(useAppStore().snackbarDetail).toBeNull();
         expect(useAppStore().snackbar).toBe(true);
       } finally {
         vi.unstubAllGlobals();
@@ -622,7 +624,23 @@ describe('LibraryView', () => {
       expect(useAppStore().snackbarText).toBe('Deleted');
       expect(wrapper.find('[data-testid="modal"]').exists()).toBe(false);
       expect(wrapper.find('[data-testid="detail-panel"]').exists()).toBe(false);
+      expect(wrapper.emitted('deleted')).toEqual([[asset]]);
     });
+
+    it.each([true, false])(
+      'takes the button of an earlier toast away (deleted: %s)',
+      async (isDeleted) => {
+        const appStore = useAppStore();
+        vi.spyOn(useHistoryStore(), 'deleteMedia').mockResolvedValue(isDeleted);
+        const wrapper = await askDelete(makeAudio());
+        appStore.snackbarDetail = { action: { label: 'Download', run: vi.fn() } };
+        appStore.snackbar = true;
+        await wrapper.get('[data-testid="library-delete-confirm"]').trigger('click');
+        await flushPromises();
+        expect(appStore.snackbar).toBe(true);
+        expect(appStore.snackbarDetail).toBeNull();
+      },
+    );
 
     it('says so when the delete fails', async () => {
       const remove = vi.spyOn(useHistoryStore(), 'deleteMedia').mockResolvedValue(false);
@@ -631,6 +649,7 @@ describe('LibraryView', () => {
       await flushPromises();
       expect(remove).toHaveBeenCalledTimes(1);
       expect(useAppStore().snackbarText).toBe('Could not delete. Please try again.');
+      expect(wrapper.emitted('deleted')).toBeUndefined();
     });
 
     describe('focus afterwards', () => {

@@ -371,4 +371,30 @@ describe('useAppStore', () => {
     expect(generateStore.reviveInProgress).toBe(false);
     expect(generateStore.removeBgInProgress).toBe(false);
   });
+
+  it('hears a second image job that fails with the same words as the first', async () => {
+    const plainData = eventSources.image.data;
+    const data = ref<string | null>(null);
+    eventSources.image.data = data;
+    eventSources.call = 0;
+    setActivePinia(createPinia());
+    const app = useAppStore();
+    const generate = useGenerateStore();
+    const failure = JSON.stringify({ status: 'error', message: 'The model stopped.' });
+
+    try {
+      for (const _job of ['first', 'second']) {
+        generate.isLoading = true;
+        app.imageOpen();
+        await flushPromises();
+        expect(generate.isLoading).toBe(true);
+
+        data.value = failure;
+        await flushPromises();
+        expect(generate.isLoading).toBe(false);
+      }
+    } finally {
+      eventSources.image.data = plainData;
+    }
+  });
 });

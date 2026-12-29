@@ -155,6 +155,32 @@ describe('useSketchCanvas', () => {
     expect(sketch.hasContent.value).toBe(false);
   });
 
+  it('redo restores an undone stroke, and a new stroke drops the redo history', () => {
+    const { sketch } = setup();
+    sketch.start(pointer(10, 20));
+    sketch.end();
+    sketch.undo();
+    expect(sketch.canUndo.value).toBe(false);
+    expect(sketch.canRedo.value).toBe(true);
+    sketch.redo();
+    expect(sketch.strokes.value).toHaveLength(1);
+    expect(sketch.canRedo.value).toBe(false);
+    sketch.undo();
+    sketch.start(pointer(40, 40));
+    sketch.end();
+    expect(sketch.canRedo.value).toBe(false);
+  });
+
+  it('undo brings back a cleared sketch', () => {
+    const { sketch } = setup();
+    sketch.start(pointer(10, 20));
+    sketch.end();
+    sketch.clear();
+    sketch.undo();
+    expect(sketch.strokes.value).toHaveLength(1);
+    expect(sketch.hasContent.value).toBe(true);
+  });
+
   it('redraw and gestures are safe when the 2d context is unavailable', () => {
     const { sketch } = setup(null);
     expect(() => {

@@ -514,6 +514,18 @@ describe('useMediaJob', () => {
       expect(vi.mocked(useFetch)).toHaveBeenCalledTimes(1);
     });
 
+    it('hears a second failure that reads exactly like the first', async () => {
+      const failure = { status: 'error', noCharge: true, reason: 'FAILED' } as const;
+      const { job } = mountJob();
+      await job.submit(PATH, BODY);
+      await emit(failure);
+      await job.retry();
+
+      await emit(failure);
+
+      expect(job.state.value).toMatchObject({ phase: 'failed', noCharge: true });
+    });
+
     it('resends the same request under a new job id after a failure', async () => {
       const { job } = mountJob();
       await job.submit(PATH, BODY);

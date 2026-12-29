@@ -1,3 +1,7 @@
+<script lang="ts">
+const GENERATE_LABEL = 'Generate';
+</script>
+
 <script setup lang="ts">
 /**
  * The one studio Generate button. Its label never changes and its box never resizes between
@@ -13,7 +17,6 @@ import CreditCostBadge from '@/components/primitives/CreditCostBadge.vue';
 
 defineOptions({ inheritAttrs: false });
 
-const GENERATE_LABEL = 'Generate';
 const CONFIRM_DIALOG_SELECTOR = '[aria-labelledby="chain-confirm-title"]';
 const CANCEL_BUTTON_SELECTOR = '.modal-btn--ghost';
 
@@ -27,8 +30,16 @@ const props = withDefaults(
     busy?: boolean;
     /** Fill the row (mobile bar): label left, cost right. */
     block?: boolean;
+    /** The tool's own verb, e.g. "Watermark"; one label per screen, never per state. */
+    label?: string;
   }>(),
-  { disabled: false, describedBy: undefined, busy: false, block: false },
+  {
+    disabled: false,
+    describedBy: undefined,
+    busy: false,
+    block: false,
+    label: GENERATE_LABEL,
+  },
 );
 
 const emit = defineEmits<{ generate: [] }>();
@@ -79,7 +90,7 @@ function onConfirm() {
     :class="block ? 'tw-w-full tw-justify-between' : 'tw-justify-center'"
     @click="onClick"
   >
-    {{ GENERATE_LABEL }}
+    {{ label }}
     <CreditCostBadge
       :cost="cost"
       class="tw-h-7 !tw-rounded-full !tw-px-2.5 tw-text-[0.8125rem] tw-tabular-nums"
@@ -87,7 +98,7 @@ function onConfirm() {
   </button>
   <ConfirmChainActionDialog
     :open="confirmOpen"
-    action-name="Generate"
+    :action-name="label"
     for-generate
     :credit-cost="cost"
     @close="confirmOpen = false"

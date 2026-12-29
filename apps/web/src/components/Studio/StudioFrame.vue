@@ -12,6 +12,8 @@ import { computed, nextTick, useSlots, useTemplateRef, watch } from 'vue';
 import {
   DOCK_SOURCE_ATTR,
   DOCK_TARGET_ATTR,
+  FOCUS_PREFERRED_ATTR,
+  FOCUS_TARGET_ATTR,
   STUDIO_TAB,
   type StudioAccent,
   type StudioTab,
@@ -129,14 +131,28 @@ function settleFromLoading(next: StudioLayoutState) {
   else fade(stageEl.value, { duration });
 }
 
-// Pre-flush so the hero composer is still in the DOM when its rect is read.
+/** The hero and the split each draw their own stage, so the control that was focused may be gone. */
+function restoreFocus(previous: Element | null) {
+  if (!previous || previous.isConnected) return;
+  // Something else has already taken it.
+  if (document.activeElement !== document.body) return;
+  const area = composerEl.value ?? heroEl.value;
+  const target = area?.querySelector<HTMLElement>(`[${FOCUS_TARGET_ATTR}]`);
+  target?.querySelector<HTMLElement>(`[${FOCUS_PREFERRED_ATTR}]`)?.focus({ preventScroll: true });
+  // Still nowhere when there is no such control, or it cannot take focus.
+  if (document.activeElement === document.body) target?.focus({ preventScroll: true });
+}
+
+// Pre-flush so the hero composer is still in the DOM when its rect and focus are read.
 watch(
   () => props.state,
   async (next, previous) => {
     const sourceRect = heroEl.value
       ?.querySelector(`[${DOCK_SOURCE_ATTR}]`)
       ?.getBoundingClientRect();
+    const focused = document.activeElement;
     await nextTick();
+    restoreFocus(focused);
     if (previous === STUDIO_LAYOUT_STATE.loading) settleFromLoading(next);
     else if (previous === STUDIO_LAYOUT_STATE.hero && next === STUDIO_LAYOUT_STATE.split) {
       dock(sourceRect);
@@ -166,6 +182,12 @@ function onTabKeydown(event: KeyboardEvent) {
   const list = event.currentTarget as HTMLElement;
   void nextTick(() => list.querySelector<HTMLElement>(`[data-studio-tab="${next}"]`)?.focus());
 }
+
+/**
+ * From 640 to 767px App.vue shrinks a page to the space under its header. The panes only scroll from
+ * 1024px, so shrinking would slide the stage over the composer: fill that space, never less.
+ */
+const KEEP_HEIGHT_CLASS = 'sm:max-md:!tw-flex-[1_0_auto]';
 </script>
 
 <template>
@@ -173,7 +195,8 @@ function onTabKeydown(event: KeyboardEvent) {
     :data-studio="studio"
     :data-state="state"
     data-testid="studio-frame"
-    class="tw-relative tw-flex tw-w-full tw-min-w-0 tw-flex-col tw-bg-canvas lg:tw-h-[calc(100dvh-var(--app-header-h,theme(spacing.16))-var(--tw-player-offset))]"
+    :class="KEEP_HEIGHT_CLASS"
+    class="tw-relative tw-flex tw-w-full tw-min-w-0 tw-flex-col tw-bg-canvas max-lg:tw-overflow-x-clip lg:tw-h-[calc(100dvh-var(--app-header-h,theme(spacing.16))-var(--tw-player-offset))]"
   >
     <section
       v-if="state === STUDIO_LAYOUT_STATE.hero"
