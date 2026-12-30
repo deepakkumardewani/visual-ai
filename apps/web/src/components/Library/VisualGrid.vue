@@ -11,7 +11,10 @@ import { formatTimeCode } from '@/utils/timeCode';
 
 import SafeImage from '@/components/primitives/SafeImage.vue';
 
-import { claimArrival } from './trackRow';
+import FavoriteButton from './FavoriteButton.vue';
+import InlineRename from './InlineRename.vue';
+import SelectCheck from './SelectCheck.vue';
+import { claimArrival, LEAVING_CLASS } from './trackRow';
 
 /** Above-the-fold prints load eagerly so the first screen never pops in. */
 const EAGER_COUNT = 6;
@@ -23,20 +26,45 @@ const props = withDefaults(
     /**
      * `wall`: masonry (a type tab). `strip`: one equal-height row whose prints share the width by
      * aspect ratio (a day group in All); below md both fall back to the two-column masonry.
+     * `rows`: strips that wrap, for a day group of any size.
      */
-    layout?: 'wall' | 'strip';
+    layout?: 'wall' | 'strip' | 'rows';
+    /** Select mode: every print shows a checkbox (the list owns the clicks). */
+    selecting?: boolean;
+    selectedIds?: ReadonlySet<string>;
+    /** Being deleted: these fade out (M17). */
+    leavingIds?: ReadonlySet<string>;
+    /** The video whose title is being edited in place. Images have no title. */
+    renamingId?: string | null;
   }>(),
-  { layout: 'wall' },
+  {
+    layout: 'wall',
+    selecting: false,
+    selectedIds: () => new Set<string>(),
+    leavingIds: () => new Set<string>(),
+    renamingId: null,
+  },
 );
 
-const WALL_CLASS = 'md:tw-columns-[5_12.5rem] md:tw-gap-x-3';
-const STRIP_CLASS = 'md:tw-flex md:tw-columns-auto md:tw-gap-3';
+const LIST_CLASS = {
+  wall: 'md:tw-columns-[5_12.5rem] md:tw-gap-x-3',
+  strip: 'md:tw-flex md:tw-columns-auto md:tw-gap-3',
+  rows: 'md:tw-flex md:tw-flex-wrap md:tw-columns-auto md:tw-gap-3',
+};
 const STRIP_PRINT_CLASS = 'md:tw-mb-0 md:tw-h-[13.125rem] md:tw-min-w-0';
+const ROWS_PRINT_CLASS = `${STRIP_PRINT_CLASS} md:tw-max-w-[var(--print-max)]`;
+const PRINT_CLASS = { wall: '', strip: STRIP_PRINT_CLASS, rows: ROWS_PRINT_CLASS };
+/** Matches the print height above. */
+const ROW_HEIGHT_REM = 13.125;
+/** How far a print may stretch past its own shape to fill a row. */
+const ROW_MAX_STRETCH = 1.4;
 
 const emit = defineEmits<{
   open: [asset: MediaAssetDto];
   favorite: [asset: MediaAssetDto, next: boolean];
   more: [asset: MediaAssetDto, anchor: HTMLElement];
+  rename: [asset: MediaAssetDto, title: string];
+  'rename-cancel': [asset: MediaAssetDto];
 }>();
 
 /** Arrival is decided on a print's first render and kept, so re-renders never replay it (M20). */
@@ -56,9 +84,12 @@ function aspectRatio(asset: MediaAssetDto): number {
 }
 
 /** In a strip each print grows by its aspect ratio, so every print keeps its shape at one height. */
-function stripStyle(asset: MediaAssetDto): Record<string, string> | undefined {
-  if (props.layout !== 'strip') return undefined;
-  return { flex: `${aspectRatio(asset)} 1 0` };
+function printStyle(asset: MediaAssetDto): Record<string, string> | undefined {
+  if (props.layout === 'wall') return undefined;
+  const ratio = aspectRatio(asset);
+  if (props.layout === 'strip') return { flex: `${ratio} 1 0` };
+  const width = ratio * ROW_HEIGHT_REM;
+  return { flex: `${ratio} 1 ${width}rem`, '--print-max': `${width * ROW_MAX_STRETCH}rem` };
 }
 
 function thumbOf(asset: MediaAssetDto): string {
@@ -81,7 +112,7 @@ const overlayButtonClass =
 <template>
   <ul
     class="tw-m-0 tw-list-none tw-columns-2 tw-gap-x-2 tw-p-0"
-    :class="layout === 'strip' ? STRIP_CLASS : WALL_CLASS"
+    :class="LIST_CLASS[layout]"
     data-testid="visual-grid"
   >
     <li
@@ -90,9 +121,11 @@ const overlayButtonClass =
       class="print tw-group/print tw-relative tw-mb-2 tw-break-inside-avoid tw-overflow-hidden tw-rounded-card tw-bg-surface-2 tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo active:tw-scale-[0.985] motion-reduce:tw-transition-none motion-reduce:active:tw-scale-100 md:tw-mb-3"
       :class="[
         { 'visual-grid-arrive': isArriving(asset) },
-        layout === 'strip' && STRIP_PRINT_CLASS,
+        PRINT_CLASS[layout],
+        leavingIds.has(asset.id) && LEAVING_CLASS,
+        selectedIds.has(asset.id) && 'print-selected',
       ]"
-      :style="stripStyle(asset)"
+      :style="printStyle(asset)"
       data-testid="visual-grid-print"
       :data-asset-id="asset.id"
     >
@@ -104,7 +137,12 @@ const overlayButtonClass =
         @click="emit('open', asset)"
       >
         <span
-          class="tw-block tw-h-full tw-w-full tw-transition-transform tw-duration-[380ms] tw-ease-studio-out-expo group-hover/print:tw-scale-[1.04] motion-reduce:tw-transition-none motion-reduce:group-hover/print:tw-scale-100"
+          class="tw-block tw-h-full tw-w-full tw-transition-transform tw-ease-studio-out-expo motion-reduce:tw-transition-none"
+          :class="
+            selectedIds.has(asset.id)
+              ? 'tw-scale-[0.94] tw-duration-studio-base tw-overflow-hidden tw-rounded-chip'
+              : 'tw-duration-[380ms] group-hover/print:tw-scale-[1.04] motion-reduce:group-hover/print:tw-scale-100'
+          "
           :style="{ aspectRatio: aspectRatio(asset) }"
         >
           <SafeImage
@@ -121,33 +159,18 @@ const overlayButtonClass =
            stays up while its menu is open so the menu never floats free of its trigger. Touch has
            no hover, so there it rests as just the more button (see the style block). -->
       <div
+        v-if="renamingId !== asset.id"
         class="print-overlay tw-pointer-events-none tw-absolute tw-inset-0 tw-flex tw-flex-col tw-justify-between tw-bg-gradient-to-b tw-from-transparent tw-from-50% tw-to-[rgb(var(--tw-scrim)/0.6)] tw-p-2 tw-opacity-0 tw-transition-opacity tw-duration-studio-fast tw-ease-studio-out-expo group-focus-within/print:tw-opacity-100 group-hover/print:tw-opacity-100 has-[[aria-expanded=true]]:tw-opacity-100 motion-reduce:tw-duration-fast"
       >
         <div class="tw-flex tw-justify-end tw-gap-1">
-          <button
-            type="button"
+          <FavoriteButton
             class="print-favorite"
             :class="overlayButtonClass"
-            :aria-label="`Favorite ${asset.title}`"
-            :aria-pressed="asset.favorite === true"
+            :title="asset.title"
+            :favorite="asset.favorite === true"
             data-testid="visual-grid-favorite"
-            @click="emit('favorite', asset, asset.favorite !== true)"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              class="tw-size-4"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.75"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path
-                d="M12 19.5s-7-4.3-7-9.6A3.9 3.9 0 0 1 12 7.6a3.9 3.9 0 0 1 7 2.3c0 5.3-7 9.6-7 9.6z"
-                :fill="asset.favorite ? 'currentColor' : 'none'"
-              />
-            </svg>
-          </button>
+            @toggle="emit('favorite', asset, $event)"
+          />
           <button
             type="button"
             class="print-more"
@@ -171,6 +194,21 @@ const overlayButtonClass =
           {{ asset.prompt }}
         </p>
       </div>
+
+      <div
+        v-if="renamingId === asset.id"
+        class="tw-absolute tw-inset-x-2 tw-bottom-2 tw-z-10 tw-rounded-card tw-bg-canvas tw-p-1.5 tw-shadow-md"
+      >
+        <InlineRename
+          :title="asset.title"
+          @save="emit('rename', asset, $event)"
+          @cancel="emit('rename-cancel', asset)"
+        />
+      </div>
+
+      <span v-if="selecting" class="tw-absolute tw-left-2 tw-top-2 tw-z-10">
+        <SelectCheck :title="asset.title" :selected="selectedIds.has(asset.id)" on-image />
+      </span>
 
       <span
         v-if="asset.type === 'video'"
@@ -198,6 +236,16 @@ const overlayButtonClass =
 </template>
 
 <style scoped>
+/* Selected (M13): a ring drawn inside the clipped print, over the image that shrinks from it. */
+.print-selected::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 0.15625rem rgb(var(--tw-accent));
+  pointer-events: none;
+}
+
 /* The duration chip and heart make way for the overlay's prompt; touch never shows it. */
 @media (hover: hover) and (pointer: fine) {
   .print:hover .print-marker,

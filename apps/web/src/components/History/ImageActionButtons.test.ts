@@ -208,6 +208,23 @@ describe('ImageActionButtons', () => {
     wrapper.unmount();
   });
 
+  it('runs a menu action once when its item is clicked twice while the menu closes', async () => {
+    const wrapper = mountActions(makeItem());
+    await wrapper.get('[aria-label="More actions"]').trigger('click');
+    await flushPromises();
+    sendToUpscale.mockClear();
+    const upscale = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'),
+    ).find((button) => button.textContent?.includes('Upscale this'));
+
+    upscale?.click();
+    upscale?.click();
+    await flushPromises();
+
+    expect(sendToUpscale).toHaveBeenCalledTimes(1);
+    wrapper.unmount();
+  });
+
   it('confirms delete and can cancel the dialog', async () => {
     const item = makeItem();
     const wrapper = mountActions(item);
@@ -305,5 +322,82 @@ describe('ImageActionButtons', () => {
 
     wrapper.unmount();
     rectSpy.mockRestore();
+  });
+
+  describe('keyboard and focus', () => {
+    const active = () => document.activeElement as HTMLElement;
+    const activeText = () => active().textContent?.trim();
+    const press = async (key: string) => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      active().dispatchEvent(event);
+      await flushPromises();
+      return event;
+    };
+    const openMenu = async (item = makeItem()) => {
+      const wrapper = mountActions(item);
+      await wrapper.get('[aria-label="More actions"]').trigger('click');
+      await flushPromises();
+      return wrapper;
+    };
+    const expectClosedToTrigger = () => {
+      expect(document.querySelector('[role="menu"]')).toBeNull();
+      expect(active().getAttribute('aria-label')).toBe('More actions');
+    };
+
+    it('moves focus into the menu and through its items, wrapping at both ends', async () => {
+      const wrapper = await openMenu();
+      expect(activeText()).toBe('Use as reference');
+      for (const [key, label] of [
+        ['ArrowDown', 'Upscale this'],
+        ['ArrowUp', 'Use as reference'],
+        ['ArrowUp', 'Delete'],
+        ['ArrowDown', 'Use as reference'],
+        ['End', 'Delete'],
+        ['Home', 'Use as reference'],
+      ] as const) {
+        const event = await press(key);
+        expect(activeText(), key).toBe(label);
+        expect(event.defaultPrevented).toBe(true);
+      }
+      wrapper.unmount();
+    });
+
+    it('skips disabled items', async () => {
+      const wrapper = await openMenu(makeItem({ images: [] }));
+      expect(activeText()).toBe('More like this');
+      await press('ArrowUp');
+      expect(activeText()).toBe('Delete');
+      wrapper.unmount();
+    });
+
+    it.each(['Escape', 'Tab'])('%s closes the menu and returns to More actions', async (key) => {
+      const wrapper = await openMenu();
+      const event = await press(key);
+      expectClosedToTrigger();
+      expect(event.defaultPrevented).toBe(true);
+      wrapper.unmount();
+    });
+
+    it.each(['Copy link', 'Delete'])('%s returns focus to More actions', async (label) => {
+      const wrapper = await openMenu();
+      Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]'))
+        .find((item) => item.textContent?.includes(label))
+        ?.click();
+      await flushPromises();
+      expectClosedToTrigger();
+      wrapper.unmount();
+    });
+
+    it('opens one delete dialog only from an open menu', async () => {
+      const wrapper = await openMenu();
+      const remove = Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]')).find(
+        (item) => item.textContent?.includes('Delete'),
+      )!;
+      await press('Escape');
+      remove.click();
+      await flushPromises();
+      expect(wrapper.find('.delete-dialog').exists()).toBe(false);
+      wrapper.unmount();
+    });
   });
 });

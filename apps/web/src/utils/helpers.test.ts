@@ -223,6 +223,21 @@ describe('store-backed helpers', () => {
     expect(generate.deletingImageIds).not.toContain('gen_1');
   });
 
+  it('deleteImage reports a failure without an earlier toast action, and stays quiet on success', async () => {
+    const app = useAppStore();
+    const event = { stopPropagation: vi.fn() } as unknown as Event;
+    mockFetchJson({ data: { value: { imageId: 'gen_1' } }, error: { value: null } });
+    expect(await deleteImage(event, imageObject())).toBe(true);
+    expect(app.snackbar).toBe(false);
+
+    app.snackbarDetail = { action: { label: 'Open', run: vi.fn() } } as never;
+    mockFetchJson({ data: { value: null }, error: { value: { message: 'nope' } } });
+    expect(await deleteImage(event, imageObject())).toBe(false);
+    expect(app.snackbarText).toBe('Could not delete. Please try again.');
+    expect(app.snackbarDetail).toBeNull();
+    expect(app.snackbar).toBe(true);
+  });
+
   it('deleteImage skips tracking when the row has no id and ignores empty success payloads', async () => {
     const generate = useGenerateStore();
     mockFetchJson({ data: { value: null }, error: { value: null } });
@@ -288,37 +303,66 @@ describe('store-backed helpers', () => {
     expect(generate.isFavoriting).toBe(false);
   });
 
-  it('bulkFavorite marks listed items as favorite', async () => {
-    const user = useUserStore();
-    user.history = [imageObject({ _id: 'a' }), imageObject({ _id: 'b' })];
-    mockFetchJson({ data: { value: { ok: true } }, error: { value: null } });
+  describe('bulkFavorite', () => {
+    const favoriteCalls = () =>
+      vi.mocked(useFetch).mock.calls.map(([url, init]) => {
+        const { method, body } = init as unknown as { method: string; body: string };
+        return [method, url, JSON.parse(body).imageId];
+      });
 
-    await bulkFavorite([imageObject({ _id: 'a' })]);
+    function answerFavorites(failingIds: string[] = []) {
+      vi.mocked(useFetch).mockReset();
+      vi.mocked(useFetch).mockImplementation(((_url: string, init: { body: string }) => {
+        const didFail = failingIds.includes(JSON.parse(init.body).imageId);
+        return {
+          json: async () => ({
+            data: { value: didFail ? null : { isFavorite: true } },
+            error: { value: didFail ? new Error('down') : null },
+          }),
+        };
+      }) as unknown as typeof useFetch);
+    }
 
-    expect(user.history[0].isFavorite).toBe(true);
-    expect(user.history[1].isFavorite).toBe(false);
-  });
+    it('sends one PUT /image/favorite per image and leaves current favorites alone', async () => {
+      const user = useUserStore();
+      user.history = [
+        imageObject({ _id: 'a' }),
+        imageObject({ _id: 'b', isFavorite: true }),
+        imageObject({ _id: 'c' }),
+        imageObject({ _id: 'other' }),
+      ];
+      answerFavorites();
 
-  it('bulkFavorite clears the busy flag on error', async () => {
-    const history = useHistoryStore();
-    mockFetchJson({
-      data: { value: null },
-      error: { value: { message: 'fail' } },
+      // `b` is stale here: the store already knows it is a favorite.
+      const failed = await bulkFavorite(['a', 'b', 'c'].map((_id) => imageObject({ _id })));
+
+      expect(failed).toBe(0);
+      expect(favoriteCalls()).toEqual([
+        ['PUT', '/image/favorite', 'a'],
+        ['PUT', '/image/favorite', 'c'],
+      ]);
+      expect(user.history.map((item) => item.isFavorite)).toEqual([true, true, true, false]);
     });
 
-    await bulkFavorite([imageObject()]);
+    it('goes on after a failure, counts it and clears the busy flag', async () => {
+      const user = useUserStore();
+      user.history = [imageObject({ _id: 'a' }), imageObject({ _id: 'b' })];
+      answerFavorites(['a']);
 
-    expect(history.isBulkFavoriting).toBe(false);
-  });
+      const pending = bulkFavorite([...user.history]);
+      expect(useHistoryStore().isBulkFavoriting).toBe(true);
 
-  it('bulkFavorite ignores an empty success payload', async () => {
-    const user = useUserStore();
-    user.history = [imageObject({ isFavorite: false })];
-    mockFetchJson({ data: { value: null }, error: { value: null } });
+      expect(await pending).toBe(1);
+      expect(user.history.map((item) => item.isFavorite)).toEqual([false, true]);
+      expect(useHistoryStore().isBulkFavoriting).toBe(false);
+    });
 
-    await bulkFavorite([imageObject()]);
+    it('counts an image that was never saved without calling the server', async () => {
+      answerFavorites();
 
-    expect(user.history[0].isFavorite).toBe(false);
+      expect(await bulkFavorite([imageObject({ _id: undefined })])).toBe(1);
+      expect(favoriteCalls()).toEqual([]);
+    });
   });
 
   it('bulkDelete clears the busy flag on error', async () => {
@@ -449,7 +493,7 @@ describe('store-backed helpers', () => {
         }),
         imageObject({ _id: 'gen_ok' }),
       ]),
-    ).resolves.toBeUndefined();
+    ).resolves.toBe(2);
 
     expect(useFetch).toHaveBeenCalledTimes(1);
     expect(useFetch).toHaveBeenCalledWith('/images/gen_ok/download?index=0');

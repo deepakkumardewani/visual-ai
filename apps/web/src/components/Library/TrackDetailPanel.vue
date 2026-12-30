@@ -6,7 +6,9 @@
  */
 import type { MediaAssetDto } from '@visual-ai/shared';
 import { styleTagsOf, lyricSectionsOf, madeAgo } from './trackDetail';
-import { computed, nextTick, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+
+import { useReducedMotion } from '@/composables/useReducedMotion';
 
 import { usePlayerStore } from '@/stores/player';
 
@@ -34,9 +36,12 @@ const emit = defineEmits<{
   more: [asset: MediaAssetDto, anchor: HTMLElement];
 }>();
 
+/** A second click later than this no longer counts as a double-click. */
+const DOUBLE_CLICK_WINDOW_MS = 350;
 const KIND_LABEL = { song: 'Song', music: 'Music', speech: 'Speech' } as const;
 
 const player = usePlayerStore();
+const prefersReducedMotion = useReducedMotion();
 const heading = ref<HTMLElement | null>(null);
 const editButton = ref<HTMLElement | null>(null);
 const isEditorOpen = ref(false);
@@ -96,7 +101,26 @@ function openEditor() {
 
 defineExpose({ openEditor });
 
-onMounted(() => heading.value?.focus());
+let revealTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Leaves the page alone when the user has already moved on to another control. */
+function revealHeading() {
+  if (document.activeElement !== heading.value) return;
+  heading.value?.scrollIntoView({
+    behavior: prefersReducedMotion.value ? 'auto' : 'smooth',
+    block: 'nearest',
+  });
+}
+
+/**
+ * On a phone the heading sits below the sleeve, so focusing it would scroll the row away between
+ * the clicks of a double-click on its title. A rename closes the panel, which cancels the scroll.
+ */
+onMounted(() => {
+  heading.value?.focus({ preventScroll: true });
+  revealTimer = setTimeout(revealHeading, DOUBLE_CLICK_WINDOW_MS);
+});
+onBeforeUnmount(() => clearTimeout(revealTimer));
 
 const BUTTON_BASE =
   'tw-inline-flex tw-h-11 tw-items-center tw-gap-2 tw-whitespace-nowrap tw-rounded-full tw-px-4 tw-text-[0.9375rem] tw-font-semibold tw-no-underline tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo hover:-tw-translate-y-px active:tw-scale-[0.97] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent motion-reduce:tw-transition-none motion-reduce:hover:tw-translate-y-0 motion-reduce:active:tw-scale-100';
@@ -133,7 +157,7 @@ const ICON_BUTTON =
             :id="headingId"
             ref="heading"
             tabindex="-1"
-            class="tw-m-0 tw-break-words tw-font-display tw-text-[1.75rem] tw-leading-tight tw-text-ink-primary focus:tw-outline-none"
+            class="tw-m-0 tw-scroll-my-40 tw-break-words tw-font-display tw-text-[1.75rem] tw-leading-tight tw-text-ink-primary focus:tw-outline-none"
           >
             {{ asset.title }}
           </h3>

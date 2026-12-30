@@ -299,7 +299,7 @@ watch(
         :inert="isSelecting"
       >
         <h2 class="history-toolbar__title">
-          {{ props.isFavorites ? 'Favorites' : 'Assets' }}
+          {{ props.isFavorites ? 'Favorites' : 'Library' }}
         </h2>
         <div class="tw-flex tw-min-w-0 tw-w-full tw-justify-end sm:tw-ml-auto sm:tw-w-auto">
           <Filter ref="filterBar" />
@@ -331,6 +331,7 @@ watch(
 
     <div
       ref="historyScroller"
+      data-focus-home
       tabindex="-1"
       class="history-scroll tw-flex-1 tw-overflow-y-auto tw-pb-16 tw-pt-6 focus:tw-outline-none focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-accent no-scrollbar"
     >

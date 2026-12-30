@@ -17,10 +17,12 @@ import { onClickOutside, onKeyStroke, useEventListener, useMediaQuery } from '@v
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
+import { useMenuKeys } from '@/composables/useMenuKeys';
 import { handoffTargetsFor } from '@/composables/useStudioHandoff';
 import { useFlagsStore } from '@/stores/flags';
 
 import CoverArt from '@/components/Audio/CoverArt.vue';
+import { MENU_RISE_TRANSITION } from '@/utils/menuMotion';
 import { formatTimeCode } from '@/utils/timeCode';
 
 import { coverKindOf, coverTrackOf, modelLabelOf } from './trackRow';
@@ -75,23 +77,6 @@ const meta = computed(() => {
   // A tool and its model share one name, which would otherwise read "Autocaption · 0:04 · Autocaption".
   return [...new Set(parts)].join(' · ');
 });
-
-function menuItems(): HTMLElement[] {
-  return Array.from(panel.value?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
-}
-
-function focusStep(step: 'first' | 'last' | 'next' | 'previous') {
-  const items = menuItems();
-  if (!items.length) return;
-  const current = items.indexOf(document.activeElement as HTMLElement);
-  const index = {
-    first: 0,
-    last: items.length - 1,
-    next: (current + 1) % items.length,
-    previous: (current - 1 + items.length) % items.length,
-  }[step];
-  items[index]?.focus();
-}
 
 /** Anchored to the trigger (below, else flipped above); the 375 sheet keeps its own position. */
 function place() {
@@ -167,25 +152,7 @@ function choose(item: RowMenuItem) {
   else emit('action', item.id as RowMenuAction, props.asset);
 }
 
-const MENU_KEY_STEPS: Record<string, 'first' | 'last' | 'next' | 'previous'> = {
-  ArrowDown: 'next',
-  ArrowUp: 'previous',
-  Home: 'first',
-  End: 'last',
-};
-
-function onKeydown(event: KeyboardEvent) {
-  // Tab leaves the menu; focus goes back to the trigger so it continues from a known place.
-  if (event.key === 'Tab') {
-    event.preventDefault();
-    close();
-    return;
-  }
-  const step = MENU_KEY_STEPS[event.key];
-  if (!step) return;
-  event.preventDefault();
-  focusStep(step);
-}
+const { focusFirst, onMenuKeydown } = useMenuKeys(panel, () => close());
 
 onKeyStroke('Escape', (event) => {
   if (!open.value) return;
@@ -206,7 +173,7 @@ watch(
     anchor?.setAttribute('aria-expanded', 'true');
     onCleanup(() => anchor?.removeAttribute('aria-expanded'));
     await measureAndPlace();
-    focusStep('first');
+    focusFirst();
   },
   { immediate: true },
 );
@@ -239,13 +206,7 @@ onBeforeUnmount(() => {
         class="tw-fixed tw-inset-0 tw-z-50 tw-bg-[rgb(var(--tw-scrim)/0.35)]"
       />
     </Transition>
-    <Transition
-      appear
-      enter-active-class="tw-transition-[transform,opacity] tw-duration-studio-base tw-ease-studio-out-expo motion-reduce:tw-transition-opacity motion-reduce:tw-duration-fast"
-      leave-active-class="tw-transition-[transform,opacity] tw-duration-studio-fast tw-ease-studio-out-expo motion-reduce:tw-transition-opacity motion-reduce:tw-duration-fast"
-      enter-from-class="tw-translate-y-2 tw-opacity-0 motion-reduce:tw-translate-y-0"
-      leave-to-class="tw-translate-y-2 tw-opacity-0 motion-reduce:tw-translate-y-0"
-    >
+    <Transition appear v-bind="MENU_RISE_TRANSITION">
       <div
         v-if="open"
         ref="panel"
@@ -278,7 +239,7 @@ onBeforeUnmount(() => {
           role="menu"
           :aria-label="`Actions for ${asset.title}`"
           class="tw-m-0 tw-list-none tw-p-0"
-          @keydown="onKeydown"
+          @keydown="onMenuKeydown"
         >
           <li
             v-for="(group, groupIndex) in groups"

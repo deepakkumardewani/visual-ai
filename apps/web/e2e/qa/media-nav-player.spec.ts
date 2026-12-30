@@ -128,7 +128,7 @@ async function audioState(page: Page) {
 
 async function openAssets(page: Page) {
   await page.getByTestId('nav-tab-assets').click();
-  await expect(page).toHaveURL(/\/assets$/);
+  await expect(page).toHaveURL(/\/library$/);
 }
 
 function playCard(page: Page, asset: FakeAsset) {

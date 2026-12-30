@@ -333,7 +333,7 @@ test.describe('music studio', () => {
     // The History fetch is answered with the saved asset the stubbed job produced, so the list is stable.
     await stubSavedAsset(page);
     await page.getByTestId('nav-tab-assets').click();
-    await expect(page).toHaveURL(/\/assets$/);
+    await expect(page).toHaveURL(/\/library$/);
     const play = page.getByRole('button', { name: `Play ${STUB_ASSET_TITLE}`, exact: true });
     await expect(play).toBeVisible();
 

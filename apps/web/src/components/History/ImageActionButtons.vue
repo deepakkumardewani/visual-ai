@@ -24,13 +24,16 @@ import ConfirmDeleteImageDialog from '@/components/Dialogs/ConfirmDeleteImageDia
 import Tooltip from '@/components/primitives/Tooltip.vue';
 
 import { useImageChainActions } from '@/composables/useImageChainActions';
+import { useMenuKeys } from '@/composables/useMenuKeys';
 import { useShareActions } from '@/composables/useShareActions';
+import { isFocusLost, planFocusAfterTileRemoval } from '@/utils/focus';
 import {
   deleteImage,
   downloadItemImage,
   favoriteImage,
   getDownloadImageUrl,
 } from '@/utils/helpers';
+import { MENU_RISE_TRANSITION } from '@/utils/menuMotion';
 
 const props = withDefaults(
   defineProps<{
@@ -49,6 +52,7 @@ const { useAsReference, sendToUpscale, sendToRemoveBg, moreLikeThis } = useImage
 const showDeleteConfirm = ref(false);
 const chainMenuOpen = ref(false);
 const menuTriggerRef = ref<HTMLElement | null>(null);
+const moreButtonRef = ref<HTMLButtonElement | null>(null);
 const menuPanelRef = ref<HTMLElement | null>(null);
 const menuStyle = ref<Record<string, string>>({
   top: '-9999px',
@@ -58,10 +62,20 @@ const menuStyle = ref<Record<string, string>>({
 onClickOutside(
   menuPanelRef,
   () => {
+    const returnsFocus = isFocusLost() || menuPanelRef.value?.contains(document.activeElement);
     chainMenuOpen.value = false;
+    if (returnsFocus) moreButtonRef.value?.focus({ preventScroll: true });
   },
   { ignore: [menuTriggerRef] },
 );
+
+/** Focus moves first, so a dialog opened by the chosen action hands it back here on cancel. */
+function closeMenuToTrigger() {
+  chainMenuOpen.value = false;
+  moreButtonRef.value?.focus({ preventScroll: true });
+}
+
+const { focusFirst, onMenuKeydown } = useMenuKeys(menuPanelRef, closeMenuToTrigger);
 
 function updateMenuPosition() {
   const trigger = menuTriggerRef.value;
@@ -90,6 +104,7 @@ watch(chainMenuOpen, async (open) => {
   if (!open) return;
   await nextTick();
   updateMenuPosition();
+  focusFirst();
 });
 
 window.addEventListener('scroll', updateMenuPosition, { capture: true, passive: true });
@@ -125,7 +140,8 @@ function handleDownload(event: Event) {
 
 function openDeleteConfirm(event: Event) {
   event.stopPropagation();
-  chainMenuOpen.value = false;
+  if (!chainMenuOpen.value) return;
+  closeMenuToTrigger();
   showDeleteConfirm.value = true;
 }
 
@@ -134,8 +150,16 @@ function closeDeleteConfirm() {
 }
 
 async function confirmDelete(event: Event) {
+  const trigger = moreButtonRef.value;
+  const moveFocus = trigger ? planFocusAfterTileRemoval(trigger) : undefined;
   showDeleteConfirm.value = false;
-  await deleteImage(event, props.item);
+  // Off the closing dialog at once, so a fast delete still leaves focus on this tile, not in there.
+  trigger?.focus({ preventScroll: true });
+  const isDeleted = await deleteImage(event, props.item);
+  if (!isDeleted) return;
+  await nextTick();
+  // AppModal hands focus back on the next frame; this runs after it.
+  requestAnimationFrame(() => moveFocus?.());
 }
 
 async function handleShare(event: Event) {
@@ -153,9 +177,11 @@ function toggleChainMenu(event: Event) {
   chainMenuOpen.value = !chainMenuOpen.value;
 }
 
-async function runChain(action: () => void | Promise<void>, event: Event) {
+async function runChain(action: () => unknown, event: Event) {
   event.stopPropagation();
-  chainMenuOpen.value = false;
+  // A closing menu stays clickable while it fades, and a second click must not repeat the action.
+  if (!chainMenuOpen.value) return;
+  closeMenuToTrigger();
   await action();
 }
 </script>
@@ -195,12 +221,14 @@ async function runChain(action: () => void | Promise<void>, event: Event) {
     </button>
   </Tooltip>
 
-  <div ref="menuTriggerRef" class="tile-menu">
+  <div ref="menuTriggerRef" class="tile-menu" :class="{ 'tile-menu--open': chainMenuOpen }">
     <Tooltip text="More">
       <button
+        ref="moreButtonRef"
         type="button"
         class="tile-action"
         aria-label="More actions"
+        :data-generation-id="item._id"
         aria-haspopup="menu"
         :aria-expanded="chainMenuOpen"
         @click="toggleChainMenu"
@@ -210,83 +238,88 @@ async function runChain(action: () => void | Promise<void>, event: Event) {
     </Tooltip>
 
     <Teleport to="body">
-      <div
-        v-if="chainMenuOpen"
-        ref="menuPanelRef"
-        class="tile-menu__panel"
-        role="menu"
-        aria-label="More image actions"
-        :style="menuStyle"
-        @click.stop
-      >
-        <button
-          type="button"
-          role="menuitem"
-          class="tile-menu__item"
-          :disabled="!downloadTarget"
-          @click="runChain(() => useAsReference(downloadTarget), $event)"
+      <Transition v-bind="MENU_RISE_TRANSITION">
+        <div
+          v-if="chainMenuOpen"
+          ref="menuPanelRef"
+          class="tile-menu__panel tw-font-body"
+          role="menu"
+          tabindex="-1"
+          aria-label="More image actions"
+          :style="menuStyle"
+          @click.stop
+          @keydown="onMenuKeydown"
+          @keydown.esc.prevent="closeMenuToTrigger"
         >
-          <font-awesome-icon :icon="faUpload" class="tw-h-3 tw-w-3" aria-hidden="true" />
-          Use as reference
-        </button>
-        <button
-          type="button"
-          role="menuitem"
-          class="tile-menu__item"
-          :disabled="!downloadTarget"
-          @click="runChain(() => sendToUpscale(downloadTarget), $event)"
-        >
-          <font-awesome-icon :icon="faExpand" class="tw-h-3 tw-w-3" aria-hidden="true" />
-          Upscale this
-        </button>
-        <button
-          type="button"
-          role="menuitem"
-          class="tile-menu__item"
-          :disabled="!downloadTarget"
-          @click="runChain(() => sendToRemoveBg(downloadTarget), $event)"
-        >
-          <font-awesome-icon :icon="faObjectUngroup" class="tw-h-3 tw-w-3" aria-hidden="true" />
-          Remove background
-        </button>
-        <button
-          v-if="hasPrompt"
-          type="button"
-          role="menuitem"
-          class="tile-menu__item"
-          @click="runChain(() => moreLikeThis(item), $event)"
-        >
-          <font-awesome-icon :icon="faDice" class="tw-h-3 tw-w-3" aria-hidden="true" />
-          More like this
-        </button>
+          <button
+            type="button"
+            role="menuitem"
+            class="tile-menu__item"
+            :disabled="!downloadTarget"
+            @click="runChain(() => useAsReference(downloadTarget), $event)"
+          >
+            <font-awesome-icon :icon="faUpload" class="tw-h-3 tw-w-3" aria-hidden="true" />
+            Use as reference
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            class="tile-menu__item"
+            :disabled="!downloadTarget"
+            @click="runChain(() => sendToUpscale(downloadTarget), $event)"
+          >
+            <font-awesome-icon :icon="faExpand" class="tw-h-3 tw-w-3" aria-hidden="true" />
+            Upscale this
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            class="tile-menu__item"
+            :disabled="!downloadTarget"
+            @click="runChain(() => sendToRemoveBg(downloadTarget), $event)"
+          >
+            <font-awesome-icon :icon="faObjectUngroup" class="tw-h-3 tw-w-3" aria-hidden="true" />
+            Remove background
+          </button>
+          <button
+            v-if="hasPrompt"
+            type="button"
+            role="menuitem"
+            class="tile-menu__item"
+            @click="runChain(() => moreLikeThis(item), $event)"
+          >
+            <font-awesome-icon :icon="faDice" class="tw-h-3 tw-w-3" aria-hidden="true" />
+            More like this
+          </button>
 
-        <div class="tile-menu__separator" role="separator" />
+          <div class="tile-menu__separator" role="separator" />
 
-        <button
-          type="button"
-          role="menuitem"
-          class="tile-menu__item"
-          :disabled="!shareUrl"
-          @click="runChain(() => handleShare($event), $event)"
-        >
-          <font-awesome-icon :icon="faLink" class="tw-h-3 tw-w-3" aria-hidden="true" />
-          Copy link
-        </button>
+          <button
+            type="button"
+            role="menuitem"
+            class="tile-menu__item"
+            :disabled="!shareUrl"
+            @click="runChain(() => handleShare($event), $event)"
+          >
+            <font-awesome-icon :icon="faLink" class="tw-h-3 tw-w-3" aria-hidden="true" />
+            Copy link
+          </button>
 
-        <div class="tile-menu__separator" role="separator" />
+          <div class="tile-menu__separator" role="separator" />
 
-        <button
-          type="button"
-          role="menuitem"
-          class="tile-menu__item tile-menu__item--danger"
-          :class="{ 'tile-action--busy': isDeletingThis }"
-          :disabled="isDeletingThis"
-          @click="openDeleteConfirm"
-        >
-          <font-awesome-icon :icon="faTrashAlt" class="tw-h-3 tw-w-3" aria-hidden="true" />
-          Delete
-        </button>
-      </div>
+          <button
+            type="button"
+            role="menuitem"
+            class="tile-menu__item tile-menu__item--danger"
+            :class="{ 'tile-action--busy': isDeletingThis }"
+            :disabled="isDeletingThis"
+            @click="openDeleteConfirm"
+          >
+            <font-awesome-icon :icon="faTrashAlt" class="tw-h-3 tw-w-3" aria-hidden="true" />
+            Delete
+          </button>
+        </div>
+      </Transition>
     </Teleport>
   </div>
 
@@ -322,6 +355,11 @@ async function runChain(action: () => void | Promise<void>, event: Event) {
     transform: scale(0.92);
   }
 
+  &:focus-visible {
+    outline: 2px solid rgb(var(--tw-accent));
+    outline-offset: 2px;
+  }
+
   &:disabled {
     cursor: not-allowed;
   }
@@ -349,6 +387,7 @@ async function runChain(action: () => void | Promise<void>, event: Event) {
 
     &:active:not(:disabled) {
       transform: none;
+      opacity: 0.8;
     }
   }
 
@@ -360,6 +399,11 @@ async function runChain(action: () => void | Promise<void>, event: Event) {
 
 .tile-menu {
   position: relative;
+}
+
+/* Focus sits in the teleported menu, so the tile alone would fade its trigger out. */
+.tile-menu--open {
+  opacity: 1;
 }
 
 .tile-menu__panel {
@@ -375,9 +419,15 @@ async function runChain(action: () => void | Promise<void>, event: Event) {
   background: rgb(var(--tw-surface-1) / 0.96);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   backdrop-filter: blur(8px);
+
+  &:focus {
+    outline: none;
+  }
 }
 
 .tile-menu__item {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -389,10 +439,30 @@ async function runChain(action: () => void | Promise<void>, event: Event) {
   font-weight: 500;
   text-align: left;
   white-space: nowrap;
+  transition: transform var(--tw-duration-fast) var(--tw-ease-out-expo);
+
+  /* The hover wash fades on its own layer, so only opacity animates. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: rgb(var(--tw-surface-2));
+    opacity: 0;
+    transition: opacity var(--tw-duration-fast) var(--tw-ease-out-expo);
+  }
 
   &:hover:not(:disabled) {
-    background: rgb(var(--tw-surface-2));
-    color: #c98a5a;
+    color: rgb(var(--tw-accent-text));
+
+    &::before {
+      opacity: 1;
+    }
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
   }
 
   &:disabled {
@@ -401,17 +471,39 @@ async function runChain(action: () => void | Promise<void>, event: Event) {
   }
 
   &:focus-visible {
-    outline: 2px solid #c98a5a;
-    outline-offset: 1px;
+    outline: 2px solid rgb(var(--tw-accent));
+    outline-offset: -2px;
+  }
+
+  @media (hover: none), (pointer: coarse) {
+    min-height: 2.5rem;
   }
 }
 
 .tile-menu__item--danger {
-  color: rgb(248 113 113);
+  color: rgb(var(--tw-danger));
+
+  &::before {
+    background: rgb(var(--tw-danger) / 0.06);
+  }
 
   &:hover:not(:disabled) {
-    background: rgba(248, 113, 113, 0.12);
-    color: rgb(252 165 165);
+    color: rgb(var(--tw-danger));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile-menu__item {
+    transition: none;
+
+    &::before {
+      transition-duration: 150ms;
+    }
+
+    &:active:not(:disabled) {
+      transform: none;
+      opacity: 0.8;
+    }
   }
 }
 

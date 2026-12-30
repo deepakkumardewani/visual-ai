@@ -11,7 +11,6 @@ import { useCollectionsStore } from '@/stores/collections';
 import { useUserStore } from '@/stores/user';
 
 import Popover from '@/components/primitives/Popover.vue';
-import Tooltip from '@/components/primitives/Tooltip.vue';
 
 import { thumbUrl } from '@/utils/cloudinaryUrl';
 import { getStoredImageUrl } from '@/utils/storedImageUrl';
@@ -24,6 +23,17 @@ const appStore = useAppStore();
 const { collections, selectedCollectionId, isMutating } = storeToRefs(collectionsStore);
 const { history } = storeToRefs(userStore);
 const { snackbar, snackbarText } = storeToRefs(appStore);
+
+const CHIP_CLASS =
+  'tw-flex tw-min-h-[4.25rem] tw-flex-none tw-items-center tw-gap-3 tw-rounded-2xl tw-border-0 tw-bg-canvas tw-py-2 tw-pl-2 tw-pr-4 tw-text-left tw-text-ink-primary tw-ring-1 tw-ring-inset tw-ring-hairline tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo hover:tw-ring-ink-muted active:tw-scale-[0.97] motion-reduce:tw-transition-none motion-reduce:active:tw-scale-100 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-accent';
+const CHIP_ACTIVE_CLASS = 'collection-chip--active !tw-bg-surface-2 !tw-ring-2 !tw-ring-accent';
+/** The two covers of an album, fanned like prints on a table. */
+const COVER_CLASS = [
+  'tw-left-2.5 tw-top-0 tw-rotate-6',
+  'tw-left-0 tw-top-2.5 -tw-rotate-[5deg]',
+] as const;
+
+const imageCount = (count: number) => `${count} ${count === 1 ? 'image' : 'images'}`;
 
 const createOpen = ref(false);
 const newName = ref('');
@@ -73,217 +83,117 @@ async function submitCreate() {
   if (created) {
     newName.value = '';
     createOpen.value = false;
-    snackbarText.value = `Created “${created.name}”. Select images, then Add to collection.`;
+    snackbarText.value = `Created “${created.name}”. Select images, then add them to it.`;
     snackbar.value = true;
   }
 }
 </script>
 
 <template>
-  <div v-if="showStrip" class="collections-strip" data-testid="collections-strip">
-    <button
-      v-if="ENABLE_COLLECTION_ALL"
-      type="button"
-      class="collection-chip"
-      :class="{ 'collection-chip--active': selectedCollectionId === null }"
-      @click="selectAll"
+  <section v-if="showStrip" class="tw-min-w-0 tw-pt-5" data-testid="collections-strip">
+    <h2
+      class="tw-m-0 tw-flex tw-items-baseline tw-gap-2.5 tw-pb-3 tw-font-display tw-text-[1.375rem] tw-text-ink-primary"
     >
-      <span class="collection-chip__placeholder" aria-hidden="true">
-        <font-awesome-icon :icon="faImages" class="tw-h-3 tw-w-3" />
-      </span>
-      <span class="collection-chip__meta">
-        <span class="collection-chip__name">All</span>
-      </span>
-    </button>
-
-    <button
-      v-for="collection in collections"
-      :key="collection.id"
-      type="button"
-      class="collection-chip"
-      :class="{ 'collection-chip--active': selectedCollectionId === collection.id }"
-      :aria-label="`${collection.name}, ${collection.count} images`"
-      @click="selectCollection(collection.id)"
-    >
-      <span class="collection-chip__covers" aria-hidden="true">
-        <template v-if="coverUrls(collection).length">
-          <img
-            v-for="(url, index) in coverUrls(collection).slice(0, 2)"
-            :key="`${collection.id}-${index}`"
-            :src="url"
-            alt=""
-            class="collection-chip__thumb"
-            :style="{ zIndex: 2 - index, marginLeft: index ? '-0.4rem' : '0' }"
-          />
-        </template>
-        <span v-else class="collection-chip__placeholder">
-          <font-awesome-icon :icon="faImages" class="tw-h-3 tw-w-3" />
+      Albums
+      <span class="tw-font-body tw-text-sm tw-text-ink-muted">Images only</span>
+    </h2>
+    <div class="tw-flex tw-gap-3 tw-overflow-x-auto tw-p-0.5 no-scrollbar">
+      <button
+        v-if="ENABLE_COLLECTION_ALL"
+        type="button"
+        class="collection-chip"
+        :class="[CHIP_CLASS, selectedCollectionId === null && CHIP_ACTIVE_CLASS]"
+        :aria-pressed="selectedCollectionId === null"
+        @click="selectAll"
+      >
+        <span
+          class="tw-grid tw-size-[3.25rem] tw-place-items-center tw-rounded-chip tw-bg-surface-2 tw-text-ink-muted"
+          aria-hidden="true"
+        >
+          <font-awesome-icon :icon="faImages" class="tw-size-4" />
         </span>
-      </span>
-      <span class="collection-chip__meta">
-        <span class="collection-chip__name">{{ collection.name }}</span>
-        <span class="collection-chip__count">{{ collection.count }}</span>
-      </span>
-    </button>
+        <span class="tw-text-sm tw-font-semibold">All</span>
+      </button>
 
-    <Popover
-      v-if="ENABLE_COLLECTION_CREATE"
-      v-model:open="createOpen"
-      placement="bottom-start"
-      unstyled-trigger
-    >
-      <template #trigger="{ triggerProps }">
-        <Tooltip text="Create a collection">
-          <button
-            v-bind="triggerProps"
-            type="button"
-            class="collection-new"
-            aria-label="New collection"
+      <button
+        v-for="collection in collections"
+        :key="collection.id"
+        type="button"
+        class="collection-chip"
+        :class="[CHIP_CLASS, selectedCollectionId === collection.id && CHIP_ACTIVE_CLASS]"
+        :aria-pressed="selectedCollectionId === collection.id"
+        :aria-label="`${collection.name}, ${imageCount(collection.count)}`"
+        @click="selectCollection(collection.id)"
+      >
+        <span class="tw-relative tw-size-[3.25rem] tw-flex-none" aria-hidden="true">
+          <template v-if="coverUrls(collection).length">
+            <img
+              v-for="(url, index) in coverUrls(collection).slice(0, COVER_CLASS.length)"
+              :key="`${collection.id}-${index}`"
+              :src="url"
+              alt=""
+              class="tw-absolute tw-size-[2.625rem] tw-rounded-chip tw-object-cover tw-ring-2 tw-ring-canvas"
+              :class="COVER_CLASS[index]"
+            />
+          </template>
+          <span
+            v-else
+            class="tw-grid tw-size-full tw-place-items-center tw-rounded-chip tw-bg-surface-2 tw-text-ink-muted"
           >
-            <font-awesome-icon :icon="faPlus" class="tw-h-3 tw-w-3" aria-hidden="true" />
-            <span>New</span>
+            <font-awesome-icon :icon="faImages" class="tw-size-4" />
+          </span>
+        </span>
+        <span class="tw-min-w-0">
+          <span class="tw-block tw-max-w-40 tw-truncate tw-text-sm tw-font-semibold">{{
+            collection.name
+          }}</span>
+          <span class="tw-block tw-text-[0.78125rem] tw-tabular-nums tw-text-ink-muted">{{
+            imageCount(collection.count)
+          }}</span>
+        </span>
+      </button>
+
+      <Popover
+        v-if="ENABLE_COLLECTION_CREATE"
+        v-model:open="createOpen"
+        placement="bottom-start"
+        unstyled-trigger
+      >
+        <template #trigger="{ triggerProps }">
+          <button v-bind="triggerProps" type="button" :class="[CHIP_CLASS, '!tw-pl-4']">
+            <font-awesome-icon :icon="faPlus" class="tw-size-3.5" aria-hidden="true" />
+            <span class="tw-text-sm">New album</span>
           </button>
-        </Tooltip>
-      </template>
-      <form class="create-form" @submit.prevent="submitCreate">
-        <p class="create-form__title">New collection</p>
-        <p class="create-form__hint">
-          Saves a named album. It stays empty until you select images and choose Add to collection.
-        </p>
-        <label class="create-form__label" for="new-collection-name">Name</label>
-        <input
-          id="new-collection-name"
-          v-model="newName"
-          type="text"
-          maxlength="60"
-          placeholder="e.g. Product shots"
-          class="create-form__input"
-          autocomplete="off"
-        />
-        <button type="submit" class="create-form__submit" :disabled="!newName.trim() || isMutating">
-          Create
-        </button>
-      </form>
-    </Popover>
-  </div>
+        </template>
+        <form class="create-form" @submit.prevent="submitCreate">
+          <p class="create-form__title">New album</p>
+          <p class="create-form__hint">
+            It stays empty until you select images and add them to it.
+          </p>
+          <label class="create-form__label" for="new-collection-name">Name</label>
+          <input
+            id="new-collection-name"
+            v-model="newName"
+            type="text"
+            maxlength="60"
+            placeholder="e.g. Product shots"
+            class="create-form__input"
+            autocomplete="off"
+          />
+          <button
+            type="submit"
+            class="create-form__submit"
+            :disabled="!newName.trim() || isMutating"
+          >
+            Create
+          </button>
+        </form>
+      </Popover>
+    </div>
+  </section>
 </template>
 
 <style scoped lang="scss">
-.collections-strip {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  overflow-x: auto;
-  padding: 0.85rem 2.5rem 0.4rem;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}
-
-.collection-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.25rem;
-  padding: 0.25rem 0.7rem 0.25rem 0.35rem;
-  border: 1px solid rgb(var(--tw-hairline));
-  border-radius: 9999px;
-  background: rgb(var(--tw-surface-1));
-  color: rgb(var(--tw-ink-muted));
-  font-size: 0.75rem;
-  white-space: nowrap;
-  transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
-
-  &:hover {
-    border-color: rgba(201, 138, 90, 0.35);
-    color: rgb(var(--tw-ink));
-  }
-}
-
-.collection-chip--active {
-  border-color: rgba(201, 138, 90, 0.55);
-  background: rgb(var(--tw-surface-2));
-  color: rgb(var(--tw-ink));
-}
-
-.collection-new {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  min-height: 2.25rem;
-  padding: 0 0.85rem 0 0.7rem;
-  border: 1px solid rgb(var(--tw-hairline));
-  border-radius: 9999px;
-  background: rgb(var(--tw-surface-1));
-  color: rgb(var(--tw-ink-muted));
-  font-size: 0.75rem;
-  font-weight: 500;
-  white-space: nowrap;
-  transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
-
-  &:hover {
-    border-color: rgba(201, 138, 90, 0.35);
-    color: rgb(var(--tw-ink));
-  }
-
-  &:focus-visible {
-    outline: 2px solid rgb(var(--tw-accent));
-    outline-offset: 3px;
-  }
-}
-
-.collection-chip__covers,
-.collection-chip__placeholder {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  flex-shrink: 0;
-}
-
-.collection-chip__placeholder {
-  border-radius: 9999px;
-  background: rgb(var(--tw-surface-2));
-  color: rgb(var(--tw-ink-faint));
-}
-
-.collection-chip__thumb {
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 9999px;
-  object-fit: cover;
-  border: 1px solid rgb(var(--tw-canvas));
-}
-
-.collection-chip__meta {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.35rem;
-  min-width: 0;
-}
-
-.collection-chip__name {
-  max-width: 8rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-weight: 500;
-}
-
-.collection-chip__count {
-  color: rgb(var(--tw-ink-faint));
-  font-variant-numeric: tabular-nums;
-}
-
 .create-form {
   display: flex;
   flex-direction: column;
@@ -321,9 +231,9 @@ async function submitCreate() {
   color: rgb(var(--tw-ink));
   font-size: 0.875rem;
 
-  &:focus {
-    outline: none;
-    border-color: rgba(201, 138, 90, 0.55);
+  &:focus-visible {
+    outline: 2px solid rgb(var(--tw-accent));
+    outline-offset: 1px;
   }
 }
 
@@ -331,10 +241,15 @@ async function submitCreate() {
   min-height: 2.25rem;
   border-radius: 9999px;
   background: rgb(var(--tw-surface-3));
-  border: 1px solid rgba(201, 138, 90, 0.4);
+  border: 1px solid rgb(var(--tw-accent) / 0.4);
   color: rgb(var(--tw-ink));
   font-size: 0.8125rem;
   font-weight: 500;
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--tw-accent));
+    outline-offset: 2px;
+  }
 
   &:disabled {
     opacity: 0.5;

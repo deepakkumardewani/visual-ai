@@ -78,6 +78,14 @@ interface DraftShot {
   fullCost: number | null;
 }
 
+/** What a video job was started with, kept with the job in case the user leaves. */
+interface RunDetails {
+  /** The shot when the job was a draft; the composer may have moved since. */
+  draftShot: DraftShot | null;
+  uploadIds: readonly string[];
+  meta: string;
+}
+
 const [DefineComposer, ReuseComposer] = createReusableTemplate<{ hero: boolean }>();
 
 usePageSeo({
@@ -190,11 +198,6 @@ function chooseModel(choice: MediaModelChoice) {
 }
 
 // ---- job ------------------------------------------------------------------------------------
-/** The last started job's shot when it was a draft; the composer may have moved since. */
-const submittedDraft = shallowRef<DraftShot | null>(null);
-const submittedMeta = ref('');
-const submittedUploadIds = shallowRef<readonly string[]>([]);
-
 function buildBody(draft: boolean) {
   return {
     modelKey: modelKey.value,
@@ -226,20 +229,21 @@ function dropFailedUploads() {
 function buildSubmission() {
   // Pressing Generate next to the notice accepts going on without the file.
   dropFailedUploads();
-  submittedDraft.value = isDraft.value ? takeDraftShot() : null;
-  submittedUploadIds.value = [image.value, activeAudio.value].flatMap((file) =>
-    file ? [file.uploadId] : [],
-  );
-  submittedMeta.value = joinMeta([
-    definition.value.label,
-    resolution.value,
-    !audioDriven.value && `${durationSec.value}s`,
-    isDraft.value && 'draft',
-  ]);
+  const details: RunDetails = {
+    draftShot: isDraft.value ? takeDraftShot() : null,
+    uploadIds: [image.value, activeAudio.value].flatMap((file) => (file ? [file.uploadId] : [])),
+    meta: joinMeta([
+      definition.value.label,
+      resolution.value,
+      !audioDriven.value && `${durationSec.value}s`,
+      isDraft.value && 'draft',
+    ]),
+  };
   return {
     prompt: mediaDraft.prompt.trim(),
     modelLabel: definition.value.label,
     body: buildBody(isDraft.value),
+    details,
   };
 }
 
@@ -254,14 +258,14 @@ const {
   generate,
   retry,
   editInComposer,
-} = useStudioRun({
+} = useStudioRun<RunDetails>({
   studio: STUDIO,
   endpoint: VIDEO_ENDPOINT,
   disabledReason,
   buildSubmission,
   focusComposer: () => composerPane.value?.querySelector('textarea')?.focus(),
-  arrivalNotice: () =>
-    submittedDraft.value
+  arrivalNotice: (_asset, details) =>
+    details?.draftShot
       ? {
           text: 'Draft ready. Happy with the motion?',
           action: { label: FULL_RENDER_LABEL, run: () => void prepareFinalRender() },
@@ -352,18 +356,20 @@ watch(
     if (!asset) return;
     pickedId.value = asset.id;
     unsavedTake.value = asset.saved ? null : asset;
-    const shot = submittedDraft.value;
+    const shot = submitted.value.details?.draftShot ?? null;
     draft.value = shot && { id: asset.id, shot };
     if (shot) return;
     // A final render deletes the attached files server-side, so their ids must not be resent.
     // A file added while it ran was not part of it and stays.
     for (const upload of [imageUpload, audioUpload]) {
       const file = upload.uploaded.value;
-      if (file && submittedUploadIds.value.includes(file.uploadId)) upload.clear();
+      if (file && submitted.value.details?.uploadIds.includes(file.uploadId)) upload.clear();
     }
     isRenderPrepared.value = false;
     if (shouldResumeDrafts.value) useDraft.value = true;
   },
+  // A job can finish while the user is on another page.
+  { immediate: true },
 );
 
 function putOnStage(asset: MediaAssetDto) {
@@ -495,7 +501,7 @@ const composerProps = computed(() => ({
             <VideoStage
               :asset="staged"
               :state="job.state.value"
-              :job="{ ...submitted, meta: submittedMeta }"
+              :job="{ ...submitted, meta: submitted.details?.meta ?? '' }"
               :draft="isStagedDraft"
               :final-render="finalRender"
               @render-final="prepareFinalRender"

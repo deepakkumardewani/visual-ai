@@ -214,11 +214,11 @@ describe('History', () => {
   it('renders the title in both standalone and embedded mode, and shows Favorites', async () => {
     seedHistory([makeItem()]);
     const wrapper = mountHistory();
-    expect(wrapper.text()).toContain('Assets');
+    expect(wrapper.text()).toContain('Library');
     expect(wrapper.find('.collections-stub').exists()).toBe(true);
 
     await wrapper.setProps({ embedded: true });
-    expect(wrapper.find('.history-toolbar__title').text()).toBe('Assets');
+    expect(wrapper.find('.history-toolbar__title').text()).toBe('Library');
 
     await wrapper.setProps({ embedded: false, isFavorites: true });
     expect(wrapper.text()).toContain('Favorites');
@@ -351,7 +351,7 @@ describe('History', () => {
     collections.selectedCollectionId = 'missing';
     await flushPromises();
     expect(wrapper.findAll('.asset-tile')).toHaveLength(0);
-    expect(wrapper.text()).toContain('this collection is empty');
+    expect(wrapper.text()).toContain('this album is empty');
 
     collections.selectedCollectionId = null;
     history.searchQuery = 'no-such-prompt';

@@ -2,11 +2,18 @@ import type { Page, Route } from '@playwright/test';
 
 import { expect, test } from './fixtures/base';
 
-import type { CollectionListItem, IImage, IImageObject } from '@visual-ai/shared';
+import type {
+  CollectionListItem,
+  IImage,
+  IImageObject,
+  MediaAssetDto,
+  MediaAssetListResponse,
+} from '@visual-ai/shared';
 import { CURRENT_INTRO_VERSION, FeatureType } from '@visual-ai/shared';
 
 import { stubEmptyMediaAssets } from './support/emptyMediaAssets';
 import { E2E_WEB_ORIGIN } from './support/env';
+import { allFlags, stubFlags } from './support/flagsMock';
 
 const USER_PROFILE_URL = /\/users\/user_/;
 const E2E_USER_ID = process.env.E2E_CLERK_USER_ID ?? 'user_e2e';
@@ -69,6 +76,15 @@ async function stubFixtureImage(page: Page) {
       body: Buffer.from(FIXTURE_IMAGE_BASE64, 'base64'),
     }),
   );
+}
+
+/** Registered after `stubEmptyMediaAssets`, so this answers the list instead of the empty stub. */
+async function stubMediaAssets(page: Page, items: MediaAssetDto[]) {
+  const list: MediaAssetListResponse = { items, nextCursor: null };
+  await page.route('**/media/assets?**', (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    return fulfillJson(route, list);
+  });
 }
 
 type AssetsMockOptions = {
@@ -196,7 +212,7 @@ function assetsPanel(page: Page) {
 }
 
 function assetTiles(page: Page) {
-  return assetsPanel(page).locator('.asset-tile');
+  return assetsPanel(page).getByTestId('visual-grid-print');
 }
 
 function assetImage(page: Page, name: RegExp | string) {
@@ -204,15 +220,24 @@ function assetImage(page: Page, name: RegExp | string) {
 }
 
 async function openAssets(page: Page) {
-  await gotoSignedIn(page, '/assets');
-  await expect(page.getByRole('tab', { name: 'Assets', selected: true })).toBeVisible();
+  await gotoSignedIn(page, '/library');
+  await expect(page.getByRole('tab', { name: 'Library', selected: true })).toBeVisible();
   await expect(assetsPanel(page)).toBeVisible();
+}
+
+function librarySearch(page: Page) {
+  return assetsPanel(page).getByLabel('Search your library');
 }
 
 async function hoverFirstTile(page: Page) {
   const tile = assetTiles(page).first();
   await tile.hover();
   return tile;
+}
+
+async function openFirstTileMenu(page: Page) {
+  const tile = await hoverFirstTile(page);
+  await tile.getByTestId('visual-grid-more').click();
 }
 
 async function setStaleCollectionSelection(page: Page, collectionId: string) {
@@ -239,7 +264,7 @@ async function setStaleCollectionSelection(page: Page, collectionId: string) {
   }, collectionId);
 }
 
-test.describe('My assets', () => {
+test.describe('My library', () => {
   test.beforeEach(async ({ page, context }) => {
     await stubFixtureImage(page);
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -256,9 +281,11 @@ test.describe('My assets', () => {
       await expect(page.getByText('Nothing here yet')).toHaveCount(0);
     });
 
-    await test.step('toolbar hidden', async () => {
-      await expect(page.locator('.history-toolbar')).toHaveCount(0);
-      await expect(page.getByTestId('history-search')).toHaveCount(0);
+    await test.step('nothing to count or select', async () => {
+      await expect(assetsPanel(page).getByTestId('library-count')).toHaveText('0 things you made');
+      await expect(page.getByTestId('library-tab-count-all')).toHaveCount(0);
+      await expect(page.getByTestId('library-select-toggle')).toBeDisabled();
+      await expect(assetTiles(page)).toHaveCount(0);
     });
   });
 
@@ -272,9 +299,10 @@ test.describe('My assets', () => {
     });
 
     await test.step('search and filters available', async () => {
-      await expect(page.getByLabel('Search by prompt')).toBeVisible();
-      await expect(page.getByTestId('history-type-filter')).toBeVisible();
-      await expect(page.getByTestId('history-size-select')).toBeVisible();
+      await expect(librarySearch(page)).toBeVisible();
+      await expect(page.getByTestId('library-tabs')).toBeVisible();
+      await expect(page.getByTestId('library-sort')).toBeVisible();
+      await expect(page.getByTestId('library-favorites-filter')).toBeVisible();
     });
   });
 
@@ -287,12 +315,13 @@ test.describe('My assets', () => {
     });
     await openAssets(page);
 
-    await assetsPanel(page).getByLabel('Search by prompt').fill('unique alpha');
+    await librarySearch(page).fill('unique alpha');
     await expect(assetImage(page, /unique alpha lantern/)).toBeVisible();
     await expect(assetImage(page, /beta harbor/)).toHaveCount(0);
   });
 
-  test('type filter shows one tool’s results', async ({ page }) => {
+  test('type tabs show one type of result', async ({ page }) => {
+    await stubFlags(page, allFlags(true));
     await stubAssetsApi(page, {
       history: [
         historyItem('e2e-type-img', 'e2e text to image fox', {
@@ -315,13 +344,40 @@ test.describe('My assets', () => {
         }),
       ],
     });
+    await stubMediaAssets(page, [
+      {
+        id: 'e2e-type-track',
+        type: 'audio',
+        feature: FeatureType.MUSIC,
+        modelKey: 'LYRIA_2',
+        title: 'e2e harbour theme',
+        url: `${E2E_WEB_ORIGIN}/e2e-fixture.mp3`,
+        prompt: 'e2e harbour theme',
+        durationSec: 30,
+        creditsCharged: 0,
+        saved: true,
+        createdAt: '2026-01-15T12:00:00.000Z',
+      },
+    ]);
     await openAssets(page);
+    const track = assetsPanel(page).getByText('e2e harbour theme').first();
+    await expect(assetTiles(page)).toHaveCount(2);
+    await expect(track).toBeVisible();
 
-    await assetsPanel(page).getByTestId('history-type-filter').click();
-    await page.getByRole('button', { name: 'Upscale', pressed: false }).click();
-    await expect(assetImage(page, /upscale mountain/)).toBeVisible();
-    await expect(assetImage(page, /text to image fox/)).toHaveCount(0);
-    await expect(assetTiles(page)).toHaveCount(1);
+    await test.step('images include tool outputs and exclude audio', async () => {
+      await page.getByTestId('library-tab-images').click();
+      await expect(assetImage(page, /upscale mountain/)).toBeVisible();
+      await expect(assetImage(page, /text to image fox/)).toBeVisible();
+      await expect(assetTiles(page)).toHaveCount(2);
+      await expect(track).toHaveCount(0);
+    });
+
+    await test.step('music excludes images', async () => {
+      await page.getByTestId('library-tab-music').click();
+      await expect(track).toBeVisible();
+      await expect(assetImage(page, /upscale mountain/)).toHaveCount(0);
+      await expect(assetTiles(page)).toHaveCount(0);
+    });
   });
 
   test('filters that match nothing explain the empty result', async ({ page }) => {
@@ -330,18 +386,18 @@ test.describe('My assets', () => {
     });
     await openAssets(page);
 
-    await assetsPanel(page).getByLabel('Search by prompt').fill('no-such-prompt-xyz');
+    await librarySearch(page).fill('no-such-prompt-xyz');
     await expect(
       page.getByRole('heading', {
         name: 'Nothing matches “no-such-prompt-xyz”',
       }),
     ).toBeVisible();
     await assetsPanel(page).getByTestId('library-clear-search').click();
-    await expect(assetsPanel(page).getByLabel('Search by prompt')).toBeFocused();
+    await expect(librarySearch(page)).toBeFocused();
     await expect(assetTiles(page)).toHaveCount(1);
   });
 
-  test('search and filters reset after a reload', async ({ page }) => {
+  test('search survives a reload and resets on a fresh visit', async ({ page }) => {
     await stubAssetsApi(page, {
       history: [
         historyItem('e2e-reload-a', 'e2e reload alpha'),
@@ -350,13 +406,23 @@ test.describe('My assets', () => {
     });
     await openAssets(page);
 
-    await assetsPanel(page).getByLabel('Search by prompt').fill('alpha');
+    await librarySearch(page).fill('alpha');
     await expect(assetImage(page, /reload beta/)).toHaveCount(0);
+    await expect(page).toHaveURL(/[?&]q=alpha/);
 
-    await Promise.all([page.waitForResponse(USER_PROFILE_URL), page.reload()]);
-    await expect(assetsPanel(page).getByLabel('Search by prompt')).toHaveValue('');
-    await expect(assetImage(page, /reload alpha/)).toBeVisible();
-    await expect(assetImage(page, /reload beta/)).toBeVisible();
+    await test.step('the URL restores the search', async () => {
+      await Promise.all([page.waitForResponse(USER_PROFILE_URL), page.reload()]);
+      await expect(librarySearch(page)).toHaveValue('alpha');
+      await expect(assetImage(page, /reload alpha/)).toBeVisible();
+      await expect(assetImage(page, /reload beta/)).toHaveCount(0);
+    });
+
+    await test.step('a fresh visit starts unfiltered', async () => {
+      await openAssets(page);
+      await expect(librarySearch(page)).toHaveValue('');
+      await expect(assetImage(page, /reload alpha/)).toBeVisible();
+      await expect(assetImage(page, /reload beta/)).toBeVisible();
+    });
   });
 
   test('download saves the selected image', async ({ page }) => {
@@ -364,10 +430,10 @@ test.describe('My assets', () => {
       history: [historyItem('e2e-dl-1', 'e2e download prompt')],
     });
     await openAssets(page);
-    await hoverFirstTile(page);
+    await openFirstTileMenu(page);
 
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Download image' }).click();
+    await page.getByRole('menuitem', { name: /^Download/ }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/^image-.*\.png$/);
   });
@@ -392,9 +458,9 @@ test.describe('My assets', () => {
       ],
     });
     await openAssets(page);
-    await hoverFirstTile(page);
+    await assetsPanel(page).getByRole('button', { name: 'Open e2e copy link prompt' }).click();
 
-    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('button', { name: 'More actions', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Copy link' }).click();
     await expect(page.getByText('Link copied')).toBeVisible();
 
@@ -407,12 +473,11 @@ test.describe('My assets', () => {
       history: [historyItem('e2e-del-1', 'e2e delete me prompt')],
     });
     await openAssets(page);
-    await hoverFirstTile(page);
+    await openFirstTileMenu(page);
 
-    await page.getByRole('button', { name: 'More actions' }).click();
-    await page.getByRole('menuitem', { name: 'Delete' }).click();
-    await expect(page.getByRole('heading', { name: 'Delete generation' })).toBeVisible();
-    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await page.getByRole('menuitem', { name: /^Delete/ }).click();
+    await expect(page.getByRole('heading', { name: 'Delete image' })).toBeVisible();
+    await page.getByTestId('library-delete-confirm').click();
     await expect(assetImage(page, /delete me prompt/)).toHaveCount(0);
   });
 
@@ -421,11 +486,11 @@ test.describe('My assets', () => {
       history: [historyItem('e2e-keep-1', 'e2e keep after cancel')],
     });
     await openAssets(page);
-    await hoverFirstTile(page);
+    await openFirstTileMenu(page);
 
-    await page.getByRole('button', { name: 'More actions' }).click();
-    await page.getByRole('menuitem', { name: 'Delete' }).click();
-    await page.getByRole('button', { name: 'Keep' }).click();
+    await page.getByRole('menuitem', { name: /^Delete/ }).click();
+    await page.getByRole('button', { name: 'Keep', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Delete image' })).toHaveCount(0);
     await expect(assetImage(page, /keep after cancel/)).toBeVisible();
   });
 
@@ -438,36 +503,32 @@ test.describe('My assets', () => {
     });
     await openAssets(page);
 
-    await assetsPanel(page).getByRole('button', { name: 'Select image' }).first().click();
-    await assetsPanel(page).getByRole('button', { name: 'Select image' }).nth(1).click();
-    await assetsPanel(page).getByRole('button', { name: 'Delete' }).click();
+    await page.getByTestId('library-select-toggle').click();
+    await assetsPanel(page)
+      .getByRole('checkbox', { name: /bulk delete alpha/ })
+      .click();
+    await assetsPanel(page)
+      .getByRole('checkbox', { name: /bulk delete beta/ })
+      .click();
+    await expect(page.getByTestId('library-bulk-count')).toHaveText('2 selected');
+    await page.getByTestId('library-bulk-delete').click();
+    await expect(page.getByRole('heading', { name: 'Delete 2 items?' })).toBeVisible();
+    await page.getByTestId('library-bulk-delete-confirm').click();
 
     await expect(assetImage(page, /bulk delete alpha/)).toHaveCount(0);
     await expect(assetImage(page, /bulk delete beta/)).toHaveCount(0);
   });
 
-  test.fixme('create a collection and add an image to it', async () => {
-    // Collection create/add UI is behind ENABLE_COLLECTION_CREATE (false in production build).
-  });
-
-  test.fixme('rename a collection', async () => {
-    // No rename control in the Assets collections strip UI.
-  });
-
-  test.fixme('delete a collection keeps the images in All', async () => {
-    // No delete-collection control in the Assets UI while collection flags are off.
-  });
-
-  test('a missing collection tells me to return to All', async ({ page }) => {
+  test('a missing album reads as empty and explains how to fill it', async ({ page }) => {
     await stubAssetsApi(page, {
       history: [historyItem('e2e-missing-col', 'e2e collection missing prompt')],
     });
     await openAssets(page);
     await setStaleCollectionSelection(page, 'col_deleted');
 
-    await expect(page.getByText('this collection is empty')).toBeVisible();
+    await expect(page.getByText('this album is empty')).toBeVisible();
     await expect(
-      page.getByText('Switch to All, select images, then use Add to collection.'),
+      page.getByText('Select images in your library, then add them to this album.'),
     ).toBeVisible();
   });
 
@@ -476,9 +537,11 @@ test.describe('My assets', () => {
       history: [historyItem('e2e-fav-1', 'e2e favorite prompt', { isFavorite: false })],
     });
     await openAssets(page);
-    await hoverFirstTile(page);
+    const tile = await hoverFirstTile(page);
+    const heart = tile.getByRole('button', { name: 'Favorite e2e favorite prompt' });
 
-    await page.getByRole('button', { name: 'Add to favorites' }).click();
-    await expect(page.getByRole('button', { name: 'Remove from favorites' })).toBeVisible();
+    await expect(heart).toHaveAttribute('aria-pressed', 'false');
+    await heart.click();
+    await expect(heart).toHaveAttribute('aria-pressed', 'true');
   });
 });

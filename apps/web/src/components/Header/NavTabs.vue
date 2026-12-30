@@ -67,12 +67,12 @@ const EXPLORE_TAB: LinkEntry = {
   testId: 'nav-tab-explore',
   routeName: APP_SURFACE.EXPLORE,
 };
-const ASSETS_TAB: LinkEntry = {
+const LIBRARY_TAB: LinkEntry = {
   kind: 'link',
-  id: APP_SURFACE_TAB.assets,
-  name: 'Assets',
+  id: APP_SURFACE_TAB.library,
+  name: 'Library',
   testId: 'nav-tab-assets',
-  routeName: APP_SURFACE.ASSETS,
+  routeName: APP_SURFACE.LIBRARY,
 };
 
 const menuEntries = computed<MenuEntry[]>(() =>
@@ -95,8 +95,8 @@ const isSegmented = computed(() => props.variant === 'segmented');
 /** On mobile the Audio and Tools groups live in the accordion, so the segmented row only has links. */
 const entries = computed<NavEntry[]>(() =>
   isSegmented.value
-    ? [IMAGE_TAB, ...videoTabs.value, EXPLORE_TAB, ASSETS_TAB]
-    : [IMAGE_TAB, ...videoTabs.value, ...menuEntries.value, EXPLORE_TAB, ASSETS_TAB],
+    ? [IMAGE_TAB, ...videoTabs.value, EXPLORE_TAB, LIBRARY_TAB]
+    : [IMAGE_TAB, ...videoTabs.value, ...menuEntries.value, EXPLORE_TAB, LIBRARY_TAB],
 );
 
 const navEl = ref<HTMLElement | null>(null);

@@ -297,7 +297,7 @@ test(
       },
       {
         name: 'library',
-        url: /\/assets$/,
+        url: /\/library$/,
         go: () => page.getByTestId('nav-tab-assets').click(),
       },
       {
@@ -416,9 +416,11 @@ test.describe('phone', () => {
     async ({ page, mediaGenerationStub }) => {
       await mediaGenerationStub.stubLibrary(SAVED_TRACKS);
       await openMusic(page);
-      await page.getByRole('tab', { name: 'Library' }).click();
+      // The header has a Library tab too.
+      const studioTabs = page.getByRole('tablist', { name: 'Studio view' });
+      await studioTabs.getByRole('tab', { name: 'Library' }).click();
       await playTrack(page, FIRST_TITLE);
-      await page.getByRole('tab', { name: 'Create' }).click();
+      await studioTabs.getByRole('tab', { name: 'Create' }).click();
       await prompt(page).fill(PROMPT);
 
       const bar = page.getByTestId('mobile-generate-bar');

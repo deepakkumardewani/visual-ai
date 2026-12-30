@@ -11,7 +11,7 @@ import { APP_SURFACE } from '@/utils/dashboardRoutes';
 import RowMenu from './RowMenu.vue';
 import { ANCHOR_GAP_PX, VIEWPORT_MARGIN_PX, placeMenu, rowMenuGroups } from './rowMenu';
 
-const { route } = vi.hoisted(() => ({ route: { name: 'assets' } }));
+const { route } = vi.hoisted(() => ({ route: { name: 'library' } }));
 vi.mock('vue-router', async (original) => ({
   ...(await original<typeof import('vue-router')>()),
   useRoute: () => route,
@@ -358,7 +358,7 @@ describe('RowMenu', () => {
     try {
       await mountMenu(makeAsset({ type: 'video', feature: FeatureType.AUTOCAPTION }));
     } finally {
-      route.name = 'assets';
+      route.name = 'library';
     }
     const labels = items().map((item) => item.textContent);
     expect(labels.some((label) => label?.includes('Use in Video watermark'))).toBe(true);
@@ -397,6 +397,20 @@ describe('RowMenu', () => {
     expect(document.activeElement).toBe(all[all.length - 1]);
     press('Home');
     expect(document.activeElement).toBe(all[0]);
+  });
+
+  it('lets key steps scroll the capped panel to the focused item', async () => {
+    await mountMenu(makeAsset());
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    try {
+      for (const key of ['ArrowDown', 'ArrowUp', 'End', 'Home']) {
+        document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      }
+      expect(focus).toHaveBeenCalledTimes(4);
+      expect(focus).not.toHaveBeenCalledWith(expect.objectContaining({ preventScroll: true }));
+    } finally {
+      focus.mockRestore();
+    }
   });
 
   it('ignores other keys', async () => {

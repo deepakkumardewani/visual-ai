@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The Assets panel's two plain messages for a selected collection: nothing left at all, or just this one is empty. */
+/** The Library's two plain messages for a selected collection: nothing left at all, or just this one is empty. */
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
@@ -18,8 +18,7 @@ const { selectedCollectionId, collections } = storeToRefs(useCollectionsStore())
 
 const selectedCollectionName = computed(
   () =>
-    collections.value.find((item) => item.id === selectedCollectionId.value)?.name ??
-    'this collection',
+    collections.value.find((item) => item.id === selectedCollectionId.value)?.name ?? 'this album',
 );
 
 function create() {
@@ -35,7 +34,7 @@ function create() {
         Go ahead and
         <button
           type="button"
-          class="tw-rounded tw-font-medium tw-text-accent hover:tw-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent active:tw-opacity-70"
+          class="tw-rounded tw-font-medium tw-text-accent tw-border-0 tw-bg-transparent tw-p-0 hover:tw-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent active:tw-opacity-70"
           @click="create"
         >
           create
@@ -46,7 +45,7 @@ function create() {
     <div v-else class="tw-max-w-sm tw-text-center">
       <p class="tw-text-sm tw-font-medium tw-text-ink">{{ selectedCollectionName }} is empty</p>
       <p class="tw-mt-1 tw-text-sm tw-text-ink-muted">
-        Switch to All, select images, then use Add to collection.
+        Select images in your library, then add them to this album.
       </p>
     </div>
   </div>

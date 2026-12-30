@@ -1,10 +1,12 @@
+import type { MediaAssetDto } from '@visual-ai/shared';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, type Ref } from 'vue';
 
-const { submit, routeQuery } = vi.hoisted(() => ({
+const { submit, routeQuery, jobState } = vi.hoisted(() => ({
   submit: vi.fn(),
+  jobState: { value: undefined as unknown },
   routeQuery: {} as Record<string, string>,
 }));
 
@@ -15,13 +17,12 @@ vi.mock('@/composables/useMediaDraft', () => ({
 }));
 vi.mock('@/composables/useMediaJob', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/composables/useMediaJob')>()),
-  useMediaJob: () => ({
-    state: ref({ phase: 'idle' }),
-    isBusy: computed(() => false),
-    submit,
-    retry: vi.fn(),
-    reset: vi.fn(),
-  }),
+  useMediaJob: () => {
+    const state = ref({ phase: 'idle' });
+    jobState.value = state;
+    const isBusy = computed(() => state.value.phase === 'running');
+    return { state, isBusy, submit, retry: vi.fn(), reset: vi.fn() };
+  },
 }));
 vi.mock('@/composables/useStudioLibrary', () => ({
   useStudioLibrary: () => ({ hasFailed: ref(false), count: ref(1), isLoaded: ref(true) }),
@@ -37,6 +38,7 @@ import VideoComposer from '@/components/Video/VideoComposer.vue';
 
 import { useFetch } from '@/composables/useFetch';
 import VideoPage from '@/pages/Video.vue';
+import { useHistoryStore } from '@/stores/history';
 import { useUserStore } from '@/stores/user';
 
 const UPLOADING = 'Wait for your file to finish uploading.';
@@ -49,16 +51,20 @@ const FILES = {
 let page: VueWrapper;
 let respond: (statusCode: number, data: unknown) => Promise<void>;
 
-function mountPage() {
+function mountPage(extraStubs: Record<string, object | boolean> = {}) {
   page = mount(VideoPage, {
     attachTo: document.body,
     global: {
       stubs: {
-        StudioFrame: { template: '<div><slot name="composer" /><slot name="mobile-bar" /></div>' },
+        StudioFrame: {
+          template:
+            '<div><slot name="composer" /><slot name="stage" /><slot name="mobile-bar" /></div>',
+        },
         MediaModelPicker: true,
         BuyMoreCreditsDialog: true,
         LowCreditsDialog: true,
         ConfirmChainActionDialog: true,
+        ...extraStubs,
       },
     },
   });
@@ -108,7 +114,7 @@ describe('Video page: Generate while a file uploads', () => {
           };
         }),
     } as unknown as ReturnType<typeof useFetch>);
-    mountPage();
+    mountPage({ LibraryView: true });
     await page.get('[data-testid="video-prompt"]').setValue('a red kite');
   });
   afterEach(() => page.unmount());
@@ -211,12 +217,70 @@ describe('Video page: Generate while a file uploads', () => {
   it('waits for a file sent here from another studio', async () => {
     page.unmount();
     routeQuery.asset = 'asset-1';
-    mountPage();
+    mountPage({ LibraryView: true });
     await page.get('[data-testid="video-prompt"]').setValue('a red kite');
     await expectBlocked();
 
     await respond(404, null);
 
     await expectAllowed();
+  });
+});
+
+describe('Video page: coming back to a job (R81)', () => {
+  const finished = (saved: boolean) => ({
+    phase: 'succeeded',
+    asset: {
+      id: 'take-1',
+      type: 'video',
+      feature: 'video',
+      title: 'Kite',
+      url: 'https://cdn.test/kite.mp4',
+      prompt: 'a red kite',
+      saved,
+    },
+  });
+  const setPhase = (state: object) => {
+    (jobState.value as Ref<object>).value = state;
+  };
+
+  async function generateThenLeave() {
+    setActivePinia(createPinia());
+    useUserStore().credits = 500;
+    mountPage({ LibraryView: true });
+    await page.get('[data-testid="video-prompt"]').setValue('a red kite');
+    await page.getComponent(VideoComposer).get(GENERATE).trigger('click');
+    // Leaving while it runs is what keeps the job.
+    setPhase({ phase: 'running' });
+    page.unmount();
+  }
+
+  // Only the stage above the library matters here.
+  const STAGE_ONLY = { LibraryView: { template: '<div><slot name="lead" /></div>' } };
+
+  beforeEach(() => {
+    submit.mockReset();
+    // An earlier case hands a file over from another studio, which would hold Generate.
+    delete routeQuery.asset;
+  });
+  afterEach(() => page.unmount());
+
+  it('still offers the full render of a draft that finished while away', async () => {
+    await generateThenLeave();
+    setPhase(finished(true));
+    useHistoryStore().mediaAssets = [finished(true).asset as MediaAssetDto];
+    mountPage(STAGE_ONLY);
+    await flushPromises();
+
+    expect(page.find('[data-testid="draft-label"]').exists()).toBe(true);
+  });
+
+  it('puts an unsaved result that finished while away on the stage', async () => {
+    await generateThenLeave();
+    setPhase(finished(false));
+    mountPage(STAGE_ONLY);
+    await flushPromises();
+
+    expect(page.find('[data-testid="video-stage-title"]').text()).toContain('Kite');
   });
 });

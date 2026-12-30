@@ -141,7 +141,7 @@ test.describe('feature flags: surfaces off', () => {
 
       await gotoStudio(page);
       await page.getByTestId('nav-tab-assets').click();
-      await expect.poll(() => pathnameOf(page)).toBe('/assets');
+      await expect.poll(() => pathnameOf(page)).toBe('/library');
       await page.getByTestId('nav-tab-explore').click();
       await expect.poll(() => pathnameOf(page)).toBe('/explore');
 

@@ -304,7 +304,9 @@ test.describe('waveform editor and export', () => {
     await page.keyboard.press('Escape');
     await closeEditor(page);
     await page.getByTestId('nav-tab-assets').click();
-    await expect(page).toHaveURL(/\/assets$/);
+    await expect(page).toHaveURL(/\/library$/);
+    // The Library keeps the studio's list, so reload to read the server's order from the stub.
+    await page.reload();
     const playButtons = page.getByRole('button', { name: /^Play / });
     await expect(playButtons).toHaveCount(3);
     const order = await playButtons.evaluateAll((els) =>

@@ -137,6 +137,38 @@ describe('Popover opt-in props', () => {
     });
   });
 
+  describe('motion', () => {
+    const enterFromClass = (props: { animated: boolean; motion: 'drop' | 'rise' }) => {
+      wrapper = mount(Popover, { props, global: { stubs: { teleport: true } } });
+      return wrapper.findComponent({ name: 'Transition' }).props('enterFromClass');
+    };
+
+    it.each([
+      ['drop', '-tw-translate-y-1 tw-scale-[0.98]'],
+      ['rise', 'tw-translate-y-2'],
+    ] as const)('animated with motion %s enters from %s', (motion, enterFrom) => {
+      expect(enterFromClass({ animated: true, motion })).toContain(enterFrom);
+    });
+
+    it('has no enter motion when not animated, whatever motion is named', () => {
+      expect(enterFromClass({ animated: false, motion: 'rise' })).toBeUndefined();
+    });
+  });
+
+  describe('dialogRole', () => {
+    const panelRole = () => byId('q').parentElement!.getAttribute('role');
+
+    it('marks the panel as a dialog by default', async () => {
+      await open({});
+      expect(panelRole()).toBe('dialog');
+    });
+
+    it('leaves the panel without a role when turned off', async () => {
+      await open({ dialogRole: false });
+      expect(panelRole()).toBeNull();
+    });
+  });
+
   describe('defaults', () => {
     it('ArrowDown from the first button reaches the next default item including options', async () => {
       await open({});

@@ -261,14 +261,15 @@ test.describe('feedback system', () => {
       });
     });
 
-    await Promise.all([page.waitForResponse(USER_PROFILE_URL), page.goto('/assets')]);
+    await Promise.all([page.waitForResponse(USER_PROFILE_URL), page.goto('/library')]);
     const panel = page.getByTestId('dashboard-assets-panel');
     await expect(panel).toBeVisible();
     await panel.getByRole('img', { name: /e2e feedback download prompt/ }).hover();
     expect(triggers).toEqual([]);
 
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Download image' }).click();
+    await panel.getByTestId('visual-grid-more').click();
+    await page.getByRole('menuitem', { name: /^Download/ }).click();
     await downloadPromise;
 
     await expect.poll(() => triggers).toEqual(['download']);

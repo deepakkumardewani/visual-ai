@@ -6,6 +6,8 @@ import type { PlayerTrack } from '@/stores/player';
 
 import { coverSeedOf, type CoverKind } from '@/utils/coverArt';
 
+import { DAY_MS } from './trackDetail';
+
 /** When this tab started; only assets made after it count as new arrivals (AC4). */
 export const SESSION_STARTED_AT = Date.now();
 /** Server and browser clocks drift; this slack keeps an asset made seconds ago counted as new. */
@@ -69,8 +71,21 @@ export function toPlayerTrack(asset: MediaAssetDto): PlayerTrack {
   };
 }
 
+/** Motion M17: a deleted item fades and shrinks before it leaves; instant under reduced motion. */
+export const LEAVING_CLASS =
+  'tw-pointer-events-none !tw-scale-[0.96] !tw-opacity-0 !tw-transition-[transform,opacity] !tw-duration-studio-base !tw-ease-studio-out-expo motion-reduce:!tw-transition-none';
+
 /** Column template shared with the list header so labels line up with the cells. */
 export const TRACK_ROW_COLUMNS_CLASS =
   'tw-grid-cols-[3rem_minmax(0,1fr)_2.5rem_2.125rem_2.125rem] tw-gap-2.5 tw-px-1 md:tw-grid-cols-[2.125rem_3rem_minmax(0,1.5fr)_minmax(8.75rem,1fr)_3.25rem_10.5rem_5.75rem_2.125rem_2.125rem] md:tw-gap-3.5 md:tw-px-2.5';
 export const COMPACT_COLUMNS_CLASS =
   'tw-grid-cols-[2.5rem_minmax(0,1fr)_2.5rem_2.125rem] tw-gap-3 tw-px-1 md:tw-grid-cols-[2.5rem_minmax(0,1.3fr)_minmax(7.5rem,1fr)_2.75rem_2.125rem_2.125rem] md:tw-gap-3.5 md:tw-px-2';
+
+/** "Today" or "Yesterday" by calendar day, or null for anything older. */
+export function relativeDay(createdAt: string | Date): 'Today' | 'Yesterday' | null {
+  const today = new Date().setHours(0, 0, 0, 0);
+  // Rounded, because a daylight-saving change makes a calendar day 23 or 25 hours long.
+  const days = Math.round((today - new Date(createdAt).setHours(0, 0, 0, 0)) / DAY_MS);
+  if (days <= 0) return 'Today';
+  return days === 1 ? 'Yesterday' : null;
+}

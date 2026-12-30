@@ -22,6 +22,8 @@ const props = withDefaults(
     layer?: number;
     /** Keeps Tab and Shift+Tab cycling inside the panel while open. */
     trapFocus?: boolean;
+    /** A confirm that must be answered: `alertdialog`, studio motion, bottom sheet on phones. */
+    alert?: boolean;
   }>(),
   {
     maxWidth: '32rem',
@@ -33,6 +35,7 @@ const props = withDefaults(
     closeOnOverlay: true,
     layer: 0,
     trapFocus: false,
+    alert: false,
   },
 );
 
@@ -113,7 +116,10 @@ watch(
       <div
         v-if="isOpen"
         class="app-modal"
-        :class="{ 'app-modal--fullscreen': fullscreen }"
+        :class="{
+          'app-modal--fullscreen': fullscreen,
+          'app-modal--alert': alert,
+        }"
         :style="overlayStyle"
         role="presentation"
         @click="onOverlayClick"
@@ -121,7 +127,7 @@ watch(
         <div
           ref="panelRef"
           class="app-modal__panel"
-          role="dialog"
+          :role="alert ? 'alertdialog' : 'dialog'"
           aria-modal="true"
           :aria-labelledby="labelledBy"
           :aria-describedby="describedBy"
@@ -285,6 +291,50 @@ watch(
   .app-modal-enter-active .app-modal__panel,
   .app-modal-leave-active .app-modal__panel {
     transition: none;
+  }
+}
+
+/* Alert (library M16): the panel rises in on the shared studio duration and ease. The page stays
+   readable behind it, so the items about to change can still be seen. */
+.app-modal--alert {
+  background: rgb(var(--tw-scrim) / 0.4);
+  backdrop-filter: none;
+}
+
+.app-modal--alert .app-modal__panel {
+  background: rgb(var(--tw-canvas));
+  border-radius: 1.375rem;
+}
+
+.app-modal--alert.app-modal-enter-active,
+.app-modal--alert.app-modal-leave-active,
+.app-modal--alert.app-modal-enter-active .app-modal__panel,
+.app-modal--alert.app-modal-leave-active .app-modal__panel {
+  transition-duration: var(--tw-duration-slow);
+  transition-timing-function: var(--tw-ease-out-expo);
+}
+
+.app-modal--alert.app-modal-enter-from .app-modal__panel,
+.app-modal--alert.app-modal-leave-to .app-modal__panel {
+  transform: translateY(0.875rem) scale(0.985);
+}
+
+@media (max-width: 767px) {
+  .app-modal--alert {
+    align-items: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-modal--alert.app-modal-enter-active,
+  .app-modal--alert.app-modal-leave-active {
+    transition: opacity 150ms linear;
+  }
+
+  .app-modal--alert.app-modal-enter-from .app-modal__panel,
+  .app-modal--alert.app-modal-leave-to .app-modal__panel {
+    opacity: 1;
+    transform: none;
   }
 }
 </style>

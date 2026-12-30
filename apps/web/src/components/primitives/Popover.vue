@@ -24,6 +24,7 @@ import { type ComponentPublicInstance, computed, nextTick, ref, watch } from 'vu
 import { useFocusTrap } from '@/composables/useFocusTrap';
 
 import { APP_HEADER_HEIGHT_VAR } from '@/utils/layout';
+import { MENU_RISE_TRANSITION } from '@/utils/menuMotion';
 
 const props = withDefaults(
   defineProps<{
@@ -50,6 +51,10 @@ const props = withDefaults(
     panelClass?: string;
     /** Fade and lift the panel in and out (opacity/transform; opacity only under reduced motion). */
     animated?: boolean;
+    /** Pass false when the slot brings its own widget role (a listbox), so no unnamed dialog wraps it. */
+    dialogRole?: boolean;
+    /** Which `animated` motion: the pill popover's drop (M2) or the overflow menu's rise (M15). */
+    motion?: 'drop' | 'rise';
   }>(),
   {
     open: undefined,
@@ -61,6 +66,8 @@ const props = withDefaults(
     trapFocus: true,
     panelClass: DEFAULT_PANEL_CLASS,
     animated: false,
+    dialogRole: true,
+    motion: 'drop',
   },
 );
 
@@ -134,7 +141,10 @@ const unstyledTriggerProps = computed(() => ({
   onKeydown: onTriggerKeydown,
 }));
 
-const transitionClasses = computed(() => (props.animated ? PANEL_TRANSITION : {}));
+const transitionClasses = computed(() => {
+  if (!props.animated) return {};
+  return props.motion === 'rise' ? MENU_RISE_TRANSITION : PANEL_TRANSITION;
+});
 
 const onPanelKeydown = (event: KeyboardEvent) => {
   if (event.key === 'Escape') {
@@ -346,7 +356,7 @@ useResizeObserver(
           v-if="isOpen"
           :id="panelId"
           ref="panelRef"
-          role="dialog"
+          :role="dialogRole ? 'dialog' : undefined"
           tabindex="-1"
           class="tw-fixed tw-z-50 tw-min-w-[12rem] tw-overflow-y-auto tw-overscroll-contain tw-font-body"
           :class="panelClass"

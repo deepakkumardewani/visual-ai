@@ -43,6 +43,6 @@ describe('NoResults', () => {
 
   it('falls back to a generic collection label when the id is unknown', () => {
     useCollectionsStore().selectedCollectionId = 'missing';
-    expect(mountWith(1).text()).toContain('this collection is empty');
+    expect(mountWith(1).text()).toContain('this album is empty');
   });
 });

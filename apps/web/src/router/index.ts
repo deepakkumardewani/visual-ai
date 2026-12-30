@@ -14,9 +14,11 @@ import {
 
 import {
   APP_SURFACE,
+  LIBRARY_PATH,
   SURFACE_FLAG,
   dashboardRedirectLocation,
   isValidFeatureParam,
+  libraryRedirectLocation,
 } from '@/utils/dashboardRoutes';
 import { toSafeInternalPath } from '@/utils/safeRedirect';
 
@@ -96,9 +98,13 @@ const routes: RouteRecordRaw[] = [
     component: Dashboard,
   },
   {
-    path: '/assets',
-    name: APP_SURFACE.ASSETS,
+    path: LIBRARY_PATH,
+    name: APP_SURFACE.LIBRARY,
     component: Dashboard,
+  },
+  {
+    path: '/assets',
+    redirect: (to) => libraryRedirectLocation(to),
   },
   {
     path: '/video',

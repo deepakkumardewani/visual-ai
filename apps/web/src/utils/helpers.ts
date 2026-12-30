@@ -14,9 +14,22 @@ import { createLogger } from '@/utils/logger';
 
 const log = createLogger('helpers');
 
-export const deleteImage = async (event: Event, image: IImageObject) => {
+const DELETE_FAILED_MESSAGE = 'Could not delete. Please try again.';
+
+/** Clears the detail too: an earlier toast's button would act on the wrong thing. */
+const showMessage = (text: string) => {
+  const appStore = useAppStore();
+  appStore.snackbarText = text;
+  appStore.snackbarDetail = null;
+  appStore.snackbar = true;
+};
+
+/** Deletes from a tile or the preview, and says so when it fails; resolves like deleteImageObject. */
+export const deleteImage = async (event: Event, image: IImageObject): Promise<boolean> => {
   event.stopPropagation();
-  return deleteImageObject(image);
+  const isDeleted = await deleteImageObject(image);
+  if (!isDeleted) showMessage(DELETE_FAILED_MESSAGE);
+  return isDeleted;
 };
 
 /** Deletes one legacy image generation; resolves to whether the server removed it. */
@@ -173,41 +186,27 @@ export const downloadItemImage = async (
   return downloaded;
 };
 
-export const bulkFavorite = async (images: IImageObject[]) => {
-  const userStore = useUserStore();
-  const { userId, history } = storeToRefs(userStore);
-  const historyStore = useHistoryStore();
-  const { isBulkFavoriting } = storeToRefs(historyStore);
+/**
+ * Favorites each image that is not a favorite yet; resolves to how many could not be. The endpoint
+ * toggles one image at a time, so a current favorite must be skipped or it would be turned off.
+ */
+export const bulkFavorite = async (images: IImageObject[]): Promise<number> => {
+  const { history } = storeToRefs(useUserStore());
+  const { isBulkFavoriting } = storeToRefs(useHistoryStore());
   isBulkFavoriting.value = true;
-  const url = `/image/favorite/bulk`;
-  const { error, data } = await useFetch(url, {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      mode: 'cors',
-    },
-    body: JSON.stringify({
-      imageIds: images.map((img) => img._id),
-      userId: userId.value,
-    }),
-  }).json();
-  if (error.value) {
-    log.error('bulkFavorite failed', {
-      error: error.value,
-      count: images.length,
-    });
+  let failed = 0;
+  try {
+    for (const image of images) {
+      const saved = image._id ? history.value.find((item) => item._id === image._id) : undefined;
+      if ((saved ?? image).isFavorite) continue;
+      if (!image._id || !(await toggleImageFavorite(image._id))) failed += 1;
+    }
+  } finally {
     isBulkFavoriting.value = false;
-    return;
   }
-  if (data.value) {
-    history.value = history.value.map((item: IImageObject) => {
-      if (images.some((img) => img._id === item._id)) {
-        return { ...item, isFavorite: true };
-      }
-      return item;
-    });
-  }
+  return failed;
 };
+
 /** Resolves to how many of `images` could not be deleted. */
 export const bulkDelete = async (images: IImageObject[]): Promise<number> => {
   const userStore = useUserStore();
@@ -262,32 +261,32 @@ export const bulkDeleteHistoryItems = async (entries: HistoryItem[]): Promise<nu
   historyStore.isBulkDeleting = false;
   const failed = mediaResult.failed + failedImages;
   if (failed > 0) {
-    const appStore = useAppStore();
-    appStore.snackbarText = `${failed} ${failed === 1 ? 'item' : 'items'} could not be deleted.`;
-    appStore.snackbar = true;
+    showMessage(`${failed} ${failed === 1 ? 'item' : 'items'} could not be deleted.`);
   }
   return failed;
 };
-export const bulkDownload = async (images: IImageObject[]) => {
-  let downloadedAny = false;
-  await Promise.all(
-    images.map(async (image) => {
-      if (!image?._id) return;
-      const publicIdKey = image.featureType === 'image' ? 'aiImagePublicId' : 'enhancedPublicId';
-
-      try {
-        for (const [index, img] of image.images.entries()) {
-          if (!img[publicIdKey]) continue;
-          if (await downloadHistoryImage(undefined, image._id, index)) downloadedAny = true;
-        }
-      } catch (error) {
-        log.error('bulkDownload failed', { error, imageId: image._id });
-      }
-    }),
-  );
+/** Saves every image of a selection; resolves to how many entries could not be saved. */
+export const bulkDownload = async (images: IImageObject[]): Promise<number> => {
+  const results = await Promise.all(images.map(downloadEntryImages));
   // Bulk bypasses downloadItemImage, so it asks once for the whole batch.
-  if (downloadedAny) void useFeedbackStore().maybePrompt('download');
+  if (results.includes(true)) void useFeedbackStore().maybePrompt('download');
+  return results.filter((isSaved) => !isSaved).length;
 };
+
+async function downloadEntryImages(image: IImageObject): Promise<boolean> {
+  if (!image?._id) return false;
+  const publicIdKey = image.featureType === 'image' ? 'aiImagePublicId' : 'enhancedPublicId';
+  let isSaved = false;
+  try {
+    for (const [index, img] of image.images.entries()) {
+      if (!img[publicIdKey]) continue;
+      if (await downloadHistoryImage(undefined, image._id, index)) isSaved = true;
+    }
+  } catch (error) {
+    log.error('bulkDownload failed', { error, imageId: image._id });
+  }
+  return isSaved;
+}
 
 export const applyReferralCode = async (code: string) => {
   const userStore = useUserStore();

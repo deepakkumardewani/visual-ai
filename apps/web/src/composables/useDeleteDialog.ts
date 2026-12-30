@@ -3,6 +3,7 @@ import { computed, nextTick, ref } from 'vue';
 import type { MediaAssetDto } from '@visual-ai/shared';
 
 import { useAppStore } from '@/stores/app';
+import { usePlayerStore } from '@/stores/player';
 
 import { focusDialogOf, isFocusLost } from '@/utils/focus';
 
@@ -20,6 +21,7 @@ interface DeleteDialogOptions {
  */
 export function useDeleteDialog({ remove, planFocus, onDeleted }: DeleteDialogOptions) {
   const appStore = useAppStore();
+  const player = usePlayerStore();
   const pendingDelete = ref<MediaAssetDto | null>(null);
   const deletingIds = ref(new Set<string>());
   const isDeleting = computed(
@@ -50,7 +52,11 @@ export function useDeleteDialog({ remove, planFocus, onDeleted }: DeleteDialogOp
     const deleted = await remove(asset).finally(() => deletingIds.value.delete(asset.id));
     const wasDismissed = pendingDelete.value?.id !== asset.id;
     if (!wasDismissed) closeDelete();
-    if (deleted) onDeleted?.(asset);
+    if (deleted) {
+      // A deleted track stops if it is loaded and leaves previous / next either way (R79).
+      player.closeIfPlaying(asset.id);
+      onDeleted?.(asset);
+    }
     showResult(asset, { deleted, wasDismissed });
     if (!deleted) return;
     await nextTick();

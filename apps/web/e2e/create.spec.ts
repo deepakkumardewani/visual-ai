@@ -33,5 +33,5 @@ test('submitting a prompt renders the stubbed result without a real generation',
 test('assets page loads the user history', async ({ page }) => {
   await gotoSignedIn(page, '/assets');
   await expect(page).not.toHaveURL(/\/signin/);
-  await expect(page.getByRole('tab', { name: 'Assets', selected: true })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Library', selected: true })).toBeVisible();
 });

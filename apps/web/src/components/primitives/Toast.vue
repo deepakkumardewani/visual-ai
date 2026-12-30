@@ -102,7 +102,7 @@ onBeforeUnmount(clearHideTimer);
     <!-- Full-width rail centres the pill without a transform, so M15 owns the transform alone. -->
     <div
       v-if="visible"
-      class="tw-pointer-events-none tw-fixed tw-inset-x-0 tw-bottom-[calc(var(--tw-player-offset)+theme(spacing.4))] tw-z-[10000] tw-flex tw-justify-center tw-px-4 tw-font-body max-lg:tw-bottom-[calc(var(--tw-player-offset)+var(--tw-action-bar-offset)+theme(spacing.6))]"
+      class="tw-pointer-events-none tw-fixed tw-inset-x-0 tw-bottom-[calc(var(--tw-player-offset)+var(--tw-action-bar-offset)+theme(spacing.4))] tw-z-[10000] tw-flex tw-justify-center tw-px-4 tw-font-body max-lg:tw-bottom-[calc(var(--tw-player-offset)+var(--tw-action-bar-offset)+theme(spacing.6))]"
     >
       <div
         ref="toast"

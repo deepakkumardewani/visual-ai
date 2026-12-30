@@ -76,8 +76,8 @@ vi.mock('@/components/Dialogs/LowCreditsDialog.vue', () => ({
   default: { template: '<div />' },
 }));
 
-vi.mock('@/components/History/History.vue', () => ({
-  default: { template: '<div data-testid="history-stub">History</div>' },
+vi.mock('@/components/Library/LibraryPage.vue', () => ({
+  default: { template: '<div data-testid="library-page-stub">Library</div>' },
 }));
 
 vi.mock('@/components/Header/NavTabs.vue', () => ({
@@ -90,7 +90,7 @@ vi.mock('@/components/Dashboard/Feed/ExploreFeed.vue', () => ({
 
 import Dashboard from '@/pages/Dashboard.vue';
 import { useAppStore } from '@/stores/app';
-import { HEIGHT_BELOW_HEADER_CLASS } from '@/utils/layout';
+import { HEIGHT_BELOW_HEADER_ABOVE_PLAYER_CLASS, HEIGHT_BELOW_HEADER_CLASS } from '@/utils/layout';
 
 describe('Dashboard', () => {
   beforeEach(() => {
@@ -117,8 +117,8 @@ describe('Dashboard', () => {
     expect(wrapper.find('[data-testid="result-canvas-stub"]').exists()).toBe(true);
   });
 
-  it('shows assets panel on assets route', async () => {
-    routeName.value = 'assets';
+  it('shows the library panel on the library route', async () => {
+    routeName.value = 'library';
     const wrapper = mount(Dashboard);
     await wrapper.vm.$nextTick();
 
@@ -126,7 +126,7 @@ describe('Dashboard', () => {
     expect(store.tab).toBe(3);
     expect(panelIsShown(wrapper, 'dashboard-generate-panel')).toBe(false);
     expect(panelIsShown(wrapper, 'dashboard-assets-panel')).toBe(true);
-    expect(wrapper.find('[data-testid="history-stub"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="library-page-stub"]').exists()).toBe(true);
   });
 
   it('does not render its own mobile tab strip (tabs live in the header)', () => {
@@ -247,14 +247,23 @@ describe('Dashboard', () => {
     });
   });
 
-  it.each(['dashboard-explore-panel', 'dashboard-assets-panel'])(
-    '%s uses the shared dvh header-variable height class',
-    (testId) => {
-      const classes = mount(Dashboard).get(`[data-testid="${testId}"]`).classes();
+  it.each([
+    [
+      'dashboard-explore-panel',
+      HEIGHT_BELOW_HEADER_CLASS,
+      'tw-h-[calc(100dvh-var(--app-header-h,64px))]',
+    ],
+    // The library ends above the bottom player, or the document itself would scroll.
+    [
+      'dashboard-assets-panel',
+      HEIGHT_BELOW_HEADER_ABOVE_PLAYER_CLASS,
+      'tw-h-[calc(100dvh-var(--app-header-h,64px)-var(--tw-player-offset,0px))]',
+    ],
+  ])('%s uses the shared dvh header-variable height class', (testId, heightClass, literal) => {
+    const classes = mount(Dashboard).get(`[data-testid="${testId}"]`).classes();
 
-      expect(classes).toContain(HEIGHT_BELOW_HEADER_CLASS);
-      expect(classes).toContain('tw-h-[calc(100dvh-var(--app-header-h,64px))]');
-      expect(classes.join(' ')).not.toContain('100vh');
-    },
-  );
+    expect(classes).toContain(heightClass);
+    expect(classes).toContain(literal);
+    expect(classes.join(' ')).not.toContain('100vh');
+  });
 });

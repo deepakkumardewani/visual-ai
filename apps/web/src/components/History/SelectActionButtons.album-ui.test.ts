@@ -45,7 +45,7 @@ describe('SelectActionButtons album UI', () => {
 
     const wrapper = mountButtons();
     await wrapper.get('[aria-haspopup="menu"]').trigger('click');
-    expect(wrapper.text()).toContain('No collections yet');
+    expect(wrapper.text()).toContain('No albums yet');
 
     await wrapper.get('.picker__item--muted').trigger('click');
     await wrapper.get('.picker__input').setValue('Studio');

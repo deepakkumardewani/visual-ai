@@ -35,7 +35,12 @@ onBeforeUnmount(generateStore.dismissUnsavedNotice);
 </script>
 
 <template>
-  <div data-testid="result-canvas" class="result-canvas tw-w-full tw-bg-canvas">
+  <div
+    data-testid="result-canvas"
+    data-focus-home
+    tabindex="-1"
+    class="result-canvas tw-w-full tw-bg-canvas focus:tw-outline-none focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-accent"
+  >
     <UnsavedResultNotice
       v-if="showUnsavedNotice && unsavedResult"
       :result="unsavedResult"

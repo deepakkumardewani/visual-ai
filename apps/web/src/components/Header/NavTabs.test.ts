@@ -34,7 +34,7 @@ describe('NavTabs', () => {
     return mount(NavTabs, { global: { plugins: [pinia] } });
   };
 
-  it('renders Image, Video, Audio, Tools, Explore, and Assets entries', () => {
+  it('renders Image, Video, Audio, Tools, Explore, and Library entries', () => {
     const wrapper = mountNavTabs();
 
     expect(wrapper.get('[data-testid="nav-tab-create"]').text()).toBe('Image');
@@ -42,7 +42,7 @@ describe('NavTabs', () => {
     expect(wrapper.get('[data-testid="nav-menu-audio"]').text()).toContain('Audio');
     expect(wrapper.get('[data-testid="nav-menu-tools"]').text()).toContain('Tools');
     expect(wrapper.get('[data-testid="nav-tab-explore"]').text()).toBe('Explore');
-    expect(wrapper.get('[data-testid="nav-tab-assets"]').text()).toBe('Assets');
+    expect(wrapper.get('[data-testid="nav-tab-assets"]').text()).toBe('Library');
   });
 
   it('hides Video but keeps Audio and Tools (Soon items) when every flag is off', () => {
@@ -81,7 +81,7 @@ describe('NavTabs', () => {
     expect(push).toHaveBeenCalledWith({ name: APP_SURFACE.EXPLORE });
 
     await wrapper.get('[data-testid="nav-tab-assets"]').trigger('click');
-    expect(push).toHaveBeenCalledWith({ name: APP_SURFACE.ASSETS });
+    expect(push).toHaveBeenCalledWith({ name: APP_SURFACE.LIBRARY });
   });
 
   it('marks the active tab with aria-selected', async () => {
@@ -113,16 +113,16 @@ describe('NavTabs', () => {
     expect(push).toHaveBeenCalledWith({ name: APP_SURFACE.VIDEO });
   });
 
-  it('wraps left from Create to Assets and jumps with Home and End', async () => {
+  it('wraps left from Create to Library and jumps with Home and End', async () => {
     routeName.value = 'create';
     const wrapper = mountNavTabs();
     const createTab = wrapper.get('[data-testid="nav-tab-create"]');
 
     await createTab.trigger('keydown', { key: 'ArrowLeft' });
-    expect(push).toHaveBeenCalledWith({ name: APP_SURFACE.ASSETS });
+    expect(push).toHaveBeenCalledWith({ name: APP_SURFACE.LIBRARY });
 
     await createTab.trigger('keydown', { key: 'End' });
-    expect(push).toHaveBeenCalledWith({ name: APP_SURFACE.ASSETS });
+    expect(push).toHaveBeenCalledWith({ name: APP_SURFACE.LIBRARY });
 
     await createTab.trigger('keydown', { key: 'Home' });
     expect(push).toHaveBeenCalled();
@@ -157,7 +157,7 @@ describe('NavTabs', () => {
   });
 
   it('offsets the slider by one tab width per index', async () => {
-    routeName.value = 'assets';
+    routeName.value = APP_SURFACE.LIBRARY;
     const wrapper = mountNavTabs();
     const style = wrapper.get('.nav-tabs__slider').attributes('style') ?? '';
 
@@ -174,7 +174,7 @@ describe('NavTabs', () => {
   });
 
   it('moves focus along with keyboard selection and wraps at both ends', async () => {
-    routeName.value = 'assets';
+    routeName.value = APP_SURFACE.LIBRARY;
     const wrapper = mount(NavTabs, {
       attachTo: document.body,
       global: { plugins: [createPinia()] },
@@ -187,7 +187,7 @@ describe('NavTabs', () => {
     expect(document.activeElement).toBe(wrapper.get('[data-testid="nav-tab-create"]').element);
 
     await wrapper.get('[data-testid="nav-tab-create"]').trigger('keydown', { key: 'End' });
-    expect(push).toHaveBeenLastCalledWith({ name: APP_SURFACE.ASSETS });
+    expect(push).toHaveBeenLastCalledWith({ name: APP_SURFACE.LIBRARY });
     expect(document.activeElement).toBe(wrapper.get('[data-testid="nav-tab-assets"]').element);
 
     await wrapper.get('[data-testid="nav-tab-assets"]').trigger('keydown', { key: 'ArrowLeft' });

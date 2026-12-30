@@ -25,6 +25,7 @@ import { useAppStore } from '@/stores/app';
 import { usePlayerStore } from '@/stores/player';
 import { useUserStore } from '@/stores/user';
 
+import { LIBRARY_PATH } from '@/utils/dashboardRoutes';
 import { coverSeedOf } from '@/utils/coverArt';
 import { MEDIA_FIXTURE_TRACKS } from '@/utils/mediaFixtures';
 
@@ -51,7 +52,6 @@ const SAVED_TOAST = 'Saved to your Library';
 // Long enough to inspect the success state; the app's own toasts keep their default.
 const SAVED_TOAST_HOLD_MS = 8000;
 const SAVED_TOAST_ACTION = 'Open';
-const LIBRARY_PATH = '/assets';
 const ERROR_MESSAGE = 'Stable Audio timed out while mastering “Night bus, 90 BPM”.';
 
 const route = useRoute();

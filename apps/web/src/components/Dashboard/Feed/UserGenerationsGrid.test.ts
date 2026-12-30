@@ -193,6 +193,23 @@ describe('UserGenerationsGrid', () => {
     expect(useDialogStore().showImageDialog).toBe(false);
   });
 
+  it.each(['Enter', ' '])('leaves "%s" on a tile button to that button', async (key) => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    useUserStore().history = [sample];
+    const wrapper = mount(UserGenerationsGrid, {
+      global: { plugins: [pinia], stubs },
+    });
+    const button = document.createElement('button');
+    wrapper.get('[aria-label^="View image"]').element.append(button);
+
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+    button.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(useDialogStore().showImageDialog).toBe(false);
+  });
+
   it('shows real job progress percent and status', async () => {
     const pinia = createPinia();
     setActivePinia(pinia);

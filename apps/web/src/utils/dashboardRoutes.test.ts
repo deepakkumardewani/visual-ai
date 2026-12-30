@@ -8,6 +8,8 @@ import {
   dashboardRedirectLocation,
   isAppShellRoute,
   isValidFeatureParam,
+  LIBRARY_PATH,
+  libraryRedirectLocation,
   NAV_MENU_GROUPS,
   resolveCreateFeature,
   tabFromRouteName,
@@ -43,10 +45,10 @@ describe('dashboardRoutes', () => {
   });
 
   describe('isAppShellRoute', () => {
-    it('is true for create, explore, and assets', () => {
+    it('is true for create, explore, and library', () => {
       expect(isAppShellRoute({ name: APP_SURFACE.CREATE })).toBe(true);
       expect(isAppShellRoute({ name: APP_SURFACE.EXPLORE })).toBe(true);
-      expect(isAppShellRoute({ name: APP_SURFACE.ASSETS })).toBe(true);
+      expect(isAppShellRoute({ name: APP_SURFACE.LIBRARY })).toBe(true);
     });
 
     it('is false for other route names', () => {
@@ -59,7 +61,7 @@ describe('dashboardRoutes', () => {
     it('maps shell surfaces to historic tab numbers', () => {
       expect(tabFromRouteName(APP_SURFACE.CREATE)).toBe(APP_SURFACE_TAB.create);
       expect(tabFromRouteName(APP_SURFACE.EXPLORE)).toBe(APP_SURFACE_TAB.explore);
-      expect(tabFromRouteName(APP_SURFACE.ASSETS)).toBe(APP_SURFACE_TAB.assets);
+      expect(tabFromRouteName(APP_SURFACE.LIBRARY)).toBe(APP_SURFACE_TAB.library);
       expect(tabFromRouteName(APP_SURFACE.CREATE)).toBe(1);
     });
 
@@ -144,6 +146,25 @@ describe('dashboardRoutes', () => {
         path: '/create',
         query: {},
         hash: undefined,
+      });
+    });
+  });
+
+  describe('libraryRedirectLocation', () => {
+    it('sends a bare legacy path to /library', () => {
+      expect(LIBRARY_PATH).toBe('/library');
+      expect(libraryRedirectLocation({ query: {} })).toEqual({
+        path: '/library',
+        query: {},
+        hash: undefined,
+      });
+    });
+
+    it('preserves the query and hash', () => {
+      expect(libraryRedirectLocation({ query: { x: '1' }, hash: '#h' })).toEqual({
+        path: '/library',
+        query: { x: '1' },
+        hash: '#h',
       });
     });
   });

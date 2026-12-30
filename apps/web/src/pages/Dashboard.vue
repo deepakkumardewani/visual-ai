@@ -21,7 +21,7 @@ import DashboardShell from '@/components/Dashboard/DashboardShell.vue';
 import MobileSettingsSheet from '@/components/Dashboard/MobileSettingsSheet.vue';
 import ExploreFeed from '@/components/Dashboard/Feed/ExploreFeed.vue';
 import DashboardSidebar from '@/components/Dashboard/Sidebar/DashboardSidebar.vue';
-import History from '@/components/History/History.vue';
+import LibraryPage from '@/components/Library/LibraryPage.vue';
 import SignupDialog from '@/components/Dialogs/SignupDialog.vue';
 
 import { faSliders } from '@/plugins/icons';
@@ -32,7 +32,11 @@ import {
   resolveCreateFeature,
   tabFromRouteName,
 } from '@/utils/dashboardRoutes';
-import { CREATE_LAYOUT_SM, HEIGHT_BELOW_HEADER_CLASS } from '@/utils/layout';
+import {
+  CREATE_LAYOUT_SM,
+  HEIGHT_BELOW_HEADER_ABOVE_PLAYER_CLASS,
+  HEIGHT_BELOW_HEADER_CLASS,
+} from '@/utils/layout';
 
 const appStore = useAppStore();
 const { tab, feature } = storeToRefs(appStore);
@@ -73,9 +77,17 @@ watch(
   { immediate: true },
 );
 
-usePageSeo(() => ({
+const CREATE_SEO = {
   title: 'Create with Visual AI',
   description: 'Generate, upscale, colorize, and restore images in the Visual AI studio.',
+};
+const LIBRARY_SEO = {
+  title: 'Library',
+  description: 'Every image, video, song, track and voice clip you made with Visual AI.',
+};
+
+usePageSeo(() => ({
+  ...(route.name === APP_SURFACE.LIBRARY ? LIBRARY_SEO : CREATE_SEO),
   path: route.path,
   robots: 'noindex, follow',
 }));
@@ -144,11 +156,11 @@ usePageSeo(() => ({
   </div>
 
   <div
-    v-show="tab === APP_SURFACE_TAB.assets"
+    v-show="tab === APP_SURFACE_TAB.library"
     data-testid="dashboard-assets-panel"
-    :class="HEIGHT_BELOW_HEADER_CLASS"
+    :class="HEIGHT_BELOW_HEADER_ABOVE_PLAYER_CLASS"
     class="tw-overflow-y-auto tw-bg-canvas no-scrollbar"
   >
-    <History />
+    <LibraryPage v-if="tab === APP_SURFACE_TAB.library" />
   </div>
 </template>

@@ -12,7 +12,8 @@ import { useReducedMotion } from '@/composables/useReducedMotion';
 import { useAppStore } from '@/stores/app';
 import { usePlayerStore } from '@/stores/player';
 
-const LIBRARY_PATH = '/assets';
+import { LIBRARY_PATH } from '@/utils/dashboardRoutes';
+
 /** Sliders, radios and file inputs are left out: nobody loses their place in those. */
 const TEXT_FIELD_SELECTOR =
   'textarea, [contenteditable="true"], input:not([type="range"], [type="radio"], [type="checkbox"], [type="file"])';

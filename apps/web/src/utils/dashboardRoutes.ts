@@ -10,7 +10,7 @@ import { FEATURES } from '@/utils/constants';
 export const APP_SURFACE = {
   CREATE: 'create',
   EXPLORE: 'explore',
-  ASSETS: 'assets',
+  LIBRARY: 'library',
   VIDEO: 'video',
   AUDIO_SONG: 'audio-song',
   AUDIO_MUSIC: 'audio-music',
@@ -24,6 +24,9 @@ export const APP_SURFACE = {
 } as const;
 
 export type AppSurfaceName = (typeof APP_SURFACE)[keyof typeof APP_SURFACE];
+
+/** Path of the Library surface, for links that don't go through the route name. */
+export const LIBRARY_PATH = '/library';
 
 /** Surfaces behind a feature flag; every other surface is always on. */
 export const SURFACE_FLAG: Partial<Record<AppSurfaceName, FeatureFlagKey>> = {
@@ -41,7 +44,7 @@ export const SURFACE_FLAG: Partial<Record<AppSurfaceName, FeatureFlagKey>> = {
 export const APP_SURFACE_TAB = {
   [APP_SURFACE.CREATE]: 1,
   [APP_SURFACE.EXPLORE]: 2,
-  [APP_SURFACE.ASSETS]: 3,
+  [APP_SURFACE.LIBRARY]: 3,
   [APP_SURFACE.VIDEO]: 4,
   audio: 5,
   tools: 6,
@@ -176,7 +179,7 @@ const APP_SURFACE_NAMES: ReadonlySet<unknown> = new Set(Object.values(APP_SURFAC
 const ROUTE_TAB_BY_NAME: ReadonlyMap<unknown, number> = new Map<unknown, number>([
   [APP_SURFACE.CREATE, APP_SURFACE_TAB.create],
   [APP_SURFACE.EXPLORE, APP_SURFACE_TAB.explore],
-  [APP_SURFACE.ASSETS, APP_SURFACE_TAB.assets],
+  [APP_SURFACE.LIBRARY, APP_SURFACE_TAB.library],
   [APP_SURFACE.VIDEO, APP_SURFACE_TAB.video],
   ...NAV_MENU_GROUPS.flatMap((group): [unknown, number][] =>
     group.items.map((item) => [item.routeName, group.tab]),
@@ -249,4 +252,9 @@ export function dashboardRedirectLocation(to: { query: LocationQuery; hash?: str
     query: nextQuery,
     hash: to.hash,
   };
+}
+
+/** Redirect the retired `/assets` URL to the Library, keeping the query and hash. */
+export function libraryRedirectLocation(to: { query: LocationQuery; hash?: string }) {
+  return { path: LIBRARY_PATH, query: to.query, hash: to.hash };
 }

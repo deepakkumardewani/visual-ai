@@ -179,7 +179,7 @@ function toggleFeatureType(id: string) {
   padding: 0 0.875rem;
   border: 1px solid rgb(var(--tw-hairline));
   background: rgb(var(--tw-surface-1));
-  transition: border-color 0.15s ease;
+  transition: border-color 0.15s var(--tw-ease-out-expo);
 
   &:hover {
     border-color: rgb(var(--tw-accent) / 0.4);
@@ -200,9 +200,9 @@ function toggleFeatureType(id: string) {
 /* Press feedback for the Type and Size triggers, which the Popover primitive styles. */
 .filter-bar :deep(button[aria-haspopup]) {
   transition:
-    transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 150ms ease,
-    background-color 150ms ease;
+    transform 150ms var(--tw-ease-out-expo),
+    border-color 150ms var(--tw-ease-out-expo),
+    background-color 150ms var(--tw-ease-out-expo);
 
   &:active {
     transform: scale(0.98);
@@ -247,7 +247,7 @@ function toggleFeatureType(id: string) {
   font-size: 0.875rem;
   color: rgb(var(--tw-ink));
   text-align: left;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s var(--tw-ease-out-expo);
 
   &:hover,
   &:focus-visible {

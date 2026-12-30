@@ -22,3 +22,10 @@ export const APP_HEADER_HEIGHT_VAR = '--app-header-h';
  * `APP_HEADER_HEIGHT_VAR` property that AppHeader publishes from `HEADER_BAR_PX` / measurement.
  */
 export const HEIGHT_BELOW_HEADER_CLASS = 'tw-h-[calc(100dvh-var(--app-header-h,64px))]';
+
+/**
+ * Same panel, ending above the bottom player. App already pads the page by the player's height, so a
+ * full-height panel would make the document itself scroll and slide under the fixed header.
+ */
+export const HEIGHT_BELOW_HEADER_ABOVE_PLAYER_CLASS =
+  'tw-h-[calc(100dvh-var(--app-header-h,64px)-var(--tw-player-offset,0px))]';

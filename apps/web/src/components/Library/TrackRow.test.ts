@@ -370,8 +370,8 @@ describe('TrackRow', () => {
     await wrapper.get('[data-testid="track-row-favorite"]').trigger('click');
     expect(wrapper.emitted('favorite')).toEqual([[asset, true]]);
     expect(play).not.toHaveBeenCalled();
-    await wrapper.get('svg[class*="track-row-heart-pop"]').trigger('animationend');
-    expect(wrapper.find('svg[class*="track-row-heart-pop"]').exists()).toBe(false);
+    await wrapper.get('svg[class*="heart-pop"]').trigger('animationend');
+    expect(wrapper.find('svg[class*="heart-pop"]').exists()).toBe(false);
   });
 
   it('emits favorite false for an already favorite asset', async () => {

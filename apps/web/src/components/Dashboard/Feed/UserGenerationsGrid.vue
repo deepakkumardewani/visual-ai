@@ -371,7 +371,7 @@ function handleRemix(prompt: string) {
                 :class="[{ checkerboard: isTransparentResult(item) }, imageCard]"
                 :aria-label="`View image ${index + 1} of ${item.images.length}: ${rowTitle(item).slice(0, 60)}`"
                 @click="showImage(item)"
-                @keydown="onTileKeydown($event, item)"
+                @keydown.self="onTileKeydown($event, item)"
               >
                 <SafeImage
                   :src="thumbUrl(getImageUrl(item, img))"

@@ -464,7 +464,7 @@ test.describe('video studio', () => {
     await stubSavedAudioAsset(page);
 
     await page.getByTestId('nav-tab-assets').click();
-    await expect(page).toHaveURL(/\/assets$/);
+    await expect(page).toHaveURL(/\/library$/);
     await page.getByRole('button', { name: `Play ${STUB_ASSET_TITLE}`, exact: true }).click();
     const miniPlayer = page.getByTestId('mini-player');
     await expect(miniPlayer.getByTestId('play-button')).toHaveAttribute('data-state', 'playing');

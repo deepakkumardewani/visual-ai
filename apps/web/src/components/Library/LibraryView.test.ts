@@ -14,7 +14,8 @@ import { makeImageObject } from '@/test/imageFixtures';
 import LibraryView from './LibraryView.vue';
 import { presetChipOf, toVisualAsset } from './libraryView';
 
-const authState = reactive({ isSignedIn: true });
+/** Undefined until Clerk has loaded, like the real store. */
+const authState = reactive<{ isSignedIn: boolean | undefined }>({ isSignedIn: true });
 const handoffOpen = vi.fn();
 const openEditor = vi.fn();
 
@@ -23,6 +24,7 @@ vi.mock('@/stores/auth', () => ({ useAuthStore: () => authState }));
 const imageHelpers = vi.hoisted(() => ({
   toggleImageFavorite: vi.fn(),
   deleteImageObject: vi.fn(),
+  downloadItemImage: vi.fn(),
 }));
 vi.mock('@/utils/helpers', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/utils/helpers')>()),
@@ -193,6 +195,114 @@ describe('LibraryView', () => {
     expect(useHistoryStore().loadMedia).toHaveBeenCalledTimes(1);
   });
 
+  it('stays loading on the page, with no total, until sign-in is known', async () => {
+    authState.isSignedIn = undefined;
+    const wrapper = mountView({ page: true });
+    const count = () => wrapper.find('[data-testid="library-count"]');
+    expect(wrapper.attributes('data-state')).toBe('loading');
+    expect(count().exists()).toBe(false);
+
+    authState.isSignedIn = true;
+    await nextTick();
+    expect(wrapper.attributes('data-state')).toBe('loading');
+    expect(count().exists()).toBe(false);
+
+    seed([makeAudio()]);
+    useUserStore().isReady = true;
+    await nextTick();
+    expect(wrapper.attributes('data-state')).toBe('list');
+    expect(count().text()).toBe('1 thing you made');
+  });
+
+  describe('images listed while audio and video still load', () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const pendingRows = '[data-testid="library-pending-rows"]';
+    const pendingLabel = '[data-testid="library-pending-label"]';
+    const announcer = '[data-testid="library-announcer"]';
+
+    beforeEach(() => {
+      useHistoryStore().isMediaLoading = true;
+      const user = useUserStore();
+      user.isReady = true;
+      user.history = [
+        makeImageObject({ _id: 'img-today', createdAt: new Date().toISOString() }),
+        makeImageObject({
+          _id: 'img-old',
+          createdAt: new Date(Date.now() - 9 * DAY).toISOString(),
+        }),
+      ];
+    });
+
+    it('says so, holds the first day open and shows no partial counts', () => {
+      const wrapper = mountView({ page: true });
+
+      expect(wrapper.attributes('data-state')).toBe('list');
+      const groups = wrapper.findAll('[data-testid="library-group"]');
+      expect(groups.map((group) => group.find(pendingRows).exists())).toEqual([true, false]);
+      expect(groups.map((group) => group.find(pendingLabel).exists())).toEqual([true, false]);
+      expect(wrapper.get('[role="tabpanel"]').attributes('aria-busy')).toBe('true');
+      expect(wrapper.get(announcer).text()).toBe('Loading your library');
+      expect(wrapper.text()).not.toMatch(/\d+ visuals?/);
+      expect(wrapper.find('[data-testid="library-count"]').exists()).toBe(false);
+    });
+
+    it('swaps the placeholders for the rows and keeps the images in place', async () => {
+      const wrapper = mountView({ page: true });
+      const image = wrapper.get('[data-asset-id="img-today"]').element;
+
+      seed([makeAudio({ createdAt: new Date().toISOString() })]);
+      useHistoryStore().isMediaLoading = false;
+      await nextTick();
+      await nextTick();
+
+      expect(wrapper.find(pendingRows).exists()).toBe(false);
+      expect(wrapper.find(pendingLabel).exists()).toBe(false);
+      expect(wrapper.findAll('[data-testid="track-row"]')).toHaveLength(1);
+      expect(wrapper.get('[data-asset-id="img-today"]').element).toBe(image);
+      expect(wrapper.get('[role="tabpanel"]').attributes('aria-busy')).toBeUndefined();
+      expect(wrapper.get(announcer).text()).toBe('');
+      expect(wrapper.text()).toContain('1 visual · 1 audio');
+    });
+
+    it('drops the placeholders when there is no audio or video', async () => {
+      const wrapper = mountView({ page: true });
+      useHistoryStore().isMediaLoading = false;
+      await nextTick();
+      expect(wrapper.find(pendingRows).exists()).toBe(false);
+      expect(wrapper.get('[data-testid="library-count"]').text()).toBe('2 things you made');
+    });
+
+    it.each([
+      ['the Images tab', { query: { tab: 'images' as const } }],
+      ['an open album', { albumImageIds: new Set(['img-today']) }],
+    ])('keeps the label but adds no audio rows on %s', (_place, props) => {
+      const wrapper = mountView({ page: true, ...props });
+      expect(wrapper.find(pendingLabel).exists()).toBe(true);
+      expect(wrapper.find(pendingRows).exists()).toBe(false);
+    });
+
+    it('leaves later pages to Load more', () => {
+      seed([makeAudio()]);
+      const wrapper = mountView({ page: true });
+      expect(wrapper.find(pendingLabel).exists()).toBe(false);
+      expect(wrapper.find(pendingRows).exists()).toBe(false);
+    });
+
+    it('changes nothing in a studio pane', () => {
+      const wrapper = mountView({ compact: true });
+      expect(wrapper.attributes('data-state')).toBe('list');
+      expect(wrapper.find(pendingRows).exists()).toBe(false);
+      expect(wrapper.get(announcer).text()).toBe('');
+    });
+  });
+
+  it('shows signed-out visitors the empty page, not a loading one', () => {
+    authState.isSignedIn = false;
+    const wrapper = mountView({ page: true });
+    expect(wrapper.attributes('data-state')).toBe('empty');
+    expect(wrapper.get('[data-testid="library-count"]').text()).toBe('0 things you made');
+  });
+
   it('does not reload when media is already loaded', () => {
     seed([makeAudio()]);
     mountView();
@@ -224,6 +334,17 @@ describe('LibraryView', () => {
     const wrapper = mountView();
     expect(wrapper.attributes('data-state')).toBe('empty');
     expect(wrapper.find('[data-testid="library-empty"]').exists()).toBe(true);
+  });
+
+  it.each([
+    ['all', 'songs', 'No songs on the shelf yet.', 'Make a song'],
+    ['all', 'all', 'Nothing on the shelf yet.', 'Make an image'],
+    ['song', 'all', 'No songs on the shelf yet.', 'Make a song'],
+  ])('words the empty %s library on the %s tab for that type', (preset, type, heading, action) => {
+    const wrapper = mountView({ preset, query: { tab: type } });
+    const empty = wrapper.get('[data-testid="library-empty"]').text();
+    expect(empty).toContain(heading);
+    expect(empty).toContain(action);
   });
 
   it('lists audio as rows and visuals as a grid, with the count', () => {
@@ -318,14 +439,19 @@ describe('LibraryView', () => {
     },
   );
 
-  it('sorts via the select', async () => {
+  it('sorts via the sort list', async () => {
     seed([makeAudio({ title: 'B' }), makeAudio({ title: 'A' })]);
     const wrapper = mountView();
-    const select = wrapper.get('[data-testid="library-sort"]');
-    expect(wrapper.findAll('option').map((option) => option.text())).toContain('Title A-Z');
-    await select.setValue('title');
+    const trigger = wrapper.get('[data-testid="library-sort"]');
+    await trigger.trigger('click');
+    const option = document.body.querySelector<HTMLElement>('[data-testid="library-sort-title"]');
+    expect(option?.textContent?.trim()).toBe('Title A-Z');
+    option?.click();
+    await flushPromises();
     const titles = wrapper.findAll('[data-testid="track-row-title"]').map((title) => title.text());
     expect(titles).toEqual(['A', 'B']);
+    expect(trigger.attributes('aria-label')).toBe('Sort: Title A-Z');
+    wrapper.unmount();
   });
 
   it('favorites a row through the store', async () => {
@@ -444,11 +570,40 @@ describe('LibraryView', () => {
       expect(play.mock.calls[0]![0]!.id).toBe(asset.id);
     });
 
-    it.each(['open', 'rename', 'reuse'] as const)('re-emits %s to the host', async (action) => {
+    it.each(['open', 'reuse'] as const)('re-emits %s to the host', async (action) => {
       const asset = makeAudio();
       const wrapper = await openMenuFor(asset);
       wrapper.getComponent(RowMenuStub).vm.$emit('action', action, asset);
       expect(wrapper.emitted(action)![0]).toEqual([asset]);
+    });
+
+    it('renames in place, saving the trimmed title through the store', async () => {
+      const asset = makeAudio({ title: 'Old' });
+      const rename = vi.spyOn(useHistoryStore(), 'renameMedia').mockResolvedValue(true);
+      const wrapper = await openMenuFor(asset);
+      wrapper.getComponent(RowMenuStub).vm.$emit('action', 'rename', asset);
+      await nextTick();
+      const field = wrapper.get('[data-asset-id] input');
+      await field.setValue('  New name ');
+      await field.trigger('keydown', { key: 'Enter' });
+      await flushPromises();
+      expect(rename).toHaveBeenCalledExactlyOnceWith(asset.id, 'New name');
+      expect(wrapper.get('[data-testid="library-announcer"]').text()).toBe('Renamed to New name');
+    });
+
+    it('renames a video from its card menu', async () => {
+      const asset = makeVisual({ title: 'Old clip' });
+      const rename = vi.spyOn(useHistoryStore(), 'renameMedia').mockResolvedValue(true);
+      seed([asset]);
+      const wrapper = mountView();
+      await wrapper.get('[data-testid="visual-grid-more"]').trigger('click');
+      wrapper.getComponent(RowMenuStub).vm.$emit('action', 'rename', asset);
+      await nextTick();
+      const field = wrapper.get('[data-testid="inline-rename-input"]');
+      await field.setValue('New clip');
+      await field.trigger('keydown', { key: 'Enter' });
+      await flushPromises();
+      expect(rename).toHaveBeenCalledExactlyOnceWith(asset.id, 'New clip');
     });
 
     it('favorites from the menu by flipping the current state', async () => {
@@ -544,6 +699,20 @@ describe('LibraryView', () => {
       expect(link.download).toBe(asset.title);
       expect(link.href).toBe(asset.url);
       expect(link.rel).toBe('noopener');
+      click.mockRestore();
+    });
+
+    it('downloads an image through the plan-aware helper, never its original url', async () => {
+      const image = makeImageObject({ _id: 'legacy-1' });
+      useUserStore().history = [image];
+      imageHelpers.downloadItemImage.mockResolvedValue(true);
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+      const asset = makeAudio({ id: 'legacy-1', type: 'image', feature: FeatureType.IMAGE });
+      const wrapper = mountView();
+      await wrapper.get('[data-testid="visual-grid-more"]').trigger('click');
+      wrapper.getComponent(RowMenuStub).vm.$emit('action', 'download', asset);
+      expect(imageHelpers.downloadItemImage).toHaveBeenCalledWith(undefined, image, 0);
+      expect(click).not.toHaveBeenCalled();
       click.mockRestore();
     });
 

@@ -1,6 +1,6 @@
-import { useEventSource } from '@vueuse/core';
+import { tryOnScopeDispose, useEventSource } from '@vueuse/core';
 import { v4 as uuidv4 } from 'uuid';
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 import type { JobStatus, MediaAssetDto, MediaJobStage, NoChargeReason } from '@visual-ai/shared';
 
@@ -272,7 +272,8 @@ export function useMediaJob() {
     state.value = { phase: 'idle' };
   }
 
-  onBeforeUnmount(stopListening);
+  // The caller's scope owns the stream: a component's, or a studio session that outlives it.
+  tryOnScopeDispose(stopListening);
 
   return { state, isBusy, submit, retry, reset };
 }

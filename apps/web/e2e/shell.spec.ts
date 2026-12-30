@@ -46,10 +46,10 @@ test.describe('App shell', () => {
       await expect(page.getByTestId('feature-select-trigger')).toContainText('Image Upscaler');
     });
 
-    await test.step('open Assets from studio navigation', async () => {
+    await test.step('open Library from studio navigation', async () => {
       await page.getByTestId('nav-tab-assets').click();
-      await expect(page).toHaveURL(/\/assets/);
-      await expect(page.getByRole('tab', { name: 'Assets', selected: true })).toBeVisible();
+      await expect(page).toHaveURL(/\/library/);
+      await expect(page.getByRole('tab', { name: 'Library', selected: true })).toBeVisible();
     });
   });
 

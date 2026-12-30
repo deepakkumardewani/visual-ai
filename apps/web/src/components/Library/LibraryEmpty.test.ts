@@ -76,6 +76,12 @@ describe('LibraryEmpty', () => {
       );
     });
 
+    it('gives each example on the All tab the artwork of its own kind', () => {
+      const wrapper = mountEmpty({ state: 'empty', tab: 'all' });
+      const hasCover = wrapper.findAll('ul li').map((row) => row.find('img').exists());
+      expect(hasCover).toEqual([false, true, true]);
+    });
+
     it('labels the section with the heading and keeps the sleeves decorative', () => {
       const wrapper = mountEmpty({ state: 'empty', tab: 'videos' });
       expect(wrapper.get('[data-testid="library-empty"]').attributes('aria-label')).toBe(
@@ -108,6 +114,23 @@ describe('LibraryEmpty', () => {
         elsewhere: { label: 'Songs', count: 3 },
       });
       expect(many.text()).toContain('which has 3 matches.');
+    });
+
+    it.each([
+      ['', true, 'Show everything'],
+      ['monsoon', true, 'Clear search and filter'],
+      ['monsoon', false, 'Clear search'],
+    ])('for query "%s" with Favorites %s offers "%s"', async (query, favoritesOnly, label) => {
+      const wrapper = mountEmpty({ state: 'no-results', tab: 'songs', query, favoritesOnly });
+      const button = wrapper.get('[data-testid="library-clear-search"]');
+      expect(button.text()).toBe(label);
+      await button.trigger('click');
+      expect(wrapper.emitted('clear-search')).toHaveLength(1);
+    });
+
+    it('offers nothing to clear without a search or Favorites', () => {
+      const wrapper = mountEmpty({ state: 'no-results', tab: 'songs' });
+      expect(wrapper.find('[data-testid="library-clear-search"]').exists()).toBe(false);
     });
 
     it('emits clear-search and, when offered, search-all', async () => {

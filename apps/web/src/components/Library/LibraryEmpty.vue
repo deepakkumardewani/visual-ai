@@ -10,10 +10,13 @@ import {
   LOADING_TILES,
   LOADING_ROWS,
   COMPACT_LOADING_ROWS,
+  loadingFadeClass,
 } from './libraryEmpty';
 import { computed } from 'vue';
 
 import CoverArt from '@/components/Audio/CoverArt.vue';
+
+import LibraryLoadingLabel from './LibraryLoadingLabel.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -29,6 +32,8 @@ const props = withDefaults(
     canSearchAll?: boolean;
     /** What the host's search really covers, when that differs from the tab's default. */
     searchedFields?: string;
+    /** The Favorites filter is on, which can be what empties the list. */
+    favoritesOnly?: boolean;
   }>(),
   {
     compact: false,
@@ -36,6 +41,7 @@ const props = withDefaults(
     elsewhere: null,
     canSearchAll: false,
     searchedFields: undefined,
+    favoritesOnly: false,
   },
 );
 
@@ -48,11 +54,20 @@ const loadingRows = computed(() => (props.compact ? COMPACT_LOADING_ROWS : LOADI
 
 const hasQuery = computed(() => props.query.trim().length > 0);
 /** Without a search the list is empty because of the type filters, so say that instead. */
-const noResultsHeading = computed(() =>
-  hasQuery.value ? `Nothing matches “${props.query}”` : `No ${copy.value.noun} fit these filters`,
-);
+const noResultsHeading = computed(() => {
+  if (hasQuery.value) return `Nothing matches “${props.query}”`;
+  if (props.favoritesOnly) return `No favorite ${copy.value.noun} yet`;
+  return `No ${copy.value.noun} fit these filters`;
+});
+const clearLabel = computed(() => {
+  if (!props.favoritesOnly) return 'Clear search';
+  return hasQuery.value ? 'Clear search and filter' : 'Show everything';
+});
 
 const noResultsBody = computed(() => {
+  if (!hasQuery.value && props.favoritesOnly) {
+    return 'Press the heart on anything you want to find again quickly.';
+  }
   if (!hasQuery.value) return 'Clear the type filter to see them all again.';
   const base = `No ${copy.value.noun} have that in the ${props.searchedFields ?? copy.value.fields}.`;
   const hint = props.elsewhere;
@@ -61,19 +76,13 @@ const noResultsBody = computed(() => {
   return `${base} It might be in ${hint.label}, which has ${hint.count} ${unit}.`;
 });
 
-/** Each step down the page is a little fainter, so the placeholder reads as "arriving". */
-function fade(index: number): string {
-  return ['tw-opacity-100', 'tw-opacity-80', 'tw-opacity-60', 'tw-opacity-45', 'tw-opacity-30'][
-    Math.min(index, 4)
-  ];
-}
-
-function ghostTrack(index: number) {
-  return {
-    id: `ghost-${props.tab}-${index}`,
-    prompt: copy.value.shelf[index]?.title ?? '',
-  };
-}
+const shelf = computed(() =>
+  copy.value.shelf.map((sleeve, index) => ({
+    ...sleeve,
+    kind: sleeve.kind ?? copy.value.kind,
+    track: { id: `ghost-${props.tab}-${index}`, prompt: sleeve.title },
+  })),
+);
 
 const BUTTON_MOTION =
   'tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo hover:-tw-translate-y-px active:tw-scale-[0.97] motion-reduce:tw-transition-none motion-reduce:hover:tw-translate-y-0 motion-reduce:active:tw-scale-100';
@@ -88,22 +97,8 @@ const BUTTON_MOTION =
     class="tw-flex tw-flex-col"
     :class="compact ? 'tw-gap-2' : 'tw-gap-3'"
   >
-    <p
-      class="tw-m-0 tw-mb-2 tw-flex tw-items-center tw-gap-2 tw-text-[0.8125rem] tw-text-ink-muted"
-    >
-      <svg
-        class="tw-size-4"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.75"
-        stroke-linecap="round"
-        aria-hidden="true"
-      >
-        <circle cx="12" cy="12" r="8.5" />
-        <path d="M12 7.5V12l3 2" />
-      </svg>
-      Loading your library
+    <p class="tw-m-0 tw-mb-2 tw-flex tw-text-[0.8125rem]">
+      <LibraryLoadingLabel />
     </p>
     <div v-if="showTiles" class="tw-mb-2 tw-grid tw-grid-cols-2 tw-gap-3 md:tw-grid-cols-5">
       <span
@@ -111,7 +106,7 @@ const BUTTON_MOTION =
         :key="`tile-${index}`"
         aria-hidden="true"
         class="tw-aspect-square tw-rounded-card tw-bg-surface-2"
-        :class="[fade(index - 1), { 'tw-hidden md:tw-block': index > 2 }]"
+        :class="[loadingFadeClass(index - 1), { 'tw-hidden md:tw-block': index > 2 }]"
       />
     </div>
     <span
@@ -119,7 +114,7 @@ const BUTTON_MOTION =
       :key="`row-${index}`"
       aria-hidden="true"
       class="tw-block tw-h-[4.25rem] tw-rounded-[0.875rem] tw-bg-surface-2"
-      :class="fade(index - 1)"
+      :class="loadingFadeClass(index - 1)"
     />
   </div>
 
@@ -129,7 +124,9 @@ const BUTTON_MOTION =
     :aria-label="copy.heading"
     class="tw-grid tw-items-center tw-gap-8"
     :class="
-      compact ? 'tw-py-6' : 'tw-py-8 md:tw-grid-cols-2 md:tw-gap-12 md:tw-px-[8%] md:tw-py-12'
+      compact
+        ? 'tw-py-6'
+        : 'tw-mx-auto tw-w-full tw-max-w-[61.25rem] tw-py-8 md:tw-grid-cols-2 md:tw-gap-12 md:tw-py-12'
     "
   >
     <div class="tw-flex tw-flex-col tw-items-start">
@@ -176,7 +173,7 @@ const BUTTON_MOTION =
 
     <ul class="tw-m-0 tw-flex tw-list-none tw-flex-col tw-gap-2.5 tw-p-0" aria-hidden="true">
       <li
-        v-for="(sleeve, index) in copy.shelf"
+        v-for="(sleeve, index) in shelf"
         :key="sleeve.title"
         class="tw-flex tw-items-center tw-gap-3.5 tw-rounded-card tw-bg-canvas tw-p-2 tw-ring-1 tw-ring-inset tw-ring-hairline"
         :class="[
@@ -184,7 +181,7 @@ const BUTTON_MOTION =
           ['tw-opacity-100', 'tw-opacity-80', 'tw-opacity-55'][index],
         ]"
       >
-        <CoverArt v-if="copy.kind" :track="ghostTrack(index)" :kind="copy.kind" size="player" />
+        <CoverArt v-if="sleeve.kind" :track="sleeve.track" :kind="sleeve.kind" size="player" />
         <span
           v-else
           class="tw-grid tw-size-12 tw-flex-none tw-place-items-center tw-rounded-chip tw-bg-surface-2 tw-text-ink-faint"
@@ -250,7 +247,7 @@ const BUTTON_MOTION =
     </p>
     <div class="tw-mt-5 tw-flex tw-flex-wrap tw-justify-center tw-gap-2">
       <button
-        v-if="hasQuery"
+        v-if="hasQuery || favoritesOnly"
         type="button"
         data-testid="library-clear-search"
         class="tw-relative tw-isolate tw-inline-flex tw-h-11 tw-items-center tw-gap-2 tw-rounded-full tw-border-0 tw-bg-transparent tw-px-4 tw-text-sm tw-font-semibold tw-text-ink-primary tw-ring-1 tw-ring-inset tw-ring-hairline before:tw-absolute before:tw-inset-0 before:-tw-z-10 before:tw-rounded-[inherit] before:tw-bg-surface-2 before:tw-opacity-0 before:tw-transition-opacity before:tw-duration-studio-fast before:tw-ease-studio-out-expo before:tw-content-[''] hover:before:tw-opacity-100 motion-reduce:before:tw-duration-fast focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent"
@@ -268,7 +265,7 @@ const BUTTON_MOTION =
         >
           <path d="M6 6l12 12M18 6 6 18" />
         </svg>
-        Clear search
+        {{ clearLabel }}
       </button>
       <button
         v-if="canSearchAll"

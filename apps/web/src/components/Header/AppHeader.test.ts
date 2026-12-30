@@ -328,8 +328,8 @@ describe('AppHeader', () => {
       }
     });
 
-    it('hides the feature select on Explore and Assets at all widths', () => {
-      for (const name of ['explore', 'assets']) {
+    it('hides the feature select on Explore and Library at all widths', () => {
+      for (const name of ['explore', 'library']) {
         for (const wide of [true, false]) {
           routeNameRef.value = name;
           routePathRef.value = `/${name}`;

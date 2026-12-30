@@ -10,6 +10,8 @@ export type LibraryEmptyCopyId = HistoryChipId | 'favorites';
 export interface ShelfSleeve {
   title: string;
   detail: string;
+  /** Set where the shelf mixes types (All); otherwise the tab's own kind applies. */
+  kind?: CoverKind;
 }
 
 export interface EmptyCopy {
@@ -37,8 +39,8 @@ export const EMPTY_COPY: Record<LibraryEmptyCopyId, EmptyCopy> = {
     kind: null,
     shelf: [
       { title: 'A street market at dusk', detail: 'Image · from one sentence' },
-      { title: 'Rain on a tin roof, looped', detail: 'Music · pick a mood' },
-      { title: 'A birthday song for Meher', detail: 'Song · lyrics optional' },
+      { title: 'Rain on a tin roof, looped', detail: 'Music · pick a mood', kind: 'music' },
+      { title: 'A birthday song for Meher', detail: 'Song · lyrics optional', kind: 'song' },
     ],
     noun: 'items',
     fields: 'titles, prompts or lyrics',
@@ -140,9 +142,30 @@ export const EMPTY_COPY: Record<LibraryEmptyCopyId, EmptyCopy> = {
 export const LOADING_TILES = 5;
 export const LOADING_ROWS = 4;
 export const COMPACT_LOADING_ROWS = 5;
+export const LIBRARY_LOADING_LABEL = 'Loading your library';
+
+const LOADING_FADE_CLASSES = [
+  'tw-opacity-100',
+  'tw-opacity-80',
+  'tw-opacity-60',
+  'tw-opacity-45',
+  'tw-opacity-30',
+] as const;
+
+/** Each step down the page is a little fainter, so the placeholder reads as "arriving". */
+export function loadingFadeClass(index: number): string {
+  return LOADING_FADE_CLASSES[Math.min(index, LOADING_FADE_CLASSES.length - 1)];
+}
 
 /** One wording for a failed library load, shared by every host of the library list. */
 export const LIBRARY_LOAD_ERROR = {
   heading: 'Your library didn’t load.',
   message: 'We couldn’t reach the server. Nothing was changed, and your credits are as they were.',
+} as const;
+
+/** A later page failed: the list shown so far is real, but it may not be everything. */
+export const LIBRARY_MORE_ERROR = {
+  heading: 'The rest of your library didn’t load.',
+  message: 'There may be more to show here. Your saved items are safe.',
+  inline: 'Couldn’t load more of your library.',
 } as const;

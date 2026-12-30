@@ -39,13 +39,13 @@ import { useUnsavedResultsStore } from '@/stores/unsavedResults';
 import { useUserStore } from '@/stores/user';
 import { FeatureType } from '@/types';
 
+import { LIBRARY_PATH } from '@/utils/dashboardRoutes';
 import { BELOW_SM_QUERY, BREAKPOINT } from '@/utils/layout';
 import { MODELS } from '@/utils/models';
 
 const SKETCH_MODEL_KEYS = ['NANO_BANANA_2', 'SEEDREAM_4', 'FLUX_KONTEXT_MAX'] as const;
 const STUDIO = 'tools';
 const LAYOUT_ID = 'sketch';
-const LIBRARY_PATH = '/assets';
 const DRAW_FIRST_REASON = 'Draw something first.';
 const UPLOAD_FIRST_REASON = 'Add an image of your sketch first.';
 const PREPARING_REASON = 'Wait for your image to finish loading.';

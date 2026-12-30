@@ -162,6 +162,71 @@ describe('TrackDetailPanel', () => {
     expect(wrapper.get('h3').attributes('id')).toBe(`track-detail-${asset.id}`);
   });
 
+  describe('bringing the heading into view', () => {
+    const DOUBLE_CLICK_WINDOW_MS = 350;
+    const scrollIntoView = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      scrollIntoView.mockClear();
+      Element.prototype.scrollIntoView = scrollIntoView;
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+      Element.prototype.scrollIntoView = original;
+    });
+
+    it('holds the page still until a double-click on the row is ruled out', () => {
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+      const wrapper = mountPanel(makeAsset());
+      expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+
+      vi.advanceTimersByTime(DOUBLE_CLICK_WINDOW_MS - 1);
+      expect(scrollIntoView).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(1);
+      expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({
+        behavior: 'smooth',
+        block: 'nearest',
+      });
+      expect(scrollIntoView.mock.contexts[0]).toBe(wrapper.get('h3').element);
+    });
+
+    it('jumps instead of gliding under reduced motion', () => {
+      vi.spyOn(window, 'matchMedia').mockImplementation(
+        (query) =>
+          ({
+            matches: query.includes('reduce'),
+            media: query,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+          }) as unknown as MediaQueryList,
+      );
+      mountPanel(makeAsset());
+      vi.advanceTimersByTime(DOUBLE_CLICK_WINDOW_MS);
+      expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({
+        behavior: 'auto',
+        block: 'nearest',
+      });
+    });
+
+    it('never scrolls once a rename has closed the panel', () => {
+      mountPanel(makeAsset()).unmount();
+      vi.advanceTimersByTime(DOUBLE_CLICK_WINDOW_MS);
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('never scrolls when the user has moved on to another control', () => {
+      const wrapper = mountPanel(makeAsset());
+      wrapper.get<HTMLElement>('[data-testid="track-detail-play"]').element.focus();
+      vi.advanceTimersByTime(DOUBLE_CLICK_WINDOW_MS);
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+  });
+
   it('omits the duration and prompt pieces when absent', () => {
     const wrapper = mountPanel(makeAsset({ durationSec: undefined, prompt: undefined }));
     expect(wrapper.text()).not.toContain('0:00');
