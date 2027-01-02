@@ -207,3 +207,20 @@ describe('router', () => {
     }
   });
 });
+
+describe('media surface routes', () => {
+  it('marks exactly the redesigned media screens', () => {
+    const marked = router
+      .getRoutes()
+      .filter((route) => route.meta.mediaSurface)
+      .map((route) => route.path);
+
+    expect(marked.sort()).toEqual(
+      [...FLAGGED_PATHS.map(([path]) => path), '/library', '/coming-soon/:flag'].sort(),
+    );
+  });
+
+  it.each(['/create', '/create/image', '/explore'])('leaves %s unmarked', (path) => {
+    expect(router.resolve(path).meta.mediaSurface).toBeUndefined();
+  });
+});

@@ -79,7 +79,12 @@ export default defineConfig(({ mode }) => ({
   test: {
     environment: 'happy-dom',
     globals: true,
-    include: ['src/**/*.{test,spec}.{ts,tsx}', 'e2e/support/**/*.test.ts', 'scripts/**/*.test.mjs'],
+    include: [
+      'src/**/*.{test,spec}.{ts,tsx}',
+      'e2e/support/**/*.test.ts',
+      'scripts/**/*.test.mjs',
+      'tailwind.config.test.ts',
+    ],
     setupFiles: ['src/test/setup.ts'],
     // Mirrors the root config so tests pass without a local .env (e.g. in CI).
     env: {

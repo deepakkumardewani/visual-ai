@@ -41,7 +41,7 @@ defineEmits<{ edit: [] }>();
     v-else-if="view === 'result'"
     type="button"
     data-testid="sketch-edit"
-    class="tw-pointer-events-auto tw-absolute tw-bottom-3 tw-left-1/2 tw-h-11 -tw-translate-x-1/2 tw-whitespace-nowrap tw-rounded-full tw-border-0 tw-bg-canvas tw-px-5 tw-text-[0.8125rem] tw-font-semibold tw-text-ink-primary tw-shadow-elevated tw-ring-1 tw-ring-inset tw-ring-hairline tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo hover:tw-bg-surface-2 active:tw-scale-[0.97] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent motion-reduce:tw-transition-none motion-reduce:active:tw-scale-100"
+    class="tw-pointer-events-auto tw-absolute tw-bottom-3 tw-left-1/2 tw-h-11 -tw-translate-x-1/2 tw-whitespace-nowrap tw-rounded-full tw-border-0 tw-bg-canvas tw-px-5 tw-text-[0.8125rem] tw-font-semibold tw-text-ink-primary tw-shadow-float tw-ring-1 tw-ring-inset tw-ring-hairline tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo hover:tw-bg-surface-2 active:tw-scale-[0.97] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent motion-reduce:tw-transition-none motion-reduce:active:tw-scale-100"
     @click="$emit('edit')"
   >
     {{ mode === 'draw' ? 'Edit sketch' : 'Back to your image' }}

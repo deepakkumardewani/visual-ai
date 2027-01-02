@@ -6,7 +6,7 @@ import { test, expect } from '../fixtures/qa';
 import { E2E_WEB_ORIGIN, requireEnv } from '../support/env';
 import { expectPlanPill, headerPlanChip } from '../support/planPill';
 import { activateProViaWebhook } from '../support/proWebhook';
-import { readCredits, withUsers } from '../support/proPerksSeed';
+import { readCredits, setCredits, withUsers } from '../support/proPerksSeed';
 import { gotoStudio } from '../support/studio';
 import { resetToFree } from '../support/subscriptionState';
 
@@ -33,6 +33,7 @@ const TAB_NAMES = ['create', 'explore', 'assets'] as const;
 const WIDTH_TOLERANCE_PX = 1;
 const CENTER_TOLERANCE_PX = 4;
 const FOUR_DIGIT_CREDITS = 1234;
+const MIN_TAP_PX = 43.5;
 const SCROLL_PROBE_PX = 4000;
 // Evidence PNGs land in the repo-level agent_docs/qa tree (playwright runs from apps/web).
 const shotPath = (name: string) => `../../agent_docs/qa/header-responsive/${name}.png`;
@@ -191,9 +192,13 @@ test.describe('header responsive banner and Earn pill', () => {
     );
   }
 
-  for (const width of [1440, 1024]) {
+  for (const { width, hasLabels } of [
+    { width: 1440, hasLabels: true },
+    { width: 1280, hasLabels: true },
+    { width: 1024, hasLabels: false },
+  ]) {
     test(
-      `Right cluster at ${width}px shows labels in order Earn, Upgrade, credits, avatar`,
+      `Right cluster at ${width}px is ${hasLabels ? 'labelled' : 'icon-only'}, in order Earn, Upgrade, credits, avatar`,
       { tag: ['@critical'] },
       async ({ page, snap }) => {
         await openStudioAt(page, width);
@@ -201,9 +206,11 @@ test.describe('header responsive banner and Earn pill', () => {
         const earn = page.getByTestId('referral-offer-desktop');
         const upgrade = page.getByTestId('upgrade-button');
         await expect(earn).toBeVisible();
-        await expect(earn).toContainText(EARN_LABEL);
+        await expect(earn).toHaveText(hasLabels ? EARN_LABEL : '');
+        await expect(earn).toHaveAccessibleName(EARN_LABEL);
         await expect(upgrade).toBeVisible();
-        await expect(upgrade).toContainText(UPGRADE_LABEL);
+        await expect(upgrade).toHaveText(hasLabels ? UPGRADE_LABEL : '');
+        await expect(upgrade).toHaveAccessibleName(UPGRADE_LABEL);
         await expect(page.getByTestId('credits-chip')).toBeVisible();
         await expect(page.getByTestId('user-menu-trigger')).toBeVisible();
 
@@ -480,6 +487,55 @@ test.describe('header responsive banner and Earn pill', () => {
       expect(Math.abs(leftGap - rightGap)).toBeLessThanOrEqual(CENTER_TOLERANCE_PX * 2);
       await snap(`header-tabs-centered-${width}`);
     });
+  }
+
+  for (const width of [768, 900, 1023, 1024, 1279, 1280, 1440]) {
+    test(
+      `Every header control fits at ${width}px with a 4-digit balance`,
+      { tag: ['@critical'] },
+      async ({ page }) => {
+        const original = await readCredits(E2E_USER_ID);
+        await setCredits(E2E_USER_ID, { credits: FOUR_DIGIT_CREDITS, dailyCredits: 0 });
+        try {
+          await openStudioAt(page, width);
+          for (const path of ['/create', '/library']) {
+            await page.goto(path, { waitUntil: 'domcontentloaded' });
+            await expect(page.getByTestId('credits-chip')).toContainText(`${FOUR_DIGIT_CREDITS}`);
+            await expect(page.getByTestId('nav-tabs')).toBeVisible();
+            await expect(page.getByTestId('user-menu-trigger')).toBeInViewport({ ratio: 1 });
+            const tabs = await page
+              .getByTestId('nav-tabs')
+              .getByRole('tablist')
+              .evaluate((list) =>
+                Array.from(list.querySelectorAll('button'), (button) => {
+                  const label = document.createRange();
+                  label.selectNodeContents(button);
+                  return {
+                    name: button.textContent?.trim(),
+                    boxWidth: button.getBoundingClientRect().width,
+                    labelWidth: label.getBoundingClientRect().width,
+                  };
+                }),
+              );
+            const widths = tabs.map((tab) => tab.boxWidth);
+            // The sliding highlight assumes equal columns.
+            expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(
+              WIDTH_TOLERANCE_PX,
+            );
+            for (const tab of tabs) {
+              expect(tab.boxWidth, `${tab.name} hit area on ${path}`).toBeGreaterThanOrEqual(
+                MIN_TAP_PX,
+              );
+              expect(tab.labelWidth, `${tab.name} label fits on ${path}`).toBeLessThanOrEqual(
+                tab.boxWidth,
+              );
+            }
+          }
+        } finally {
+          await setCredits(E2E_USER_ID, original);
+        }
+      },
+    );
   }
 
   const COMPOSER_VIEWPORTS: Array<{

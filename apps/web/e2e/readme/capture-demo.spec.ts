@@ -197,7 +197,7 @@ test.describe('README demo scenes', () => {
     await stubCollections(page);
     await gotoSignedIn(page, '/assets');
     await expect(page.getByTestId('dashboard-assets-panel')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Assets' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Library', level: 1 })).toBeVisible();
     await page.waitForTimeout(2_000);
     markReady();
     await page.waitForTimeout(1_500);

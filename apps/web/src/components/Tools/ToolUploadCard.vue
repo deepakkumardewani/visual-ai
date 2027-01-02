@@ -23,7 +23,7 @@ onMounted(() => {
   <div
     role="status"
     data-testid="tool-uploading"
-    class="tw-w-full tw-max-w-[22.5rem] tw-rounded-card tw-bg-canvas tw-px-3.5 tw-py-3 tw-text-[0.84375rem] tw-shadow-elevated tw-ring-1 tw-ring-inset tw-ring-hairline"
+    class="tw-w-full tw-max-w-[22.5rem] tw-rounded-card tw-bg-canvas tw-px-3.5 tw-py-3 tw-text-[0.84375rem] tw-shadow-float tw-ring-1 tw-ring-inset tw-ring-hairline"
   >
     <p class="tw-m-0 tw-truncate tw-font-semibold tw-text-ink-primary">Uploading {{ name }}</p>
     <div

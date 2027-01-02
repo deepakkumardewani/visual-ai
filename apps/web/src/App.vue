@@ -5,6 +5,7 @@ import { useUser } from 'vue-clerk';
 import { useRoute, useRouter } from 'vue-router';
 
 import { useGlobalShortcuts } from '@/composables/useGlobalShortcuts';
+import { useMediaSurfaceTheme } from '@/composables/useMediaSurfaceTheme';
 import { usePaymentReturn } from '@/payments/usePaymentReturn';
 import { useAppStore } from '@/stores/app';
 import { useDialogStore, CHAIN_ACTION_LABELS } from '@/stores/dialog';
@@ -30,6 +31,7 @@ const PROTECTED_ROUTE_NAMES: ReadonlySet<string> = new Set([
   ADMIN_FLAGS_ROUTE,
 ]);
 
+useMediaSurfaceTheme();
 const appStore = useAppStore();
 const userStore = useUserStore();
 const dialogStore = useDialogStore();

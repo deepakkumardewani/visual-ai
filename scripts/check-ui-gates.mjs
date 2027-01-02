@@ -29,10 +29,7 @@ const PAGES_FILE_PATTERN = /[\\/]pages[\\/]Library[^\\/]*$/;
  * Pre-redesign files that still break a gate. Each entry is removed when the redesign task that
  * rewrites the file lands; the allowlist only applies to the default scan, never to explicit paths.
  */
-const LEGACY_ALLOWLIST = new Set([
-  'apps/web/src/components/Studio/StudioEmptyState.vue',
-  'apps/web/src/components/Audio/ExportDialog.vue',
-]);
+const LEGACY_ALLOWLIST = new Set(['apps/web/src/components/Audio/ExportDialog.vue']);
 
 const SCANNED_EXTENSIONS = new Set(['.vue', '.ts', '.scss', '.css']);
 const LAYOUT_PROPS = '(?:width|height|top|left|margin(?:-[a-z]+)?|inset(?:-[a-z]+)?)';

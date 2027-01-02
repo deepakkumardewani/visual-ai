@@ -72,6 +72,24 @@ describe('CreditsChip', () => {
     );
   });
 
+  it('closes on Escape and returns focus to the chip', async () => {
+    isWideRef.value = false;
+    const wrapper = mount(CreditsChip, {
+      attachTo: document.body,
+      global: { stubs: { AnimatedCounter: true, 'font-awesome-icon': true } },
+    });
+    const chip = wrapper.get('[data-testid="credits-chip"]');
+    await chip.trigger('click');
+    expect(wrapper.find('[data-testid="credits-chip-menu"]').exists()).toBe(true);
+
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find('[data-testid="credits-chip-menu"]').exists()).toBe(false);
+    expect(document.activeElement).toBe(chip.element);
+    wrapper.unmount();
+  });
+
   it('opens credits menu on click for mobile', async () => {
     isWideRef.value = false;
 

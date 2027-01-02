@@ -2,42 +2,45 @@
 
 Spec: `apps/web/e2e/qa/feature-flags.spec.ts`. GET /flags and the admin endpoints are stubbed at the browser boundary for the off and rollback cases; the e2e user is forced all-ON by the API, so real-API cases only check that override. No paid endpoint is called (paidCallGuard stays on). API-level 404s from `requireFlag` cannot be driven from e2e (the only signed-in user is forced ON) and are covered by `apps/api/src/middlewares/require-flag.test.ts` and `routes/flags.test.ts`.
 
-## @critical all eight surfaces are hidden from the header nav
+## @critical with all eight off the menus mark every entry Soon and the Video tab is gone
 
-# evidence: apps/web/src/components/Header/NavTabs.vue, apps/web/src/utils/dashboardRoutes.ts
+# evidence: apps/web/src/components/Header/NavTabs.vue, apps/web/src/components/Header/NavMenuGroup.vue, apps/web/src/utils/dashboardRoutes.ts
 
 - Given GET /flags returns every flag false
 - When the studio loads
-- Then Create, Explore and Assets show, and the Video tab, Audio menu and Tools menu are absent
+- Then Create, Explore and Library show and the Video tab is absent
+- And the Audio and Tools menus keep all their entries, each marked Soon and aria-disabled
+- And choosing Song lands on /coming-soon/song
 
-## @high only the enabled surfaces stay in their nav menus
+## @high only the enabled surfaces are live in their nav menus
 
 - Given only music and sketch are on
-- Then the Audio menu lists only Music and the Tools menu lists only Sketch to image
+- Then Music and Sketch to image are plain entries and every other Audio and Tools entry is marked Soon
 
-## @critical direct URL of a disabled surface redirects to /create
+## @critical direct URL of a disabled surface shows its coming-soon page
 
-# evidence: apps/web/src/router/flagGuard.ts
+# evidence: apps/web/src/router/flagGuard.ts, apps/web/src/components/ComingSoon/ComingSoonPanel.vue
 
 - Given the surface's flag is off (one case each for video, song, music, speech, image-watermark, video-watermark, autocaption, sketch)
 - When its URL is opened directly
-- Then the app lands on /create and the composer shows
+- Then the app lands on /coming-soon/<flag> with that surface's heading, poster and back link
+- And neither the surface nor the image composer renders
 
 ## @critical a surface stays reachable once its own flag is on
 
 - Given only video is on
-- Then /video loads and its tab shows, while /audio/song still redirects to /create
+- Then /video loads the studio and its tab shows, while /audio/song still shows coming soon
 
 ## @high a failed flags fetch fails closed
 
 - Given GET /flags answers 500
 - When /tools/sketch is opened
-- Then the app lands on /create and the Tools menu is absent
+- Then the app lands on /coming-soon/sketch and every Tools entry is marked Soon
 
 ## @high browsing with every flag off sends no gated API calls
 
 - Given every flag is off
-- When Create, Assets and Explore are visited
+- When Create, Library and Explore are visited
 - Then no request reaches /generate/audio, /generate/tools, /generate/video or /prompt/lyrics
 
 ## @critical the e2e user sees every flag on

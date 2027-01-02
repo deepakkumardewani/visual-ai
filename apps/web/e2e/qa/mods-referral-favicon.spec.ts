@@ -38,8 +38,12 @@ test.describe('mods referral favicon', () => {
       await gotoStudio(page);
       await openReferralOfferDialog(page);
 
-      await expect(page.getByRole('dialog')).toContainText(`${REFERRAL_BONUS} free credits`);
-      await expect(page.getByRole('dialog')).toContainText(`${REFERRAL_BONUS} bonus credits`);
+      await expect(page.getByRole('dialog')).toContainText(
+        `Give ${REFERRAL_BONUS} credits, get ${REFERRAL_BONUS} credits`,
+      );
+      await expect(page.getByRole('dialog')).toContainText(
+        `you each get ${REFERRAL_BONUS} bonus credits`,
+      );
 
       const code = (await page.getByTestId('referral-offer-code').textContent())?.trim() ?? '';
       expect(code.length).toBeGreaterThan(0);

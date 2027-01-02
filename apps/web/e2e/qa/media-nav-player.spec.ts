@@ -135,6 +135,22 @@ function playCard(page: Page, asset: FakeAsset) {
   return page.getByRole('button', { name: `Play ${asset.title}`, exact: true });
 }
 
+function trackRow(page: Page, asset: FakeAsset) {
+  return page.locator(`[data-testid="track-row"][data-asset-id="${asset.id}"]`);
+}
+
+/** The row that owns the player is marked current and its button flips to Pause. */
+async function expectNowPlaying(page: Page, active: FakeAsset, idle: FakeAsset) {
+  await expect(trackRow(page, active)).toHaveAttribute('aria-current', 'true');
+  await expect(trackRow(page, active).getByTestId('track-row-play')).toHaveAccessibleName(
+    `Pause ${active.title}`,
+  );
+  await expect(trackRow(page, idle)).not.toHaveAttribute('aria-current');
+  await expect(trackRow(page, idle).getByTestId('track-row-play')).toHaveAccessibleName(
+    `Play ${idle.title}`,
+  );
+}
+
 /** Single audio element, so loop keeps the 1 s sample playing for the whole assertion window. */
 async function enableLoop(page: Page) {
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
@@ -147,7 +163,7 @@ async function openMenuAndGo(page: Page, item: (typeof MENU_ITEMS)[number]) {
   await expect(page).toHaveURL(new RegExp(`${item.path}$`));
 }
 
-// Every Audio and Tools route is a studio page: rebuilt ones render StudioFrame, the rest StudioShell.
+// Every Audio and Tools route is a studio page; coming-soon pages tag their frame studio-shell.
 const STUDIO_MARKER = /^studio-(frame|shell)$/;
 
 test.describe('header menus and studio routes', () => {
@@ -237,7 +253,7 @@ test.describe('header menus and studio routes', () => {
 
 test.describe('mini-player and History', () => {
   test(
-    'A track started from a History card keeps playing across navigation and a second track pauses the first',
+    'A track started from a Library row keeps playing across navigation and a second track pauses the first',
     { tag: ['@critical'] },
     async ({ page, mediaGenerationStub }) => {
       const first = fakeAsset('song', 1);
@@ -254,7 +270,7 @@ test.describe('mini-player and History', () => {
       await expect(miniPlayer.getByTestId('play-button')).toHaveAttribute('data-state', 'playing');
       await enableLoop(page);
 
-      // Navigating away unmounts the History card; the global player must keep going.
+      // Navigating away unmounts the Library row; the global player must keep going.
       await openMenuAndGo(page, MENU_ITEMS[0]);
       await expect(page.getByTestId(STUDIO_MARKER)).toBeVisible();
       await expect(page.getByTestId('mini-player-title')).toHaveText(first.title);
@@ -266,9 +282,8 @@ test.describe('mini-player and History', () => {
       await playCard(page, second).click();
       await expect(page.getByTestId('mini-player-title')).toHaveText(second.title);
       await expect(miniPlayer.getByTestId('play-button')).toHaveAttribute('data-state', 'playing');
-      // The first card is no longer active; only one element exists and it is playing the second.
-      await expect(playCard(page, first)).toHaveAttribute('aria-pressed', 'false');
-      await expect(playCard(page, second)).toHaveAttribute('aria-pressed', 'true');
+      // The first row is no longer active; only one element exists and it is playing the second.
+      await expectNowPlaying(page, second, first);
       expect(await audioState(page)).toEqual({ count: 1, playing: 1 });
       await page.screenshot({ path: shotPath('second-track-replaces-first') });
 
@@ -323,18 +338,14 @@ test.describe('mini-player and History', () => {
       await gotoStudio(page);
       await openAssets(page);
 
-      await expect(page.getByTestId('history-audio-item')).toHaveCount(2);
+      await expect(page.getByTestId('track-row')).toHaveCount(2);
       await expect(playCard(page, song)).toBeVisible();
       await expect(playCard(page, music)).toBeVisible();
 
-      await page.getByTestId('history-type-filter').click();
-      await page.getByTestId('history-type-option-song').click();
+      await page.getByTestId('library-tab-songs').click();
 
-      await expect(page.getByTestId('history-type-option-song')).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
-      await expect(page.getByTestId('history-audio-item')).toHaveCount(1);
+      await expect(page.getByTestId('library-tab-songs')).toHaveAttribute('aria-selected', 'true');
+      await expect(page.getByTestId('track-row')).toHaveCount(1);
       await expect(playCard(page, song)).toBeVisible();
       await expect(playCard(page, music)).toHaveCount(0);
       await page.screenshot({ path: shotPath('history-song-filter') });

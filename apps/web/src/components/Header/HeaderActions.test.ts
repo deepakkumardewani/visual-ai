@@ -5,10 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 
 const isMobileRef = ref(false);
-const isTabletRef = ref(false);
+const isCompactRef = ref(false);
 
 vi.mock('@/composables/useHeaderBreakpoint', () => ({
-  useHeaderBreakpoint: () => ({ isMobile: isMobileRef, isTablet: isTabletRef }),
+  useHeaderBreakpoint: () => ({ isMobile: isMobileRef, isCompact: isCompactRef }),
 }));
 
 vi.mock('@/components/Header/ReferralOffer.vue', () => ({
@@ -34,7 +34,7 @@ const UPGRADE = '[data-testid="upgrade-button"]';
 
 function setViewport(tier: 'desktop' | 'tablet' | 'mobile') {
   isMobileRef.value = tier === 'mobile';
-  isTabletRef.value = tier === 'tablet';
+  isCompactRef.value = tier !== 'desktop';
 }
 
 function mountActions(options: { plan?: string; ready?: boolean } = {}) {

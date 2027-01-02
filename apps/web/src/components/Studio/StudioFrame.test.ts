@@ -159,6 +159,20 @@ describe('StudioFrame tabs', () => {
     expect(wrapper.find('[data-testid="studio-compose"]').exists()).toBe(true);
   });
 
+  it('shows the mobile bar with the Create pane and hides it on the other tab', async () => {
+    const wrapper = mountFrame(
+      { tab: STUDIO_TAB.create },
+      { composer: '<i />', stage: '<i />', 'mobile-bar': '<div data-testid="bar" />' },
+    );
+    const bar = () => wrapper.get<HTMLElement>('[data-testid="bar"]').element.parentElement;
+
+    expect(bar()?.classList).not.toContain('max-lg:tw-hidden');
+
+    await wrapper.setProps({ tab: STUDIO_TAB.library });
+
+    expect(bar()?.classList).toContain('max-lg:tw-hidden');
+  });
+
   it('does not hide panes when mobileTabs is off', () => {
     const wrapper = mountFrame({ mobileTabs: false });
 

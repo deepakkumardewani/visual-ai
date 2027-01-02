@@ -143,7 +143,7 @@ function dismissError() {
     >
       <div
         v-if="upload && !isPreparing"
-        class="tw-absolute tw-bottom-3 tw-left-3 tw-flex tw-h-11 tw-max-w-[calc(100%-1.5rem)] tw-items-center tw-gap-2 tw-rounded-full tw-bg-canvas tw-pl-3.5 tw-text-[0.8125rem] tw-shadow-elevated tw-ring-1 tw-ring-inset tw-ring-hairline"
+        class="tw-absolute tw-bottom-3 tw-left-3 tw-flex tw-h-11 tw-max-w-[calc(100%-1.5rem)] tw-items-center tw-gap-2 tw-rounded-full tw-bg-canvas tw-pl-3.5 tw-text-[0.8125rem] tw-shadow-float tw-ring-1 tw-ring-inset tw-ring-hairline"
         data-testid="sketch-file-chip"
       >
         <svg

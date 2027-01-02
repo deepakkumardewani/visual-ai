@@ -288,6 +288,28 @@ describe('useMediaJob', () => {
       expect(history.mediaAssets.map((item) => item.id)).toEqual(['asset-1', 'older']);
     });
 
+    it('keeps a result that finishes while the list is reloading', async () => {
+      const { job } = mountJob();
+      const history = useHistoryStore();
+      history.mediaAssets = [asset({ id: 'older' })];
+      await job.submit(PATH, BODY);
+
+      let release: () => void = () => {};
+      const page = { items: [asset({ id: 'older' })], nextCursor: null };
+      vi.mocked(useFetch).mockReturnValue({
+        json: () =>
+          new Promise((resolve) => {
+            release = () => resolve({ data: ref(page), error: ref(null) });
+          }),
+      } as unknown as ReturnType<typeof useFetch>);
+      const loading = history.loadMedia();
+      await emit({ status: 'completed', asset: asset(), userCreditsRemaining: 1 });
+      release();
+      await loading;
+
+      expect(history.mediaAssets.map((item) => item.id)).toEqual(['asset-1', 'older']);
+    });
+
     it('does not add the asset twice', async () => {
       const { job } = mountJob();
       const history = useHistoryStore();

@@ -141,13 +141,3 @@ function describe(tag: TtsTagNode): string {
   }
 }
 </style>
-
-<style lang="scss">
-/* AppModal's close button is 40px; touch targets need 44px on small screens. */
-@media (max-width: 640px) {
-  .app-modal:has(.convert-tags-body) .app-modal__close {
-    width: 2.75rem;
-    height: 2.75rem;
-  }
-}
-</style>

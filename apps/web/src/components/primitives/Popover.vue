@@ -1,4 +1,6 @@
 <script lang="ts">
+import { HEADER_PANEL_TRANSITION, MENU_RISE_TRANSITION } from '@/utils/menuMotion';
+
 const DEFAULT_PANEL_CLASS =
   'tw-rounded-md tw-border tw-border-hairline tw-bg-surface-1 tw-p-3 tw-shadow-elevated';
 
@@ -14,6 +16,12 @@ const PANEL_TRANSITION = {
     'tw-opacity-0 -tw-translate-y-1 tw-scale-[0.98] motion-reduce:tw-translate-y-0 motion-reduce:tw-scale-100',
 } as const;
 
+const PANEL_MOTIONS = {
+  drop: PANEL_TRANSITION,
+  rise: MENU_RISE_TRANSITION,
+  header: HEADER_PANEL_TRANSITION,
+} as const;
+
 let panelSequence = 0;
 </script>
 
@@ -24,7 +32,6 @@ import { type ComponentPublicInstance, computed, nextTick, ref, watch } from 'vu
 import { useFocusTrap } from '@/composables/useFocusTrap';
 
 import { APP_HEADER_HEIGHT_VAR } from '@/utils/layout';
-import { MENU_RISE_TRANSITION } from '@/utils/menuMotion';
 
 const props = withDefaults(
   defineProps<{
@@ -53,8 +60,8 @@ const props = withDefaults(
     animated?: boolean;
     /** Pass false when the slot brings its own widget role (a listbox), so no unnamed dialog wraps it. */
     dialogRole?: boolean;
-    /** Which `animated` motion: the pill popover's drop (M2) or the overflow menu's rise (M15). */
-    motion?: 'drop' | 'rise';
+    /** Which `animated` motion: the pill popover's drop (M2), the overflow menu's rise (M15), or the header's 150ms drop. */
+    motion?: keyof typeof PANEL_MOTIONS;
   }>(),
   {
     open: undefined,
@@ -143,7 +150,7 @@ const unstyledTriggerProps = computed(() => ({
 
 const transitionClasses = computed(() => {
   if (!props.animated) return {};
-  return props.motion === 'rise' ? MENU_RISE_TRANSITION : PANEL_TRANSITION;
+  return PANEL_MOTIONS[props.motion];
 });
 
 const onPanelKeydown = (event: KeyboardEvent) => {

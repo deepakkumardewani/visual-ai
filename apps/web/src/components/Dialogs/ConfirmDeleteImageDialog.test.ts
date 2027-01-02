@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
 import ConfirmDeleteImageDialog from '@/components/Dialogs/ConfirmDeleteImageDialog.vue';
+import { PRESS_CONTROL } from '@/utils/pressFeedback';
 
 const stubs = {
   AppModal: {
@@ -35,6 +36,7 @@ describe('ConfirmDeleteImageDialog', () => {
     const confirm = wrapper.find('.modal-btn--danger');
     expect(confirm.attributes('disabled')).toBeDefined();
     expect(confirm.text()).toContain('Deleting…');
+    expect(confirm.classes()).toContain('disabled:active:tw-scale-100');
   });
 
   it('emits close from Keep and confirm from Delete', async () => {
@@ -43,6 +45,11 @@ describe('ConfirmDeleteImageDialog', () => {
     await wrapper.find('.modal-btn--danger').trigger('click');
     expect(wrapper.emitted('close')).toBeTruthy();
     expect(wrapper.emitted('confirm')).toBeTruthy();
+  });
+
+  it.each(['ghost', 'danger'])('gives the %s button the shared press feedback', (variant) => {
+    const button = mountDialog().get(`.modal-btn--${variant}`);
+    expect(button.classes()).toEqual(expect.arrayContaining(PRESS_CONTROL.split(' ')));
   });
 
   it('does not render when closed', () => {

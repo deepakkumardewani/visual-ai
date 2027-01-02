@@ -6,10 +6,8 @@ import { computed, onBeforeUnmount, ref, watchEffect } from 'vue';
 import { SignedIn, SignedOut, useAuth } from 'vue-clerk';
 import { useRoute } from 'vue-router';
 
-import { shortcutsHelpOpen } from '@/composables/useGlobalShortcuts';
 import { useHeaderBreakpoint } from '@/composables/useHeaderBreakpoint';
-import { useDialogStore } from '@/stores/dialog';
-import { useFlagsStore } from '@/stores/flags';
+import { useShortcutsHelp } from '@/composables/useShortcutsHelp';
 import { useUserStore } from '@/stores/user';
 
 import CustomButton from '@/components/CustomButton.vue';
@@ -25,21 +23,18 @@ import ShortcutsPopover from '@/components/Studio/ShortcutsPopover.vue';
 import ThemeButton from '@/components/Header/ThemeButton.vue';
 import UserMenu from '@/components/Header/UserMenu.vue';
 
-import { isAnyStudioEnabled } from '@/utils/featureFlags';
 import { APP_SURFACE, isAppShellRoute } from '@/utils/dashboardRoutes';
 import { APP_HEADER_HEIGHT_VAR, HEADER_BAR_PX } from '@/utils/layout';
+import { PRESS_CONTROL } from '@/utils/pressFeedback';
 
 const { isMobile } = useHeaderBreakpoint();
 const { isLoaded: isAuthLoaded } = useAuth();
 const userStore = useUserStore();
-const dialogStore = useDialogStore();
 const route = useRoute();
 const { isReady: isUserReady } = storeToRefs(userStore);
 
 const isDashboard = computed(() => isAppShellRoute(route));
-const flagsStore = useFlagsStore();
-// The shortcuts help documents the studio player, so it only exists while a studio is on.
-const showShortcuts = computed(() => isDashboard.value && isAnyStudioEnabled(flagsStore.isEnabled));
+const { isAvailable: showShortcuts, open: openShortcuts } = useShortcutsHelp();
 const isCreateSurface = computed(() => route.name === APP_SURFACE.CREATE);
 
 const isThemeButtonVisible = computed(() => {
@@ -103,10 +98,14 @@ onBeforeUnmount(() => document.documentElement.style.removeProperty(APP_HEADER_H
       :class="isMobile && isDashboard ? 'header-v2--dashboard-mobile' : 'tw-h-16'"
     >
       <div
-        class="header-v2__inner tw-mx-auto tw-flex tw-h-16 tw-w-full tw-items-center tw-gap-2 tw-px-4 sm:tw-gap-3 lg:tw-gap-5 lg:tw-px-6"
+        class="header-v2__inner tw-mx-auto tw-flex tw-h-16 tw-w-full tw-items-center tw-gap-2 tw-px-4 sm:tw-gap-3 lg:tw-px-6 xl:tw-gap-5"
+        :class="{
+          'md:max-lg:tw-gap-2 md:max-lg:tw-px-3 lg:max-xl:tw-gap-2 lg:max-xl:tw-px-3':
+            isCreateSurface,
+        }"
       >
         <div
-          class="header-v2__start tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-2 sm:tw-gap-3 md:tw-flex-none lg:tw-basis-1/4"
+          class="header-v2__start tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-2 sm:tw-gap-3 md:max-lg:tw-gap-2 md:tw-flex-none lg:tw-min-w-max lg:tw-basis-1/4"
         >
           <Logo />
           <div
@@ -119,7 +118,7 @@ onBeforeUnmount(() => document.documentElement.style.removeProperty(APP_HEADER_H
 
         <div
           v-if="showDesktopNavTabs"
-          class="header-v2__center tw-flex tw-flex-1 tw-justify-center"
+          class="header-v2__center tw-flex tw-min-w-0 tw-flex-1 tw-justify-center"
         >
           <div
             v-if="!showNavTabs"
@@ -136,15 +135,15 @@ onBeforeUnmount(() => document.documentElement.style.removeProperty(APP_HEADER_H
             v-if="showEndSkeleton"
             aria-hidden="true"
             data-testid="header-end-skeleton"
-            class="tw-flex tw-items-center tw-gap-2 lg:tw-gap-3"
+            class="tw-flex tw-items-center tw-gap-2 lg:tw-gap-4 xl:tw-gap-3"
           >
             <div
               v-if="isDashboard"
-              class="tw-hidden tw-h-11 tw-w-11 tw-animate-pulse tw-rounded-full tw-bg-surface-2 md:tw-block lg:tw-w-32"
+              class="tw-hidden tw-h-11 tw-w-11 tw-animate-pulse tw-rounded-full tw-bg-surface-2 md:tw-block xl:tw-w-32"
             />
             <div
               v-if="isDashboard"
-              class="tw-h-11 tw-w-11 tw-animate-pulse tw-rounded-full tw-bg-surface-2 lg:tw-w-40"
+              class="tw-h-11 tw-w-11 tw-animate-pulse tw-rounded-full tw-bg-surface-2 xl:tw-w-40"
             />
             <div
               v-if="isDashboard"
@@ -152,13 +151,18 @@ onBeforeUnmount(() => document.documentElement.style.removeProperty(APP_HEADER_H
             />
             <div class="tw-h-9 tw-w-9 tw-animate-pulse tw-rounded-full tw-bg-surface-2" />
           </div>
-          <div v-else id="export-area" class="tw-flex tw-items-center tw-gap-2 lg:tw-gap-3">
+          <div
+            v-else
+            id="export-area"
+            class="tw-flex tw-items-center tw-gap-2 md:max-lg:tw-gap-1 lg:tw-gap-4 xl:tw-gap-3"
+          >
             <SignedOut>
               <ThemeButton v-if="isThemeButtonVisible" />
               <router-link
                 v-if="route.path === '/'"
                 to="/dashboard"
-                class="tw-inline-flex tw-min-h-11 tw-items-center tw-rounded-chip tw-border tw-border-accent/30 tw-bg-accent/10 tw-px-3 tw-py-1.5 tw-text-sm tw-font-medium tw-text-ink-primary tw-transition-colors tw-duration-fast hover:tw-bg-accent/20 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent"
+                class="tw-inline-flex tw-min-h-11 tw-items-center tw-rounded-chip tw-border tw-border-accent/30 tw-bg-accent/10 tw-px-3 tw-py-1.5 tw-text-sm tw-font-medium tw-text-ink-primary hover:tw-bg-accent/20 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent"
+                :class="PRESS_CONTROL"
               >
                 Try it now
               </router-link>
@@ -166,7 +170,8 @@ onBeforeUnmount(() => document.documentElement.style.removeProperty(APP_HEADER_H
                 v-if="isDashboard"
                 to="/signin"
                 data-testid="header-sign-in"
-                class="tw-inline-flex tw-min-h-11 tw-items-center tw-rounded-chip tw-border tw-border-border tw-bg-surface-1/60 tw-px-3 tw-py-1.5 tw-text-sm tw-font-medium tw-text-ink-primary tw-transition-colors tw-duration-fast hover:tw-bg-surface-2 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent"
+                class="tw-inline-flex tw-min-h-11 tw-items-center tw-rounded-chip tw-border tw-border-border tw-bg-surface-1/60 tw-px-3 tw-py-1.5 tw-text-sm tw-font-medium tw-text-ink-primary hover:tw-bg-surface-2 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent"
+                :class="PRESS_CONTROL"
               >
                 Sign In
               </router-link>
@@ -177,10 +182,11 @@ onBeforeUnmount(() => document.documentElement.style.removeProperty(APP_HEADER_H
                 v-if="showShortcuts"
                 type="button"
                 data-testid="header-shortcuts"
-                class="tw-hidden md:tw-inline-flex tw-h-11 tw-w-11 tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-border/60 tw-bg-surface-1/50 tw-text-ink-muted tw-transition-colors tw-duration-fast hover:tw-bg-surface-2 hover:tw-text-ink-primary focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent"
+                class="tw-hidden min-[1440px]:tw-inline-flex tw-h-11 tw-w-11 tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-border/60 tw-bg-surface-1/50 tw-text-ink-muted hover:tw-bg-surface-2 hover:tw-text-ink-primary focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent"
+                :class="PRESS_CONTROL"
                 aria-label="Keyboard shortcuts"
                 title="Keyboard shortcuts (?)"
-                @click="shortcutsHelpOpen = true"
+                @click="openShortcuts"
               >
                 <font-awesome-icon :icon="faQuestionCircle" aria-hidden="true" />
               </button>

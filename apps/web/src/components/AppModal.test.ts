@@ -5,6 +5,7 @@ import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
 import AppModal from '@/components/AppModal.vue';
+import { PRESS_CONTROL } from '@/utils/pressFeedback';
 
 describe('AppModal', () => {
   it('does not render the dialog when closed', () => {
@@ -35,6 +36,15 @@ describe('AppModal', () => {
     await wrapper.get('[aria-label="Close dialog"]').trigger('click');
     expect(wrapper.emitted('close')).toBeTruthy();
     expect(wrapper.emitted('update:open')?.[0]).toEqual([false]);
+  });
+
+  it('gives the close button the shared press feedback', () => {
+    const wrapper = mount(AppModal, {
+      props: { open: true },
+      global: { stubs: { Teleport: true, Transition: false } },
+    });
+    const close = wrapper.get('[aria-label="Close dialog"]');
+    expect(close.classes()).toEqual(expect.arrayContaining(PRESS_CONTROL.split(' ')));
   });
 
   it('closes when the overlay is clicked and ignores panel clicks', async () => {

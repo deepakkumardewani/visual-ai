@@ -27,6 +27,10 @@ const SEEDED_CREDITS = 500;
 const NO_CREDITS_USED = 'No credits were used.';
 const VIDEO_LIMIT_COPY = 'Videos up to 2 minutes and 100 MB';
 const NOT_FOUND_COPY = 'That file could not be found. Add one below instead.';
+const ONE_PIXEL_WEBP = Buffer.from(
+  'UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA',
+  'base64',
+);
 const IMAGE_TYPE_COPY = 'Choose a JPG, PNG or WEBP image.';
 const SKETCH_GUIDANCE = 'Use the reference sketch as composition guide.';
 const STUB_ASSET_TITLE = 'E2E stub asset';
@@ -637,20 +641,31 @@ test.describe('tools', () => {
       url: `${FIXTURE_ORIGIN_PATH}/placeholder.webp`,
     });
     try {
+      // The handoff reads the asset's bytes back and re-uploads them; both ends are stubbed.
+      await page.route('**/e2e-media/placeholder.webp', (route) =>
+        route.fulfill({ contentType: 'image/webp', body: ONE_PIXEL_WEBP }),
+      );
+      await stubUploads(page);
       await page.goto('/assets');
       await clerk.loaded({ page });
-      const item = page.getByTestId('history-image-item').filter({
-        has: page.getByRole('img', { name: asset.title }),
+      const item = page.getByTestId('visual-grid-print').filter({
+        has: page.getByRole('button', { name: `Open ${asset.title}`, exact: true }),
       });
       await expect(item).toBeVisible();
-      await expect(item.getByRole('link', { name: `Download ${asset.title}` })).toHaveAttribute(
-        'href',
-        `${FIXTURE_ORIGIN_PATH}/placeholder.webp`,
-      );
-      await item.getByTestId('handoff-trigger').click();
-      await expect(page.getByRole('menuitem', { name: 'Image watermark' })).toBeVisible();
-      await page.keyboard.press('Escape');
+      await item.hover();
+      await item.getByTestId('visual-grid-more').click();
+
+      const download = page.waitForEvent('download');
+      await page.getByTestId('row-menu-download').click();
+      expect((await download).url()).toContain(`${FIXTURE_ORIGIN_PATH}/placeholder.webp`);
+
+      await item.hover();
+      await item.getByTestId('visual-grid-more').click();
+      const handoff = page.getByTestId('row-menu-handoff:tools-image-watermark');
+      await expect(handoff).toContainText('Use in Image watermark');
       await page.screenshot({ path: shotPath('history-image') });
+      await handoff.click();
+      await expect(page.getByTestId('watermark-image-thumb')).toBeVisible();
     } finally {
       await deleteMediaAsset(asset.id);
     }

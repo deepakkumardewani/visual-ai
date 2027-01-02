@@ -58,7 +58,7 @@ const accessibleLabel = computed(() => `${props.name}: ${visibleValue.value}`);
     >
       <slot name="icon" />
     </span>
-    <span v-if="auto" class="tw-font-normal tw-text-ink-faint">Auto</span>
+    <span v-if="auto" class="tw-font-normal tw-text-ink-muted">Auto</span>
     <span class="tw-tabular-nums">{{ label }}</span>
     <svg
       class="tw-size-3.5 tw-shrink-0 tw-transition-transform tw-duration-studio-base tw-ease-studio-out-expo group-aria-expanded/pill:tw-rotate-180 motion-reduce:tw-transition-none"

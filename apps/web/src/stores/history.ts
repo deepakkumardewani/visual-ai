@@ -172,9 +172,46 @@ export const useHistoryStore = defineStore('history', () => {
 
   const hasMoreMedia = computed(() => mediaNextCursor.value !== null);
 
+  // A page response can predate changes made while it was in flight, so those are replayed on it.
+  // null marks a delete.
+  const editsDuringLoad = new Map<string, MediaAssetDto | null>();
+  const addedDuringLoad = new Set<string>();
+
+  function startMediaRequest() {
+    isMediaLoading.value = true;
+    editsDuringLoad.clear();
+    addedDuringLoad.clear();
+  }
+
+  function recordEdit(id: string, next: MediaAssetDto | null) {
+    if (isMediaLoading.value) editsDuringLoad.set(id, next);
+  }
+
+  function applyLocalEdits(fetched: readonly MediaAssetDto[]): MediaAssetDto[] {
+    return fetched.flatMap((asset) => {
+      const edit = editsDuringLoad.get(asset.id);
+      if (edit === undefined) return [asset];
+      return edit ? [edit] : [];
+    });
+  }
+
+  function replaceList(fetched: readonly MediaAssetDto[]) {
+    const fresh = applyLocalEdits(fetched);
+    const known = new Set(fresh.map((asset) => asset.id));
+    const unseen = mediaAssets.value.filter(
+      (asset) => addedDuringLoad.has(asset.id) && !known.has(asset.id),
+    );
+    mediaAssets.value = [...unseen, ...fresh];
+  }
+
+  function removeMedia(ids: ReadonlySet<string>) {
+    ids.forEach((id) => recordEdit(id, null));
+    mediaAssets.value = mediaAssets.value.filter((asset) => !ids.has(asset.id));
+  }
+
   async function loadMedia() {
     if (isMediaLoading.value) return;
-    isMediaLoading.value = true;
+    startMediaRequest();
     mediaLoadFailed.value = false;
     const loaded: MediaAssetDto[] = [];
     let cursor: string | null = null;
@@ -189,7 +226,7 @@ export const useHistoryStore = defineStore('history', () => {
       if (!cursor) break;
     }
     // A failed page keeps what already loaded instead of blanking the list.
-    if (loaded.length > 0 || mediaAssets.value.length === 0) mediaAssets.value = loaded;
+    if (loaded.length > 0 || mediaAssets.value.length === 0) replaceList(loaded);
     // Kept when the page cap or a failed page stopped the loop, so loadMoreMedia can resume.
     mediaNextCursor.value = cursor;
     isMediaLoading.value = false;
@@ -199,13 +236,13 @@ export const useHistoryStore = defineStore('history', () => {
   async function loadMoreMedia() {
     const cursor = mediaNextCursor.value;
     if (isMediaLoading.value || !cursor) return;
-    isMediaLoading.value = true;
+    startMediaRequest();
     const response = await fetchMediaPage(cursor);
     if (response) {
       const known = new Set(mediaAssets.value.map((asset) => asset.id));
       mediaAssets.value = [
         ...mediaAssets.value,
-        ...response.items.filter((asset) => !known.has(asset.id)),
+        ...applyLocalEdits(response.items).filter((asset) => !known.has(asset.id)),
       ];
       mediaNextCursor.value = response.nextCursor;
     }
@@ -213,6 +250,8 @@ export const useHistoryStore = defineStore('history', () => {
   }
 
   function replaceMedia(id: string, next: MediaAssetDto) {
+    // A delete that already happened wins over a late favorite or rename answer.
+    if (editsDuringLoad.get(id) !== null) recordEdit(id, next);
     mediaAssets.value = mediaAssets.value.map((asset) => (asset.id === id ? next : asset));
   }
 
@@ -266,7 +305,7 @@ export const useHistoryStore = defineStore('history', () => {
     }
     // not_found means the row is already gone, which is what the user asked for.
     const gone = new Set(data.value.results.map((result) => result.id));
-    mediaAssets.value = mediaAssets.value.filter((asset) => !gone.has(asset.id));
+    removeMedia(gone);
     return { deleted: gone.size, failed: ids.length - gone.size };
   }
 
@@ -287,6 +326,8 @@ export const useHistoryStore = defineStore('history', () => {
 
   /** Adds a freshly created asset (such as a saved version) without refetching the list. */
   function addMediaAsset(asset: MediaAssetDto) {
+    recordEdit(asset.id, asset);
+    if (isMediaLoading.value) addedDuringLoad.add(asset.id);
     mediaAssets.value = [asset, ...mediaAssets.value.filter((item) => item.id !== asset.id)];
   }
 
@@ -299,7 +340,7 @@ export const useHistoryStore = defineStore('history', () => {
       log.error('deleteMedia failed', { error: error.value, assetId: id });
       return false;
     }
-    mediaAssets.value = mediaAssets.value.filter((asset) => asset.id !== id);
+    removeMedia(new Set([id]));
     return true;
   }
 

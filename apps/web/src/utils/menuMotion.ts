@@ -7,3 +7,13 @@ export const MENU_RISE_TRANSITION = {
   enterFromClass: 'tw-translate-y-2 tw-opacity-0 motion-reduce:tw-translate-y-0',
   leaveToClass: 'tw-translate-y-2 tw-opacity-0 motion-reduce:tw-translate-y-0',
 } as const;
+
+/** Header panels: drop 4px to rest in 150ms, both ways; opacity only when reduced. */
+export const HEADER_PANEL_TRANSITION = {
+  enterActiveClass:
+    'tw-transition-[transform,opacity] tw-duration-fast tw-ease-out motion-reduce:tw-transition-opacity',
+  leaveActiveClass:
+    'tw-transition-[transform,opacity] tw-duration-fast tw-ease-out motion-reduce:tw-transition-opacity',
+  enterFromClass: '-tw-translate-y-1 tw-opacity-0 motion-reduce:tw-translate-y-0',
+  leaveToClass: '-tw-translate-y-1 tw-opacity-0 motion-reduce:tw-translate-y-0',
+} as const;

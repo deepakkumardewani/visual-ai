@@ -72,7 +72,7 @@ const actions = computed(() => [
     role="group"
     aria-label="Sketch tools"
     data-testid="sketch-toolbar"
-    class="tw-flex tw-items-center tw-rounded-2xl tw-bg-canvas tw-p-1 tw-shadow-elevated tw-ring-1 tw-ring-inset tw-ring-hairline sm:tw-flex-col sm:tw-gap-0.5 sm:tw-p-1.5"
+    class="tw-flex tw-items-center tw-rounded-2xl tw-bg-canvas tw-p-1 tw-shadow-float tw-ring-1 tw-ring-inset tw-ring-hairline sm:tw-flex-col sm:tw-gap-0.5 sm:tw-p-1.5"
   >
     <div role="radiogroup" aria-label="Drawing tool" class="tw-flex sm:tw-flex-col sm:tw-gap-0.5">
       <label v-for="item in TOOLS" :key="item.value" class="tw-cursor-pointer" :title="item.label">

@@ -26,11 +26,12 @@
 
 ### Text
 
-| Token         | Hex       | Usage                              |
-| ------------- | --------- | ---------------------------------- |
-| `ink-primary` | `#F0E8DC` | Primary body text (warm off-white) |
-| `ink-muted`   | `#A89888` | Secondary/metadata text            |
-| `ink-faint`   | `#6B5E51` | Disabled, placeholder              |
+| Token           | Hex       | Usage                                                |
+| --------------- | --------- | ---------------------------------------------------- |
+| `ink-primary`   | `#F0E8DC` | Primary body text (warm off-white)                   |
+| `ink-secondary` | `#D2C6B8` | Small labels on `surface-3` pills (light: `#5A4C40`) |
+| `ink-muted`     | `#A89888` | Secondary/metadata text                              |
+| `ink-faint`     | `#6B5E51` | Disabled, placeholder                                |
 
 ### Accent — two-tier system
 
@@ -46,23 +47,24 @@ Text and icons on a solid `accent` fill use `on-accent` (`tw-text-on-accent`): `
 
 **Tier 2 — Gold (precious):** Metallic gold is the rare "precious" highlight. Always rendered as a gradient or with a glow — never a flat fill. Reserved for the 1–3 highest-impact moments per viewport.
 
-| Token              | Value                                               | Usage                                | Budget                          |
-| ------------------ | --------------------------------------------------- | ------------------------------------ | ------------------------------- |
-| `gold.DEFAULT`     | `#C9A84C`                                           | Gold text, thin gold borders         | Rare — ≤ 3 moments/viewport     |
-| `gold.muted`       | `#9E7D35`                                           | Deeper gold for borders/muted states | Rare                            |
-| `gradient-gold`    | `135deg #E8C96B→#C9A84C→#9E7D35`                    | Gradient-clipped hero headline text  | 1–2 signature moments           |
-| `shadow-gold-glow` | `0 0 32px rgba(201,168,76,0.35)…`                   | Luminous glow on primary CTA         | 1 per section max               |
-| `accent-line`      | hairline gradient transparent→gold-tint→transparent | Section dividers, key separators     | Ambient — replaces flat borders |
+| Token              | Value                                               | Usage                               | Budget                          |
+| ------------------ | --------------------------------------------------- | ----------------------------------- | ------------------------------- |
+| `gold.DEFAULT`     | `#C9A84C`                                           | Gold text, thin gold borders        | Rare — ≤ 3 moments/viewport     |
+| `gold.muted`       | `#9E7D35`                                           | Deeper gold for gradients and edges | Rare                            |
+| `gold-text`        | light `#6F5622`, dark `#C9A84C`                     | Gold text and icons in both themes  | Rare, same budget as gold       |
+| `gradient-gold`    | `135deg #E8C96B→#C9A84C→#9E7D35`                    | Gradient-clipped hero headline text | 1–2 signature moments           |
+| `shadow-gold-glow` | `0 0 32px rgba(201,168,76,0.35)…`                   | Luminous glow on primary CTA        | 1 per section max               |
+| `accent-line`      | hairline gradient transparent→gold-tint→transparent | Section dividers, key separators    | Ambient — replaces flat borders |
 
 **Anti-patterns:**
 
 - No flat gold fills (always gradient + glow on dark)
 - Gold ≤ ~3 moments per viewport (signature moments aside)
 - Amber never replaces gold in headline/CTA roles
-- Light theme: gold text uses `gold.muted` for contrast; gold glow reduced to `0.15` opacity
+- Light theme: gold text uses `gold-text` (`#6F5622`, 4.5:1 or better on every surface, and on gold tints up to 25% over `surface-2`), never `gold.DEFAULT` or `gold.muted` (about 3:1); gold glow reduced to `0.15` opacity
 - Background is near-black; gold/amber are subtle highlights only — never an ambient wash
 
-**Light theme gold/amber overrides:** Use `gold.muted` for gold text on light backgrounds. Reduce `gold-glow` shadow opacity by ~60%. Amber tints remain but at 50% opacity.
+**Light theme gold/amber overrides:** Use `tw-text-gold-text` for gold text; it switches per theme, so no per-component override is needed. Reduce `gold-glow` shadow opacity by ~60%. Amber tints remain but at 50% opacity.
 
 ### Light Theme Overrides
 
@@ -72,6 +74,8 @@ Text and icons on a solid `accent` fill use `on-accent` (`tw-text-on-accent`): `
 | `surface-1-light`   | `#F2EBE3` | Light card surface    |
 | `ink-primary-light` | `#1C140E` | Dark text on light    |
 | `ink-muted-light`   | `#7A6B5E` | Muted text on light   |
+
+On media routes (`meta.mediaSurface`) light `ink-muted` is `#6E6054`, which keeps small muted text at AA, and shadows use ink at 10%: `shadow-elevated` (overlays) is `0 24px 48px -16px` plus `0 2px 6px`, `shadow-float` (tool stage controls) is `0 10px 30px -10px`.
 
 ### Semantic / Utility
 

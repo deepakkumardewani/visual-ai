@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type { Route } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
 
 import { test as base } from './base';
 
@@ -208,14 +208,36 @@ function progressBody(
   return sseBody([completed]);
 }
 
+/**
+ * Which POST each job id came from. `urlFor` resolves once that POST has been seen; `record` also
+ * files it under an id the server (here the stub) answers with.
+ */
+function trackJobPosts(page: Page) {
+  const posts = new Map<string, { url: Promise<string>; resolve: (url: string) => void }>();
+  const entry = (jobId: string) => {
+    const known = posts.get(jobId);
+    if (known) return known;
+    let resolve: (url: string) => void = () => {};
+    const url = new Promise<string>((done) => (resolve = done));
+    posts.set(jobId, { url, resolve });
+    return { url, resolve };
+  };
+  const record = (jobId: string, url: string) => entry(jobId).resolve(url);
+  page.on('request', (request) => {
+    if (request.method() !== 'POST') return;
+    const jobId = /"jobId":"([^"]+)"/.exec(request.postData() ?? '')?.[1];
+    if (jobId) record(jobId, request.url());
+  });
+  return { record, urlFor: (jobId: string) => entry(jobId).url };
+}
+
 export const test = base.extend<{ mediaGenerationStub: MediaGenerationStub }>({
   mediaGenerationStub: async ({ page, paidCallGuard }, use) => {
     let variant: MediaVariant = 'success';
     let options: MediaVariantOptions = {};
     let acceptedCount = 0;
     const intercepted: string[] = [];
-    // The progress stream carries no path, so remember the last accepted POST to shape its asset.
-    let lastPostUrl = `${E2E_WEB_ORIGIN}/generate/audio/song`;
+    const jobPosts = trackJobPosts(page);
     let progressGate: Promise<void> | null = null;
 
     await page.route(MEDIA_POST_PATTERN, async (route) => {
@@ -248,7 +270,7 @@ export const test = base.extend<{ mediaGenerationStub: MediaGenerationStub }>({
         });
       }
       acceptedCount += 1;
-      lastPostUrl = request.url();
+      jobPosts.record(E2E_MEDIA_JOB_ID, request.url());
       return route.fulfill({
         status: 202,
         headers: CORS_HEADERS,
@@ -257,14 +279,18 @@ export const test = base.extend<{ mediaGenerationStub: MediaGenerationStub }>({
     });
 
     await page.route(/\/progress\?jobId=/, async (route) => {
+      const jobId = new URL(route.request().url()).searchParams.get('jobId') ?? '';
       if (progressGate) await progressGate;
       // The real stream stays open with stage-less heartbeats (ignored by the client) until the
       // page closes it. `fulfill` would end the response, so leave the request pending instead.
       if (REJECTED_VARIANTS.has(variant)) return;
+      // The client opens the stream before it sends the POST, and the stream carries no path. The
+      // asset is shaped by the POST for this job, so wait for it as the real server does.
+      const postUrl = await jobPosts.urlFor(jobId);
       return route.fulfill({
         status: 200,
         headers: SSE_HEADERS,
-        body: progressBody(variant, lastPostUrl, options),
+        body: progressBody(variant, postUrl, options),
       });
     });
 

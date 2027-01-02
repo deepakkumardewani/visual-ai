@@ -31,7 +31,13 @@ const shotPath = (name: string) => `../../agent_docs/qa/model-menu/${name}.png`;
 const REF_TOOLTIP_BY_TITLE = new Map(
   Object.values(MODEL_REGISTRY)
     .filter((entry) => entry.fields?.imageInput)
-    .map((entry) => [entry.label, `Up to ${entry.fields?.imageInput?.max ?? 1} reference images`]),
+    .map((entry) => {
+      const max = entry.fields?.imageInput?.max ?? 1;
+      return [
+        entry.label,
+        max === 1 ? 'Accepts 1 reference image' : `Up to ${max} reference images`,
+      ];
+    }),
 );
 
 async function openModelMenu(page: Page) {
@@ -471,7 +477,8 @@ test.describe('Model menu search and keyboard at 1440', () => {
     for (let i = 0; i < headerCount; i += 1) {
       const header = headers.nth(i);
       const rows = await companyRows(header).count();
-      if (rows > best.rows) best = { name: (await header.innerText()).trim(), rows };
+      const name = (await header.getByTestId('model-company-name').innerText()).trim();
+      if (rows > best.rows) best = { name, rows };
     }
     expect(best.rows).toBeGreaterThan(1);
     const beforeTitles = await companyRows(
@@ -485,6 +492,9 @@ test.describe('Model menu search and keyboard at 1440', () => {
       .filter({ hasText: best.name });
     await expect(filteredHeader).toHaveCount(1);
     await expect(companyRows(filteredHeader.first())).toHaveCount(best.rows);
+    await expect(filteredHeader.getByTestId('model-company-count')).toHaveText(
+      `${best.rows} models`,
+    );
     const afterTitles = await companyRows(filteredHeader.first()).evaluateAll((els) =>
       els.map((el) => el.textContent?.trim() ?? ''),
     );

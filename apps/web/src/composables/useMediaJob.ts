@@ -167,7 +167,7 @@ export function useMediaJob() {
       return;
     }
     if (asset.saved && !historyStore.mediaAssets.some((item) => item.id === asset.id)) {
-      historyStore.mediaAssets.unshift(asset);
+      historyStore.addMediaAsset(asset);
     }
     state.value = { phase: 'succeeded', asset, credits: status.credits };
   }

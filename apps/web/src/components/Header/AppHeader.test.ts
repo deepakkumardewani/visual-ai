@@ -19,6 +19,7 @@ vi.mock('@/composables/useHeaderBreakpoint', async () => {
     useHeaderBreakpoint: () => ({
       isMobile: vue.computed(() => !isWideRef.value),
       isTablet: vue.computed(() => false),
+      isCompact: vue.computed(() => !isWideRef.value),
     }),
   };
 });

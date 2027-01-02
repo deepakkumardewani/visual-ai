@@ -124,16 +124,15 @@ test.describe('History thumbnails', () => {
     await seedHistory(page, [item], collectionName);
     await openAssets(page);
 
-    const chip = page.getByRole('button', { name: new RegExp(`^${collectionName}, 1 images`) });
+    const chip = page.getByRole('button', { name: new RegExp(`^${collectionName}, 1 image$`) });
     await expect(chip).toBeVisible();
     // Cover images are decorative (alt="" inside aria-hidden), so assert on the recorded request.
-    // The strip builds `<base>/<thumb transform>/<publicId>` (the grid's URL has a second transform).
-    await expect
-      .poll(() => cloudinaryMock.requestedUrls)
-      .toContain(`${CLOUDINARY_UPLOAD}/q_auto,f_auto,w_400,c_limit/${item.publicId}`);
+    // thumbUrl chains its resize in front of the stored URL's default `q_auto,f_auto`, like the grid.
+    const coverUrl = `${CLOUDINARY_UPLOAD}/q_auto,f_auto,w_400,c_limit/q_auto,f_auto/${item.publicId}`;
+    await expect.poll(() => cloudinaryMock.requestedUrls).toContain(coverUrl);
     const covers = chip.locator('img');
     await expect(covers).toHaveCount(1);
-    await expect(covers).toHaveAttribute('src', thumbPrefix(item));
+    await expect(covers).toHaveAttribute('src', coverUrl);
     await page.screenshot({ path: shotPath('collections-strip-thumbnail'), fullPage: true });
   });
 

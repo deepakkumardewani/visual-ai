@@ -35,7 +35,7 @@ const currentIndex = computed(() => STEP_INDEX[props.stage]);
 <template>
   <section
     data-testid="job-progress"
-    class="tw-w-full tw-max-w-[26.25rem] tw-rounded-card-lg tw-bg-canvas tw-px-5 tw-py-4 tw-shadow-elevated tw-ring-1 tw-ring-inset tw-ring-hairline"
+    class="tw-w-full tw-max-w-[26.25rem] tw-rounded-card-lg tw-bg-canvas tw-px-5 tw-py-4 tw-shadow-float tw-ring-1 tw-ring-inset tw-ring-hairline"
   >
     <p class="tw-m-0 tw-flex tw-items-baseline tw-justify-between tw-gap-2">
       <!-- Only the step is announced; the clock would read out every second. -->

@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 
 import AppModal from '@/components/AppModal.vue';
+import { PRESS_CONTROL } from '@/utils/pressFeedback';
 
 const props = withDefaults(
   defineProps<{
@@ -50,10 +51,18 @@ function onConfirm(event: Event) {
     </p>
 
     <template #actions>
-      <button type="button" class="modal-btn modal-btn--ghost" @click="emit('close')">Keep</button>
+      <button
+        type="button"
+        class="modal-btn modal-btn--ghost"
+        :class="PRESS_CONTROL"
+        @click="emit('close')"
+      >
+        Keep
+      </button>
       <button
         type="button"
         class="modal-btn modal-btn--danger"
+        :class="PRESS_CONTROL"
         :disabled="loading"
         @click="onConfirm($event)"
       >
@@ -68,8 +77,8 @@ function onConfirm(event: Event) {
   color: #e08585;
 }
 
-:global(html:not(.tw-dark)) .delete-confirm__warn {
-  color: #b03c3c;
+html:not(.tw-dark) .delete-confirm__warn {
+  color: rgb(var(--tw-danger));
 }
 
 .delete-confirm__copy {
@@ -90,10 +99,6 @@ function onConfirm(event: Event) {
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    opacity 150ms ease;
 
   &:disabled {
     opacity: 0.5;
@@ -126,7 +131,13 @@ function onConfirm(event: Event) {
   }
 }
 
-:global(html:not(.tw-dark)) .modal-btn--danger {
-  color: #b03c3c;
+html:not(.tw-dark) .modal-btn--danger {
+  color: rgb(var(--tw-danger));
+
+  /* A deeper tint would drop the red label below 4.5:1, so light strengthens the border instead. */
+  &:hover:not(:disabled) {
+    border-color: rgb(var(--tw-danger));
+    background: rgba(176, 60, 60, 0.12);
+  }
 }
 </style>

@@ -25,7 +25,7 @@ defineProps<{
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   padding: 0.4rem 1.1rem;
   border: 0;
   border-radius: 999px;
@@ -52,7 +52,7 @@ defineProps<{
 }
 
 .dash-btn:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
 .dash-btn:focus-visible {
@@ -71,6 +71,7 @@ defineProps<{
   }
 
   .dash-btn:active {
+    opacity: 0.8;
     transform: none;
   }
 }

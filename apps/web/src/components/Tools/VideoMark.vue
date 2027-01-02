@@ -77,6 +77,7 @@ watch(
           aria-hidden="true"
           class="crop tw-absolute tw-size-2.5 tw-border-0 tw-border-solid"
           :class="corner"
+          data-testid="video-watermark-crop"
         />
       </template>
     </div>

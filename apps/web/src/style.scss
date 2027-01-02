@@ -50,6 +50,8 @@
   --tw-accent: 201 138 90;
   /* Small copper text: a darker copper, 4.5:1 or better on canvas and on the 15% accent tint. */
   --tw-accent-text: 138 78 38;
+  /* Gold text: a darker gold, 4.5:1 or better on every surface, and on gold tints up to 25% over surface-2. */
+  --tw-gold-text: 111 86 34;
   /* Text and icons on an accent fill: copper is the same in both themes, so this stays dark in both. */
   --tw-on-accent: var(--tw-ink-primary);
   /* Error text: 5.9:1 on the light canvas. */
@@ -74,6 +76,15 @@
   --tw-cover-ember: 176 78 44;
   --tw-cover-umber: 110 74 50;
 }
+/* Light tokens for the redesigned media routes only: AA muted text and the mockups' warm, soft lift.
+   /create and Explore keep the global values (R77). On <html> so teleported popovers and sheets inherit it. */
+:root[data-media-surface]:not(.tw-dark) {
+  --tw-ink-muted: 110 96 84;
+  --tw-shadow-elevated:
+    0 24px 48px -16px rgb(var(--tw-ink-primary) / 0.1), 0 2px 6px rgb(var(--tw-ink-primary) / 0.1);
+  --tw-shadow-float: 0 10px 30px -10px rgb(var(--tw-ink-primary) / 0.1);
+}
+
 .tw-dark {
   --tw-canvas: 9 7 5;
   --tw-surface-1: 15 12 9;
@@ -89,6 +100,7 @@
   --tw-border-light: 217 207 198;
   --tw-accent: 201 138 90;
   --tw-accent-text: var(--tw-accent);
+  --tw-gold-text: 201 168 76;
   --tw-on-accent: var(--tw-canvas);
   --tw-danger: 248 113 113;
   --tw-cover-copper: 214 140 86;

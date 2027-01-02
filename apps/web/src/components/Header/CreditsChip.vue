@@ -3,10 +3,14 @@ import { onClickOutside } from '@vueuse/core';
 import { storeToRefs } from 'pinia';
 import { computed, ref } from 'vue';
 
+import { useEscapeToClose } from '@/composables/useEscapeToClose';
 import { useDialogStore } from '@/stores/dialog';
 import { useUserStore } from '@/stores/user';
 
 import AnimatedCounter from '@/components/Header/AnimatedCounter.vue';
+
+import { HEADER_PANEL_TRANSITION } from '@/utils/menuMotion';
+import { PRESS_CONTROL } from '@/utils/pressFeedback';
 
 const userStore = useUserStore();
 const dialogStore = useDialogStore();
@@ -14,6 +18,7 @@ const { credits, dailyCredits, hasJustSubscribed } = storeToRefs(userStore);
 
 const isOpen = ref(false);
 const rootRef = ref<HTMLElement | null>(null);
+const triggerRef = ref<HTMLButtonElement | null>(null);
 
 const totalCredits = computed(() => (dailyCredits.value || 0) + (credits.value || 0));
 const isLow = computed(() => totalCredits.value > 0 && totalCredits.value <= 3);
@@ -31,7 +36,10 @@ function toggleMenu() {
 
 function closeMenu() {
   isOpen.value = false;
+  triggerRef.value?.focus();
 }
+
+useEscapeToClose(isOpen, closeMenu);
 
 function buyCredits() {
   closeMenu();
@@ -46,26 +54,32 @@ function buyCredits() {
     data-testid="credits-chip-root"
   >
     <button
+      ref="triggerRef"
       type="button"
       data-testid="credits-chip"
       aria-label="View credits. Daily credits refresh at midnight"
       :title="tooltipText"
       aria-haspopup="dialog"
       :aria-expanded="isOpen"
-      class="credits-chip__trigger tw-inline-flex tw-min-h-11 tw-items-center tw-gap-1.5 tw-rounded-full tw-border tw-border-border/60 tw-bg-surface-1/50 tw-px-3 tw-py-1 tw-text-sm tw-font-semibold tw-text-ink-primary tw-transition-colors tw-duration-fast hover:tw-border-accent/40 hover:tw-bg-surface-2 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent"
-      :class="{ 'credits-chip__trigger--low tw-border-gold/40 tw-text-gold': isLow }"
+      class="credits-chip__trigger tw-inline-flex tw-min-h-11 tw-items-center tw-gap-1.5 tw-rounded-full tw-border tw-bg-surface-1/50 tw-px-3 md:max-lg:tw-px-2 tw-py-1 tw-text-sm tw-font-semibold hover:tw-border-accent/40 hover:tw-bg-surface-2 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent"
+      :class="[
+        PRESS_CONTROL,
+        isLow
+          ? 'credits-chip__trigger--low tw-border-gold-text/40 tw-text-gold-text'
+          : 'tw-border-border/60 tw-text-ink-primary',
+      ]"
       @click="toggleMenu"
     >
       <font-awesome-icon
         icon="fa-solid fa-coins"
-        class="tw-text-xs tw-text-accent"
-        :class="{ 'tw-text-gold': isLow }"
+        class="tw-text-xs"
+        :class="isLow ? 'tw-text-gold-text' : 'tw-text-accent'"
         aria-hidden="true"
       />
       <AnimatedCounter :number="totalCredits" :animate="hasJustSubscribed" />
     </button>
 
-    <transition name="credits-chip-fade">
+    <transition v-bind="HEADER_PANEL_TRANSITION">
       <div
         v-if="isOpen"
         data-testid="credits-chip-menu"
@@ -90,7 +104,8 @@ function buyCredits() {
         <div class="credits-chip__actions tw-mt-4">
           <button
             type="button"
-            class="credits-chip__cta tw-inline-flex tw-w-full tw-items-center tw-justify-center tw-rounded-chip tw-bg-gradient-gold tw-px-3 tw-py-2 tw-text-sm tw-font-semibold tw-text-canvas tw-transition-opacity tw-duration-fast hover:tw-opacity-90 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-gold"
+            class="credits-chip__cta tw-inline-flex tw-min-h-11 tw-w-full tw-items-center tw-justify-center tw-rounded-chip tw-bg-gradient-gold tw-px-3 tw-py-2 tw-text-sm tw-font-semibold tw-text-canvas hover:tw-opacity-90 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-gold"
+            :class="PRESS_CONTROL"
             @click="buyCredits"
           >
             Buy Credits
@@ -106,21 +121,8 @@ function buyCredits() {
   outline: none;
 }
 
-:global(html:not(.tw-dark)) .credits-chip__trigger--low {
-  color: #9e7d35;
-  border-color: rgba(158, 125, 53, 0.4);
-}
-
-.credits-chip-fade-enter-active,
-.credits-chip-fade-leave-active {
-  transition:
-    opacity 150ms ease-out,
-    transform 150ms ease-out;
-}
-
-.credits-chip-fade-enter-from,
-.credits-chip-fade-leave-to {
-  opacity: 0;
-  transform: translateY(-4px);
+/* `canvas` is cream in light, which is unreadable on gold; dark keeps it. */
+html:not(.tw-dark) .credits-chip__cta {
+  color: rgb(var(--tw-ink));
 }
 </style>

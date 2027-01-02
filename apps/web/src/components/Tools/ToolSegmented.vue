@@ -44,7 +44,7 @@ async function onKeydown(event: KeyboardEvent) {
     class="tw-relative tw-isolate tw-inline-grid tw-auto-cols-fr tw-grid-flow-col tw-rounded-full tw-p-1"
     :class="
       floating
-        ? 'tw-bg-canvas tw-shadow-elevated tw-ring-1 tw-ring-inset tw-ring-hairline'
+        ? 'tw-bg-canvas tw-shadow-float tw-ring-1 tw-ring-inset tw-ring-hairline'
         : 'tw-bg-surface-2'
     "
     @keydown="onKeydown"

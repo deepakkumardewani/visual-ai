@@ -53,6 +53,50 @@ const SURFACES: readonly Surface[] = [
 
 const pathnameOf = (page: Page) => new URL(page.url()).pathname;
 
+const comingSoonPath = (key: FeatureFlagKey) => `/coming-soon/${key}`;
+
+const labelOf = (key: FeatureFlagKey) => FEATURE_FLAGS.find((flag) => flag.key === key)!.label;
+
+/** The disabled surface's URL lands on its own coming-soon page, and the surface never mounts. */
+async function expectComingSoon(page: Page, key: FeatureFlagKey) {
+  await expect.poll(() => pathnameOf(page)).toBe(comingSoonPath(key));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText([
+    `${labelOf(key)} is coming soon`,
+  ]);
+  await expect(page.getByTestId('studio-placeholder')).toContainText('Nothing here costs credits');
+  await expect(page.getByTestId('studio-placeholder-poster')).toHaveAttribute(
+    'src',
+    `/intro/coming-soon-${key}.webp`,
+  );
+  await expect(page.getByTestId('studio-placeholder-back')).toBeVisible();
+  await expect(page.getByTestId('studio-generate')).toHaveCount(0);
+  await expect(page.getByTestId('composer-textarea-input')).toHaveCount(0);
+}
+
+/** Opens a header menu and checks each entry's state: live ones are plain, the rest say Soon. */
+async function expectMenu(page: Page, menu: 'audio' | 'tools', live: readonly FeatureFlagKey[]) {
+  const surfaces = SURFACES.filter((surface) => surface.menu === menu);
+  await page.getByTestId(`nav-menu-${menu}`).click();
+  const panel = page.getByTestId(`nav-menu-panel-${menu}`);
+  await expect(panel.getByRole('button')).toHaveCount(surfaces.length);
+  for (const surface of surfaces) {
+    const item = page.getByTestId(`nav-menu-item-${surface.routeName}`);
+    await expect(item).toBeVisible();
+    if (live.includes(surface.key)) {
+      await expect(item).not.toHaveAttribute('data-soon');
+      await expect(item).not.toHaveAttribute('aria-disabled');
+      await expect(item).not.toContainText('Soon');
+    } else {
+      await expect(item).toHaveAttribute('data-soon', 'true');
+      await expect(item).toHaveAttribute('aria-disabled', 'true');
+      await expect(item).toHaveAccessibleName(/, coming soon$/);
+      await expect(item).toContainText('Soon');
+    }
+  }
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+}
+
 const E2E_USER_ID = requireEnv('E2E_CLERK_USER_ID');
 
 test.beforeAll(async () => {
@@ -61,53 +105,52 @@ test.beforeAll(async () => {
 
 test.describe('feature flags: surfaces off', () => {
   test(
-    'all eight surfaces are hidden from the header nav',
+    'with all eight off the menus mark every entry Soon and the Video tab is gone',
     { tag: '@critical' },
     async ({ page }) => {
       await stubFlags(page, allFlags(false));
       await gotoStudio(page);
 
-      // Always-on tabs prove the nav rendered, so the absences below are not vacuous.
+      // Always-on tabs prove the nav rendered, so the absence below is not vacuous.
       await expect(page.getByTestId('nav-tab-create')).toBeVisible();
       await expect(page.getByTestId('nav-tab-explore')).toBeVisible();
       await expect(page.getByTestId('nav-tab-assets')).toBeVisible();
-
       await expect(page.getByTestId('nav-tab-video')).toHaveCount(0);
-      await expect(page.getByTestId('nav-menu-audio')).toHaveCount(0);
-      await expect(page.getByTestId('nav-menu-tools')).toHaveCount(0);
+
+      await expectMenu(page, 'audio', []);
+      await expectMenu(page, 'tools', []);
       await page.screenshot({ path: shotPath('nav-all-off') });
+
+      // A Soon entry still leads somewhere: its coming-soon page.
+      await page.getByTestId('nav-menu-audio').click();
+      // Keyboard activation: Playwright refuses to click an aria-disabled control.
+      await page.getByTestId('nav-menu-item-audio-song').press('Enter');
+      await expectComingSoon(page, 'song');
     },
   );
 
-  test('only the enabled surfaces stay in their nav menus', { tag: '@high' }, async ({ page }) => {
-    await stubFlags(page, { music: true, sketch: true });
-    await gotoStudio(page);
+  test(
+    'only the enabled surfaces are live in their nav menus',
+    { tag: '@high' },
+    async ({ page }) => {
+      await stubFlags(page, { music: true, sketch: true });
+      await gotoStudio(page);
 
-    await expect(page.getByTestId('nav-tab-video')).toHaveCount(0);
-
-    await page.getByTestId('nav-menu-audio').click();
-    await expect(page.getByTestId('nav-menu-item-audio-music')).toBeVisible();
-    await expect(page.getByTestId('nav-menu-item-audio-song')).toHaveCount(0);
-    await expect(page.getByTestId('nav-menu-item-audio-speech')).toHaveCount(0);
-    await page.keyboard.press('Escape');
-
-    await page.getByTestId('nav-menu-tools').click();
-    await expect(page.getByTestId('nav-menu-item-tools-sketch')).toBeVisible();
-    await expect(page.getByTestId('nav-menu-item-tools-image-watermark')).toHaveCount(0);
-    await expect(page.getByTestId('nav-menu-item-tools-video-watermark')).toHaveCount(0);
-    await expect(page.getByTestId('nav-menu-item-tools-autocaption')).toHaveCount(0);
-  });
+      await expect(page.getByTestId('nav-tab-video')).toHaveCount(0);
+      await expectMenu(page, 'audio', ['music']);
+      await expectMenu(page, 'tools', ['sketch']);
+    },
+  );
 
   for (const surface of SURFACES) {
     test(
-      `direct URL ${surface.path} redirects to /create while ${surface.key} is off`,
+      `direct URL ${surface.path} shows coming soon while ${surface.key} is off`,
       { tag: '@critical' },
       async ({ page }) => {
         await stubFlags(page, allFlags(false));
         await page.goto(surface.path);
 
-        await expect.poll(() => pathnameOf(page)).toMatch(/^\/create(\/|$)/);
-        await expect(page.getByTestId('composer-textarea-input')).toBeVisible();
+        await expectComingSoon(page, surface.key);
       },
     );
   }
@@ -116,16 +159,19 @@ test.describe('feature flags: surfaces off', () => {
     'a surface stays reachable once its own flag is on',
     { tag: '@critical' },
     async ({ page }) => {
-      // Non-vacuity for the redirect tests: with only video on, /video is not bounced.
+      // Non-vacuity for the coming-soon tests: with only video on, /video is the real studio.
       await stubFlags(page, { video: true });
       await page.goto('/video');
 
       await expect.poll(() => pathnameOf(page)).toBe('/video');
       await expect(page.getByTestId('nav-tab-video')).toBeVisible();
+      // The first-visit sticky bar can add a second Generate below the panel's own.
+      await expect(page.getByTestId('studio-generate').first()).toBeVisible();
+      await expect(page.getByTestId('studio-placeholder')).toHaveCount(0);
 
       // And another surface is still gated.
       await page.goto('/audio/song');
-      await expect.poll(() => pathnameOf(page)).toMatch(/^\/create(\/|$)/);
+      await expectComingSoon(page, 'song');
     },
   );
 
@@ -270,8 +316,8 @@ test.describe('feature flags: stubbed server failures', () => {
     await stubFlags(page, 'fail');
     await page.goto('/tools/sketch');
 
-    await expect.poll(() => pathnameOf(page)).toMatch(/^\/create(\/|$)/);
-    await expect(page.getByTestId('nav-menu-tools')).toHaveCount(0);
+    await expectComingSoon(page, 'sketch');
+    await expectMenu(page, 'tools', []);
   });
 
   test(

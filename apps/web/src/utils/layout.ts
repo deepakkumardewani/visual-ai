@@ -2,6 +2,7 @@
 export const BREAKPOINT = {
   MOBILE_MAX: 768,
   DESKTOP_MIN: 1024,
+  WIDE_MIN: 1280,
 } as const;
 
 /** Create page layout split; matches DashboardShell / Tailwind `sm`. Intentionally separate from BREAKPOINT. */

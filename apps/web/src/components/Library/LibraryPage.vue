@@ -10,8 +10,10 @@ import type { LibraryQuery } from '@/composables/useLibraryFilters';
 import { useMediaDraft } from '@/composables/useMediaDraft';
 
 import { useAsideStore } from '@/stores/aside';
+import { useAuthStore } from '@/stores/auth';
 import { useCollectionsStore } from '@/stores/collections';
 import { useGenerateStore } from '@/stores/generate';
+import { useHistoryStore } from '@/stores/history';
 import { useUserStore } from '@/stores/user';
 
 import { APP_SURFACE, createFeatureLocation, type AppSurfaceName } from '@/utils/dashboardRoutes';
@@ -69,6 +71,9 @@ const albumImageIds = computed(() => {
 onMounted(() => {
   // An album picked on an earlier visit would silently hide most of the library.
   collectionsStore.selectCollection(null);
+  // A job left running elsewhere may have finished since the list was loaded. Signed-out visitors
+  // get a 401 from the assets endpoint.
+  if (useAuthStore().isSignedIn) void useHistoryStore().loadMedia();
 });
 
 // ---- open and reuse --------------------------------------------------------------------------

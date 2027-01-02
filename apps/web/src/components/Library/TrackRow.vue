@@ -213,30 +213,35 @@ function onMore(event: MouseEvent) {
     >
       <SelectCheck :title="asset.title" :selected="selected" :on-image="false" />
     </span>
+    <!-- The button is the 44 px target (R74); negative margins keep the 34 px column and circle. -->
     <button
       v-if="!compact"
       ref="playButton"
       type="button"
       data-testid="track-row-play"
       :aria-label="playLabel"
-      class="tw-order-4 tw-grid tw-size-[2.125rem] tw-place-items-center tw-rounded-full tw-border-0 tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo hover:tw-scale-105 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent active:tw-scale-90 motion-reduce:tw-transition-none motion-reduce:hover:tw-scale-100 motion-reduce:active:tw-scale-100 md:tw-order-none"
-      :class="[
-        isCurrent
-          ? 'tw-bg-accent tw-text-on-accent'
-          : 'tw-bg-transparent tw-text-ink-muted tw-ring-1 tw-ring-inset tw-ring-hairline group-hover/cover:tw-bg-ink group-hover/cover:tw-text-canvas group-hover/cover:tw-ring-0',
-        selecting && 'tw-invisible md:!tw-hidden',
-      ]"
+      class="tw-group/play -tw-m-[0.3125rem] tw-order-4 tw-grid tw-size-11 tw-place-items-center tw-rounded-full tw-border-0 tw-bg-transparent tw-p-0 tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo hover:tw-scale-105 focus-visible:tw-outline-none active:tw-scale-90 motion-reduce:tw-transition-none motion-reduce:hover:tw-scale-100 motion-reduce:active:tw-scale-100 md:tw-order-none"
+      :class="selecting && 'tw-invisible md:!tw-hidden'"
       @click.stop="togglePlay"
     >
-      <EqualiserBars
-        v-if="isPlaying"
-        :url="asset.url"
-        :seed="coverSeed"
-        data-testid="track-row-eq"
-      />
-      <svg v-else viewBox="0 0 24 24" class="tw-size-3.5" aria-hidden="true">
-        <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
-      </svg>
+      <span
+        class="tw-grid tw-size-[2.125rem] tw-place-items-center tw-rounded-full group-focus-visible/play:tw-outline group-focus-visible/play:tw-outline-2 group-focus-visible/play:tw-outline-offset-2 group-focus-visible/play:tw-outline-accent"
+        :class="
+          isCurrent
+            ? 'tw-bg-accent tw-text-on-accent'
+            : 'tw-text-ink-muted tw-ring-1 tw-ring-inset tw-ring-hairline group-hover/cover:tw-bg-ink group-hover/cover:tw-text-canvas group-hover/cover:tw-ring-0'
+        "
+      >
+        <EqualiserBars
+          v-if="isPlaying"
+          :url="asset.url"
+          :seed="coverSeed"
+          data-testid="track-row-eq"
+        />
+        <svg v-else viewBox="0 0 24 24" class="tw-size-3.5" aria-hidden="true">
+          <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
+        </svg>
+      </span>
     </button>
 
     <button
@@ -245,7 +250,7 @@ function onMore(event: MouseEvent) {
       type="button"
       data-testid="track-row-play"
       :aria-label="playLabel"
-      class="tw-group/cover tw-block tw-rounded-chip tw-border-0 tw-bg-transparent tw-p-0 tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent active:tw-scale-95 motion-reduce:tw-transition-none motion-reduce:active:tw-scale-100"
+      class="tw-group/cover -tw-m-0.5 tw-grid tw-size-11 tw-place-items-center tw-rounded-chip tw-border-0 tw-bg-transparent tw-p-0 tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent active:tw-scale-95 motion-reduce:tw-transition-none motion-reduce:active:tw-scale-100"
       :class="{ 'track-row-arrive-cover': isArriving, 'tw-scale-90': selected }"
       @click.stop="togglePlay"
     >

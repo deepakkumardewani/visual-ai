@@ -1,18 +1,21 @@
 <script lang="ts" setup>
 import { ref, watch } from 'vue';
 
+import { useReducedMotion } from '@/composables/useReducedMotion';
+
 const props = defineProps<{
   number: number;
   animate?: boolean;
 }>();
 
 const displayNumber = ref(props.number);
+const reducedMotion = useReducedMotion();
 let interval: number | undefined;
 
 watch(
   () => props.number,
   (newValue) => {
-    if (!props.animate) {
+    if (!props.animate || reducedMotion.value) {
       displayNumber.value = newValue;
       return;
     }

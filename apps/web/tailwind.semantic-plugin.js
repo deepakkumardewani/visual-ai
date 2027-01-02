@@ -8,11 +8,14 @@ const TOKEN_VARS = {
   'surface-3': '--tw-surface-3',
   ink: '--tw-ink',
   'ink-primary': '--tw-ink-primary',
+  'ink-secondary': '--tw-ink-secondary',
   'ink-muted': '--tw-ink-muted',
   'ink-faint': '--tw-ink-faint',
   'on-accent': '--tw-on-accent',
   // Small copper text; `accent` itself is for fills, icons and rings.
   'accent-text': '--tw-accent-text',
+  // Gold text and its borders; `gold` itself stays for fills, tints and gradients.
+  'gold-text': '--tw-gold-text',
   error: '--tw-danger',
   hairline: '--tw-hairline',
   border: '--tw-border',
@@ -48,7 +51,7 @@ function studioAccentBase() {
   return base;
 }
 
-const OPACITIES = [10, 15, 20, 30, 50, 60, 80];
+const OPACITIES = [10, 15, 20, 30, 40, 50, 60, 80];
 
 function rgbVar(varName, opacity = 'var(--tw-bg-opacity, 1)') {
   return `rgb(var(${varName}) / ${opacity})`;

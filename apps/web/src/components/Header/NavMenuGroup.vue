@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import ChevronCaret from '@/components/primitives/ChevronCaret.vue';
 import Popover from '@/components/primitives/Popover.vue';
 
-import type { NavMenuGroupDef, NavMenuItem } from '@/utils/dashboardRoutes';
+import { APP_SURFACE, type NavMenuGroupDef, type NavMenuItem } from '@/utils/dashboardRoutes';
+import { PRESS_CONTROL, PRESS_ROW } from '@/utils/pressFeedback';
 
 const props = withDefaults(
   defineProps<{
@@ -21,6 +22,8 @@ const route = useRoute();
 const router = useRouter();
 
 const open = ref(false);
+/** The feature select takes the carets' room on tablets; aria-haspopup still announces the menu. */
+const isCreateSurface = computed(() => route.name === APP_SURFACE.CREATE);
 const triggerId = `nav-menu-trigger-${props.group.id}`;
 
 function closeAndRestoreFocus() {
@@ -41,7 +44,7 @@ function navigate(item: NavMenuItem) {
 </script>
 
 <template>
-  <Popover v-model:open="open" unstyled-trigger>
+  <Popover v-model:open="open" unstyled-trigger animated motion="header">
     <template #trigger="{ open: isOpen, triggerProps }">
       <button
         v-bind="triggerProps as Record<string, unknown>"
@@ -49,11 +52,15 @@ function navigate(item: NavMenuItem) {
         :data-testid="`nav-menu-${group.id}`"
         :aria-label="`${group.label} menu`"
         :tabindex="tabbable ? 0 : -1"
-        class="tw-relative tw-z-[1] tw-inline-flex tw-min-h-11 tw-w-full tw-items-center tw-justify-center tw-gap-1.5 tw-rounded-full tw-border-0 tw-bg-transparent tw-px-3 tw-text-sm tw-font-medium tw-text-ink-muted tw-transition-colors tw-duration-fast hover:tw-text-ink-primary focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent motion-reduce:tw-transition-none"
-        :class="{ 'tw-font-semibold tw-text-ink-primary': active }"
+        class="tw-relative tw-z-[1] tw-inline-flex tw-min-h-11 tw-w-full tw-items-center tw-justify-center tw-gap-1.5 md:max-xl:tw-gap-0.5 tw-rounded-full tw-border-0 tw-bg-transparent tw-px-3 tw-text-sm md:tw-px-0 md:max-lg:tw-text-xs tw-font-medium tw-text-ink-muted hover:tw-text-ink-primary focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent"
+        :class="[PRESS_CONTROL, { 'tw-font-semibold tw-text-ink-primary': active }]"
       >
         {{ group.label }}
-        <ChevronCaret :open="isOpen" :boxed="false" />
+        <ChevronCaret
+          :open="isOpen"
+          :boxed="false"
+          :class="{ 'md:max-[899px]:tw-hidden': isCreateSurface }"
+        />
       </button>
     </template>
 
@@ -71,7 +78,8 @@ function navigate(item: NavMenuItem) {
         :aria-disabled="item.soon ? 'true' : undefined"
         :aria-label="item.soon ? `${item.label}, coming soon` : undefined"
         :data-soon="item.soon ? 'true' : undefined"
-        class="tw-flex tw-min-h-11 tw-w-full tw-items-start tw-gap-3 tw-rounded-chip tw-border-0 tw-bg-transparent tw-px-2 tw-py-2 tw-text-left tw-transition-colors tw-duration-fast hover:tw-bg-surface-2 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-accent motion-reduce:tw-transition-none"
+        class="tw-flex tw-min-h-11 tw-w-full tw-items-start tw-gap-3 tw-rounded-chip tw-border-0 tw-bg-transparent tw-px-2 tw-py-2 tw-text-left hover:tw-bg-surface-2 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-accent"
+        :class="PRESS_ROW"
         @click="navigate(item)"
       >
         <svg

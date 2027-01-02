@@ -71,7 +71,7 @@ function toggleSheet() {
     </PillButton>
     <BottomSheet v-model:open="open" :label="name" :panel-id="sheetId" motion="pill">
       <p
-        class="tw-m-0 tw-px-2.5 tw-pb-1.5 tw-pt-1 tw-text-eyebrow tw-font-semibold tw-uppercase tw-text-ink-faint"
+        class="tw-m-0 tw-px-2.5 tw-pb-1.5 tw-pt-1 tw-text-eyebrow tw-font-semibold tw-uppercase tw-text-ink-muted"
       >
         {{ name }}
       </p>
@@ -102,7 +102,7 @@ function toggleSheet() {
       </PillButton>
     </template>
     <p
-      class="tw-m-0 tw-px-2.5 tw-pb-1.5 tw-pt-2 tw-text-eyebrow tw-font-semibold tw-uppercase tw-text-ink-faint"
+      class="tw-m-0 tw-px-2.5 tw-pb-1.5 tw-pt-2 tw-text-eyebrow tw-font-semibold tw-uppercase tw-text-ink-muted"
     >
       {{ name }}
     </p>

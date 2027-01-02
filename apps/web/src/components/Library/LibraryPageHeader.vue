@@ -88,29 +88,33 @@ defineExpose({
         <SortMenu :sort="sort" :options="sorts" icon-only-on-phone @change="emit('sort', $event)" />
         <button
           type="button"
-          class="tw-inline-flex tw-h-10 tw-flex-none tw-items-center tw-justify-center tw-gap-2 tw-rounded-full tw-border-0 tw-bg-canvas tw-px-3.5 tw-text-sm tw-font-semibold tw-text-ink-primary tw-ring-1 tw-ring-inset tw-ring-hairline tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo enabled:hover:tw-ring-ink-muted enabled:active:tw-scale-[0.97] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent disabled:tw-cursor-not-allowed disabled:tw-opacity-50 motion-reduce:tw-transition-none motion-reduce:enabled:active:tw-scale-100"
+          class="tw-group/select -tw-my-0.5 tw-inline-flex tw-h-11 tw-min-w-11 tw-flex-none tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-p-0 tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo enabled:active:tw-scale-[0.97] focus-visible:tw-outline-none disabled:tw-cursor-not-allowed disabled:tw-opacity-50 motion-reduce:tw-transition-none motion-reduce:enabled:active:tw-scale-100"
           :disabled="!canSelect && !isSelecting"
           :aria-label="isSelecting ? 'Cancel selecting' : 'Select items'"
           data-testid="library-select-toggle"
           @click="emit('toggle-select')"
         >
-          <svg
-            class="tw-size-4"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.75"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
+          <span
+            class="tw-inline-flex tw-h-10 tw-items-center tw-justify-center tw-gap-2 tw-rounded-full tw-bg-canvas tw-px-3.5 tw-text-sm tw-font-semibold tw-text-ink-primary tw-ring-1 tw-ring-inset tw-ring-hairline group-enabled/select:group-hover/select:tw-ring-ink-muted group-focus-visible/select:tw-outline group-focus-visible/select:tw-outline-2 group-focus-visible/select:tw-outline-offset-2 group-focus-visible/select:tw-outline-accent"
           >
-            <path v-if="isSelecting" d="M6 6l12 12M18 6 6 18" />
-            <template v-else>
-              <rect x="4.5" y="4.5" width="15" height="15" rx="3.5" />
-              <path d="m8.5 12.2 2.4 2.4 4.6-5" />
-            </template>
-          </svg>
-          <span class="tw-hidden md:tw-inline">{{ isSelecting ? 'Cancel' : 'Select' }}</span>
+            <svg
+              class="tw-size-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path v-if="isSelecting" d="M6 6l12 12M18 6 6 18" />
+              <template v-else>
+                <rect x="4.5" y="4.5" width="15" height="15" rx="3.5" />
+                <path d="m8.5 12.2 2.4 2.4 4.6-5" />
+              </template>
+            </svg>
+            <span class="tw-hidden md:tw-inline">{{ isSelecting ? 'Cancel' : 'Select' }}</span>
+          </span>
         </button>
       </div>
     </div>

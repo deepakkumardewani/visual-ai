@@ -19,13 +19,17 @@ vi.mock('vue-clerk', () => ({
   useUser: () => ({ user: { value: null } }),
 }));
 
+vi.mock('@/stores/flags', async () => (await import('@/test/flagsMock')).flagsModule);
+
 vi.mock('@/composables/useFetch', () => ({ useFetch: useFetchMock }));
 
+import { shortcutsHelpOpen } from '@/composables/useGlobalShortcuts';
 import { useIntro } from '@/composables/useIntro';
 import UserMenu from '@/components/Header/UserMenu.vue';
 import { useAppStore } from '@/stores/app';
 import { useDialogStore } from '@/stores/dialog';
 import { useUserStore } from '@/stores/user';
+import { setFlags } from '@/test/flagsMock';
 
 const stubs = {
   'font-awesome-icon': true,
@@ -43,6 +47,8 @@ describe('UserMenu', () => {
     useFetchMock.mockReset();
     routeState.name = 'create';
     useIntro().isOpen.value = false;
+    shortcutsHelpOpen.value = false;
+    setFlags('all');
   });
 
   it('shows initials when there is no avatar', () => {
@@ -122,8 +128,34 @@ describe('UserMenu', () => {
     expect(push).toHaveBeenCalledWith({ name: 'profile', query: { tab: 'payments' } });
   });
 
-  it('opens from the trigger keyboard and closes on Escape', async () => {
+  it('opens the shortcuts help from its row, only while a studio is on', async () => {
     const wrapper = mount(UserMenu, { global: { stubs } });
+    await wrapper.get('[data-testid="user-menu-trigger"]').trigger('click');
+    await wrapper.get('[data-testid="user-menu-item-shortcuts"]').trigger('click');
+    expect(shortcutsHelpOpen.value).toBe(true);
+    expect(wrapper.find('[data-testid="user-menu-panel"]').exists()).toBe(false);
+
+    setFlags('none');
+    await wrapper.get('[data-testid="user-menu-trigger"]').trigger('click');
+    expect(wrapper.find('[data-testid="user-menu-item-shortcuts"]').exists()).toBe(false);
+  });
+
+  it.each(['user-menu-item-theme', 'user-menu-item-logout'])(
+    'closes on Escape from %s and returns focus to the trigger',
+    async (testId) => {
+      const wrapper = mount(UserMenu, { attachTo: document.body, global: { stubs } });
+      const trigger = wrapper.get('[data-testid="user-menu-trigger"]');
+      await trigger.trigger('click');
+      await wrapper.get(`[data-testid="${testId}"]`).trigger('keydown', { key: 'Escape' });
+
+      expect(wrapper.find('[data-testid="user-menu-panel"]').exists()).toBe(false);
+      expect(document.activeElement).toBe(trigger.element);
+      wrapper.unmount();
+    },
+  );
+
+  it('opens from the trigger keyboard and closes on Escape', async () => {
+    const wrapper = mount(UserMenu, { attachTo: document.body, global: { stubs } });
     await wrapper.get('[data-testid="user-menu-trigger"]').trigger('keydown', { key: 'Enter' });
     expect(wrapper.find('[data-testid="user-menu-panel"]').exists()).toBe(true);
 

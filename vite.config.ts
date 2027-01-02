@@ -29,29 +29,21 @@ export default defineConfig({
     },
   },
   test: {
-    environment: 'happy-dom',
-    globals: true,
-    include: ['**/*.test.ts', '**/*.spec.ts'],
-    exclude: [
-      'node_modules',
-      'dist',
-      '**/dist/**',
-      '**/node_modules/**',
-      'apps/web/tailwind.config.test.ts',
-      'apps/web/e2e/**',
-    ],
-    env: {
-      VITE_TELEMETRYDECK_APP_ID: 'vitest-test-app-id',
-    },
-    environmentOptions: {
-      env: {
-        NODE_ENV: 'test',
+    // Each package runs under its own config (env, defines, DOM), exactly as CI runs it.
+    projects: [
+      'apps/web',
+      'apps/api',
+      'packages/email',
+      {
+        test: {
+          name: 'shared',
+          root: 'packages/shared',
+          environment: 'node',
+          globals: true,
+          include: ['src/**/*.test.ts'],
+        },
       },
-    },
-    setupFiles: ['apps/web/src/test/setup.ts'],
-    // Node 25+ ships an experimental global localStorage that throws without --localstorage-file
-    // and shadows happy-dom's implementation; disable it in test workers.
-    execArgv: ['--no-experimental-webstorage'],
+    ],
   },
   lint: {
     plugins: ['typescript'],

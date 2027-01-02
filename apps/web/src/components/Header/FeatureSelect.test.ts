@@ -64,7 +64,7 @@ describe('FeatureSelect', () => {
   });
 
   it('closes the menu on escape', async () => {
-    const wrapper = mount(FeatureSelect, { global: { stubs } });
+    const wrapper = mount(FeatureSelect, { attachTo: document.body, global: { stubs } });
     await wrapper.get('[data-testid="feature-select-trigger"]').trigger('click');
     const option = wrapper.get(`[data-testid="feature-select-option-${FeatureType.IMAGE}"]`);
     await option.trigger('keydown', { key: 'Escape' });

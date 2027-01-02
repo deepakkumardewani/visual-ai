@@ -52,7 +52,7 @@ defineEmits<{ try: [prompt: string] }>();
         class="tw-flex tw-flex-wrap tw-items-center tw-justify-center tw-gap-2"
         data-testid="studio-hero-tries"
       >
-        <span class="tw-text-[0.8125rem] tw-text-ink-faint">Try</span>
+        <span class="tw-text-[0.8125rem] tw-text-ink-muted">Try</span>
         <button
           v-for="prompt in tries"
           :key="prompt"

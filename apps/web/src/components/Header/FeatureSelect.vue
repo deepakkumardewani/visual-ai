@@ -6,12 +6,15 @@ import { useRoute, useRouter } from 'vue-router';
 
 import { FeatureType, type FeatureSelect } from '@/types';
 
+import { useEscapeToClose } from '@/composables/useEscapeToClose';
 import { useAppStore } from '@/stores/app';
 import { useAsideStore } from '@/stores/aside';
 
 import { FEATURES } from '@/utils/constants';
 import { createFeatureLocation, resolveCreateFeature } from '@/utils/dashboardRoutes';
+import { HEADER_PANEL_TRANSITION } from '@/utils/menuMotion';
 import { UPSCALER_MODELS } from '@/utils/models';
+import { PRESS_CONTROL, PRESS_ROW } from '@/utils/pressFeedback';
 import { faChevronDown } from '@/plugins/icons';
 
 import iconRegistry from '@/components/icons';
@@ -67,6 +70,13 @@ watch(
   { immediate: true },
 );
 
+function closeMenu() {
+  isOpen.value = false;
+  triggerRef.value?.focus();
+}
+
+useEscapeToClose(isOpen, closeMenu);
+
 function toggle() {
   isOpen.value = !isOpen.value;
   if (isOpen.value) {
@@ -87,8 +97,7 @@ function handleSelected(item: FeatureSelect) {
     delete nextQuery.model;
   }
   void router.push(createFeatureLocation(item.id, nextQuery));
-  isOpen.value = false;
-  triggerRef.value?.focus();
+  closeMenu();
 }
 
 function onTriggerKeydown(event: KeyboardEvent) {
@@ -115,10 +124,6 @@ function onItemKeydown(event: KeyboardEvent, index: number) {
   } else if (event.key === 'End') {
     event.preventDefault();
     itemRefs.value[lastIndex]?.focus();
-  } else if (event.key === 'Escape') {
-    event.preventDefault();
-    isOpen.value = false;
-    triggerRef.value?.focus();
   } else if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault();
     handleSelected(features.value[index]);
@@ -137,13 +142,14 @@ void iconComponent;
       data-testid="feature-select-trigger"
       aria-haspopup="listbox"
       :aria-expanded="isOpen"
-      class="feature-select__trigger tw-flex tw-h-11 tw-items-center tw-gap-1 tw-rounded-md tw-border tw-border-border/60 tw-bg-surface-1/50 tw-px-2 sm:tw-w-full sm:tw-gap-2 sm:tw-pl-2.5 sm:tw-pr-1.5 md:tw-pl-3 md:tw-pr-2 tw-text-left tw-transition-colors tw-duration-fast hover:tw-border-accent/40 hover:tw-bg-surface-2 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent"
+      class="feature-select__trigger tw-flex tw-h-11 tw-items-center tw-gap-1 tw-rounded-md tw-border tw-border-border/60 tw-bg-surface-1/50 tw-px-2 sm:tw-w-full sm:tw-gap-2 sm:tw-pl-2.5 sm:tw-pr-1.5 md:tw-pl-3 md:tw-pr-2 md:max-lg:tw-gap-1 md:max-lg:tw-pl-2 md:max-lg:tw-pr-1 tw-text-left hover:tw-border-accent/40 hover:tw-bg-surface-2 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent"
+      :class="PRESS_CONTROL"
       :title="feature.title"
       @click="toggle"
       @keydown="onTriggerKeydown"
     >
       <span
-        class="feature-select__icon tw-flex tw-shrink-0 tw-items-center tw-justify-center tw-text-accent"
+        class="feature-select__icon tw-flex md:max-lg:tw-hidden tw-shrink-0 tw-items-center tw-justify-center tw-text-accent"
       >
         <component :is="resolveIcon(feature.icon)" />
       </span>
@@ -153,7 +159,7 @@ void iconComponent;
         {{ feature.title }}
       </span>
       <span
-        class="tw-flex tw-h-6 tw-w-4 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-sm sm:tw-w-6 sm:tw-bg-surface-2/80 tw-text-ink-muted tw-transition-transform tw-duration-fast"
+        class="tw-flex tw-h-6 tw-w-4 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-sm sm:tw-w-6 sm:tw-bg-surface-2/80 md:max-lg:tw-w-4 md:max-lg:tw-bg-transparent tw-text-ink-muted tw-transition-transform tw-duration-fast motion-reduce:tw-transition-none"
         :class="{ 'tw-rotate-180': isOpen }"
         aria-hidden="true"
       >
@@ -161,7 +167,7 @@ void iconComponent;
       </span>
     </button>
 
-    <transition name="feature-select-fade">
+    <transition v-bind="HEADER_PANEL_TRANSITION">
       <!-- Below sm the trigger sits ~4.25rem from the viewport edge; cap the panel so it keeps a 1rem gutter. -->
       <div
         v-if="isOpen"
@@ -177,8 +183,13 @@ void iconComponent;
           role="option"
           :aria-selected="item.id === feature.id"
           :data-testid="`feature-select-option-${item.id}`"
-          class="feature-select__item tw-flex tw-w-full tw-items-center tw-gap-3 tw-rounded-sm tw-border-0 tw-bg-transparent tw-px-2.5 tw-py-2.5 tw-text-left tw-text-sm tw-text-ink-primary tw-transition-colors tw-duration-fast hover:tw-bg-surface-2 focus-visible:tw-bg-surface-2 focus-visible:tw-outline-none"
-          :class="{ 'feature-select__item--active tw-bg-surface-2/60': item.id === feature.id }"
+          class="feature-select__item tw-flex tw-min-h-11 tw-w-full tw-items-center tw-gap-3 tw-rounded-sm tw-border-0 tw-px-2.5 tw-py-2.5 tw-text-left tw-text-sm hover:tw-bg-surface-2 focus-visible:tw-bg-surface-2 focus-visible:tw-outline-none"
+          :class="[
+            PRESS_ROW,
+            item.id === feature.id
+              ? 'feature-select__item--active tw-bg-surface-2/60 tw-text-gold-text'
+              : 'tw-bg-transparent tw-text-ink-primary',
+          ]"
           @click="handleSelected(item)"
           @keydown="onItemKeydown($event, index)"
         >
@@ -202,26 +213,5 @@ void iconComponent;
 .feature-select__item span:first-child :deep(svg) {
   width: 18px;
   height: 18px;
-}
-
-.feature-select__item--active {
-  color: #c9a84c;
-}
-
-:global(html:not(.tw-dark)) .feature-select__item--active {
-  color: #9e7d35;
-}
-
-.feature-select-fade-enter-active,
-.feature-select-fade-leave-active {
-  transition:
-    opacity 150ms ease-out,
-    transform 150ms ease-out;
-}
-
-.feature-select-fade-enter-from,
-.feature-select-fade-leave-to {
-  opacity: 0;
-  transform: translateY(-4px);
 }
 </style>

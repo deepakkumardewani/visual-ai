@@ -17,6 +17,7 @@ import {
   navGroupsWithSoon,
   type NavMenuGroupDef,
 } from '@/utils/dashboardRoutes';
+import { PRESS_CONTROL } from '@/utils/pressFeedback';
 import { FeatureType } from '@/types';
 
 const props = withDefaults(defineProps<{ variant?: 'pill' | 'segmented' }>(), {
@@ -176,8 +177,8 @@ function isTabStop(entry: NavEntry, index: number) {
           :data-tour="entry.name === 'Explore' ? 'explore-tab' : undefined"
           :aria-selected="isActive(entry)"
           :tabindex="isTabStop(entry, index) ? 0 : -1"
-          class="nav-tabs__tab tw-relative tw-z-[1] tw-min-h-11 tw-min-w-0 tw-flex-1 tw-basis-0 tw-rounded-full tw-border-0 tw-bg-transparent tw-px-2 tw-text-sm tw-font-medium tw-text-ink-muted tw-transition-colors tw-duration-fast hover:tw-text-ink-primary focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent motion-reduce:tw-transition-none"
-          :class="{ 'nav-tabs__tab--active tw-text-ink-primary': isActive(entry) }"
+          class="nav-tabs__tab tw-relative tw-z-[1] tw-min-h-11 tw-min-w-0 tw-flex-1 tw-basis-0 tw-rounded-full tw-border-0 tw-bg-transparent tw-px-2 tw-text-sm md:tw-px-0 md:max-lg:tw-text-xs tw-font-medium tw-text-ink-muted hover:tw-text-ink-primary focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent"
+          :class="[PRESS_CONTROL, { 'nav-tabs__tab--active tw-text-ink-primary': isActive(entry) }]"
           @click="selectLink(entry)"
           @keydown="onKeydown($event, index)"
         >

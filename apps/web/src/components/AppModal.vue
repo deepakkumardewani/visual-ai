@@ -5,6 +5,7 @@ import { computed, provide, ref, watch } from 'vue';
 
 import { useFocusTrap } from '@/composables/useFocusTrap';
 import { REVEAL_SCROLLER_KEY } from '@/directives/reveal';
+import { PRESS_CONTROL } from '@/utils/pressFeedback';
 
 const props = withDefaults(
   defineProps<{
@@ -139,6 +140,7 @@ watch(
             v-if="showClose"
             type="button"
             class="app-modal__close"
+            :class="PRESS_CONTROL"
             aria-label="Close dialog"
             @click="close"
           >
@@ -207,31 +209,30 @@ watch(
 
 .app-modal__close {
   position: absolute;
-  top: 0.85rem;
-  right: 0.85rem;
+  /* A 44px target that still looks 40px: the transparent border is outside the painted disc. */
+  top: calc(0.85rem - 2px);
+  right: calc(0.85rem - 2px);
   z-index: 2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 2px solid transparent;
   border-radius: 999px;
   background: transparent;
+  background-clip: padding-box;
   color: rgb(var(--tw-ink-muted));
   cursor: pointer;
-  transition:
-    background-color 150ms ease,
-    color 150ms ease;
 
   &:hover {
-    background: rgb(var(--tw-surface-2));
+    background-color: rgb(var(--tw-surface-2));
     color: rgb(var(--tw-ink-primary));
   }
 
   &:focus-visible {
     outline: 2px solid #c9a84c;
-    outline-offset: 2px;
+    outline-offset: 0;
   }
 }
 

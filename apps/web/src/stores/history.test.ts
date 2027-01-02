@@ -1,5 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ref } from 'vue';
 
 import { useFetch } from '@/composables/useFetch';
 import {
@@ -566,5 +567,143 @@ describe('useHistoryStore media', () => {
       store.addSketchResult({ _id: 's2' } as IImageObject);
       expect(store.sketchSessionResults.map((item) => item._id)).toEqual(['s2', 's1']);
     });
+  });
+});
+
+describe('local changes made while a page request is in flight', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+    vi.mocked(useAppStore).mockReturnValue({} as ReturnType<typeof useAppStore>);
+  });
+
+  const row = (id: string) => asset(id, FeatureType.MUSIC);
+  const ids = (list: readonly MediaAssetDto[]) => list.map((item) => item.id);
+
+  /** Answers list GETs only when released, with the rows captured before any local change. */
+  function holdListRequests() {
+    const pending: Array<(page: MediaPage) => void> = [];
+    const answers = new Map<string, unknown>();
+    vi.mocked(useFetch).mockImplementation(((url: string, options?: { method?: string }) => ({
+      json: () => {
+        if (!options?.method) {
+          return new Promise((resolve) =>
+            pending.push((page) => resolve({ data: ref(page), error: ref(null) })),
+          );
+        }
+        // An answer may be a promise, to hold that request open.
+        return Promise.resolve(answers.get(`${options.method} ${url}`)).then((data) => ({
+          data: ref(data),
+          error: ref(data ? null : 'boom'),
+        }));
+      },
+      text: () => Promise.resolve({ error: ref(answers.has(url) ? null : 'boom') }),
+    })) as unknown as typeof useFetch);
+    return {
+      answers,
+      release: (items: MediaAssetDto[], nextCursor: string | null = null) =>
+        pending.shift()?.({ items, nextCursor }),
+    };
+  }
+
+  async function startReload(...current: string[]) {
+    const server = holdListRequests();
+    const store = useHistoryStore();
+    store.mediaAssets = current.map(row);
+    const loading = store.loadMedia();
+    return { server, store, loading };
+  }
+
+  it('does not bring back an asset deleted during the load', async () => {
+    const { server, store, loading } = await startReload('a', 'b');
+    server.answers.set('/media/assets/a', true);
+    await store.deleteMedia('a');
+    server.release([row('a'), row('b')]);
+    await loading;
+    expect(ids(store.mediaAssets)).toEqual(['b']);
+  });
+
+  it('does not bring back bulk-deleted assets, and keeps those whose chunk failed', async () => {
+    const { server, store, loading } = await startReload('a', 'b', 'c');
+    server.answers.set('POST /media/assets/delete', { results: [{ id: 'a' }, { id: 'b' }] });
+    await store.bulkDeleteMedia(['a', 'b', 'c']);
+    server.release([row('a'), row('b'), row('c')]);
+    await loading;
+    expect(ids(store.mediaAssets)).toEqual(['c']);
+  });
+
+  it('keeps an asset whose delete failed during the load', async () => {
+    const { server, store, loading } = await startReload('a', 'b');
+    await store.deleteMedia('a');
+    server.release([row('a'), row('b')]);
+    await loading;
+    expect(ids(store.mediaAssets)).toEqual(['a', 'b']);
+  });
+
+  it('keeps an asset added during the load', async () => {
+    const { server, store, loading } = await startReload('a');
+    store.addMediaAsset(row('new'));
+    server.release([row('a')]);
+    await loading;
+    expect(ids(store.mediaAssets)).toEqual(['new', 'a']);
+  });
+
+  it('keeps a favorite saved during the load', async () => {
+    const { server, store, loading } = await startReload('a');
+    server.answers.set('PATCH /media/assets/a', { ...row('a'), favorite: true });
+    await store.favoriteMedia('a', true);
+    server.release([row('a')]);
+    await loading;
+    expect(store.mediaAssets[0]?.favorite).toBe(true);
+  });
+
+  it('shows the old value when a favorite is rolled back during the load', async () => {
+    const { server, store, loading } = await startReload('a');
+    await store.favoriteMedia('a', true);
+    server.release([row('a')]);
+    await loading;
+    expect(store.mediaAssets[0]?.favorite).toBeFalsy();
+  });
+
+  it.each([
+    ['saved', { ...row('a'), favorite: true }],
+    ['refused', undefined],
+  ])('keeps a row deleted while its favorite was pending and then %s', async (_, reply) => {
+    const { server, store, loading } = await startReload('a', 'b');
+    let answer: (value: unknown) => void = () => {};
+    server.answers.set('PATCH /media/assets/a', new Promise((resolve) => (answer = resolve)));
+    server.answers.set('/media/assets/a', true);
+    const favoriting = store.favoriteMedia('a', true);
+    await store.deleteMedia('a');
+    answer(reply);
+    await favoriting;
+    server.release([row('a'), row('b')]);
+    await loading;
+    expect(ids(store.mediaAssets)).toEqual(['b']);
+  });
+
+  it('does not append an asset deleted while loadMoreMedia is in flight', async () => {
+    const server = holdListRequests();
+    const store = useHistoryStore();
+    store.mediaAssets = [row('a'), row('b')];
+    store.mediaNextCursor = 'next';
+    const loading = store.loadMoreMedia();
+    server.answers.set('/media/assets/b', true);
+    await store.deleteMedia('b');
+    server.release([row('b'), row('c')]);
+    await loading;
+    expect(ids(store.mediaAssets)).toEqual(['a', 'c']);
+  });
+
+  it('forgets local changes once the load they raced has finished', async () => {
+    const { server, store, loading } = await startReload('a');
+    server.answers.set('/media/assets/a', true);
+    await store.deleteMedia('a');
+    server.release([row('a')]);
+    await loading;
+    const again = store.loadMedia();
+    server.release([row('a')]);
+    await again;
+    expect(ids(store.mediaAssets)).toEqual(['a']);
   });
 });

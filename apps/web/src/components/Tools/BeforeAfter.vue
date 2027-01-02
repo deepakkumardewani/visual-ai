@@ -151,7 +151,7 @@ function onKeydown(event: KeyboardEvent) {
           :aria-valuenow="Math.round(divider)"
           :aria-valuetext="valueText"
           data-testid="before-after-knob"
-          class="tw-grid tw-h-full tw-w-full tw-place-items-center tw-rounded-full tw-bg-[rgb(var(--tw-on-scrim))] tw-text-[rgb(var(--tw-scrim))] tw-shadow-elevated tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent motion-reduce:tw-transition-none"
+          class="tw-grid tw-h-full tw-w-full tw-place-items-center tw-rounded-full tw-bg-[rgb(var(--tw-on-scrim))] tw-text-[rgb(var(--tw-scrim))] tw-shadow-float tw-transition-transform tw-duration-studio-fast tw-ease-studio-out-expo focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-accent motion-reduce:tw-transition-none"
           :class="
             isDragging
               ? 'tw-scale-[0.94] motion-reduce:tw-scale-100'
